@@ -4,11 +4,16 @@ trigger: always_on
 
 # Secure development
 
-NXGuard is a security gateway. Apply these safeguards to new and modified code:
+IPXA is IP reputation queries, GeoIP lookups, and integration with 15+ Real-time Blackhole Lists (RBLs). Apply these safeguards to new and modified code:
 
-- Never commit credentials, tokens, private keys, certificates, or personal data.
-  Use the project's configuration mechanisms and identify secrets that operators
-  must provide.
+- Never commit credentials, JWT secret keys, TLS certificates, or personal data.
+  Use the project's configuration mechanisms (`config.py` / environment variables) and identify secrets that operators must provide.
+  Ensure all Gunicorn workers share a consistent `JWT_SECRET_KEY` via environment configuration.
+- Keep JWT `access_token` values in frontend memory only (`OAuthService`); never persist
+  tokens in `localStorage` or `sessionStorage`. Store `refresh_token` in an `HttpOnly`
+  cookie (`ipxa_refresh_token`, `SameSite=Lax`, `Secure` on HTTPS, scoped to
+  `${APP_CONTEXT}/api/oauth`) rotated on `/api/oauth/token` and cleared on `DELETE /api/oauth/logout`,
+  sending `withCredentials: true` on auth requests.
 - Validate inputs at application boundaries. Preserve authentication, authorization,
   certificate validation, size limits, and existing security controls.
 - Do not weaken CORS, TLS, JWT, or WAF controls to make tests pass.
@@ -17,9 +22,6 @@ NXGuard is a security gateway. Apply these safeguards to new and modified code:
   the API contract.
 - Mask sensitive headers in audit logs. Avoid recording request bodies unless the
   feature requires it and appropriate protection is in place.
-- Treat changes to ModSecurity rules, authentication, certificates, and exposed ports
-  as high impact. Explain material behavior changes and validate locally before
-  recommending operational use.
 - Keep dependency manifests and lockfiles consistent. Prefer supported versions and
   add dependencies only when justified.
 

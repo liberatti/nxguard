@@ -27,8 +27,8 @@
     "PLACEHOLDER_PASSWORD": "Enter your password",
     "SELECT_LANGUAGE": "Select language",
     "SUBTITLE_LOGIN": "Enter your credentials to access the console",
-    "ENTERPRISE_PLATFORM": "ENTERPRISE INTELLIGENCE PLATFORM",
-    "BRAND_DESCRIPTION": "Advanced IP Intelligence",
+    "ENTERPRISE_PLATFORM": "Enterprise Security & Proxy Platform",
+    "RESTRICTED_ACCESS": "Restricted Dashboard Access",
     "TOGGLE_PASSWORD": "Hide password"
   },
   "ABOUT": {

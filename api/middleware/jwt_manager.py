@@ -16,6 +16,9 @@ except Exception:
 import config as base_config
 
 
+REFRESH_TOKEN_COOKIE = "nxguard_refresh_token"
+
+
 class JWTManager:
     """Flask extension for managing JWT authentication and authorization."""
 
@@ -158,13 +161,20 @@ class JWTManager:
             return self.normalize_token(token)
         return None
 
-    def get_refresh_token_from_request(self) -> Optional[str]:
-        """Extracts and normalizes the Refresh-Token JWT from request headers.
+    def get_refresh_token_from_request(
+        self, cookie_name: str = REFRESH_TOKEN_COOKIE
+    ) -> Optional[str]:
+        """Extracts and normalizes the refresh JWT from HttpOnly cookie or Refresh-Token header.
+
+        Args:
+            cookie_name (str): Name of the HttpOnly cookie carrying the refresh token.
 
         Returns:
             str or None: Normalized refresh token if present, else None.
         """
-        token = request.headers.get("Refresh-Token", None)
+        token = request.cookies.get(cookie_name) or request.headers.get(
+            "Refresh-Token", None
+        )
         if token:
             return self.normalize_token(token)
         return None

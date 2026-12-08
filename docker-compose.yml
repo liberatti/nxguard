@@ -85,7 +85,7 @@ services:
     #     kibana:
     #       condition: service_started
     environment:
-      - JWT_SECRET_KEY=dev
+      - JWT_SECRET_KEY=${JWT_SECRET_KEY:-dev}
       - NXGUARD_ROLE=main
       - TZ=UTC
     ports:

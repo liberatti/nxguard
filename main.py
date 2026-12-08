@@ -12,6 +12,7 @@ from flask_cors import CORS
 from flask_marshmallow import Marshmallow
 from flask_restful import Api
 
+import config
 from api.routes import register as register_api_routes
 
 app = Flask(__name__)
@@ -19,7 +20,7 @@ app.config["UPLOAD_FOLDER"] = "/tmp"
 app.config["MAX_CONTENT_LENGTH"] = 16 * 1024 * 1024  # Limite de 16MB
 
 app.url_map.strict_slashes = False
-CORS(app, resources={r"/*": {"origins": "*"}})
+CORS(app, resources=config.CORS, supports_credentials=True)
 
 LoggingManager(app)
 JWTManager(app)

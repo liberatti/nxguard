@@ -133,8 +133,8 @@ export class SignInComponent implements OnInit {
     }
 
     logout() {
-        this.auth.logout();
-        this.localStorage.remove('oidc');
+        this.auth.resetTokens();
+        this.auth.logout().subscribe({ error: () => {} });
     }
 }
 

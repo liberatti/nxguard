@@ -1,10 +1,11 @@
-import { ApplicationConfig, provideZoneChangeDetection, importProvidersFrom, InjectionToken } from '@angular/core';
+import { ApplicationConfig, provideZoneChangeDetection, InjectionToken, provideAppInitializer, inject } from '@angular/core';
 import { APP_BASE_HREF } from '@angular/common';
 import { provideRouter } from '@angular/router';
 import { routes } from './app.routes';
 import { provideHttpClient, withFetch, withInterceptors } from '@angular/common/http';
 import { provideTranslateHttpLoader } from '@ngx-translate/http-loader';
 import { JwtInterceptor } from './interceptors/jwt.interceptor';
+import { OAuthService } from './services/oauth.service';
 import { environment } from 'environments/environment';
 import { provideMomentDateAdapter } from "@angular/material-moment-adapter";
 import { provideHighlightOptions } from 'ngx-highlightjs';
@@ -73,6 +74,7 @@ export const appConfig: ApplicationConfig = {
     provideHttpClient(
       withFetch(), withInterceptors([JwtInterceptor])
     ),
+    provideAppInitializer(() => inject(OAuthService).initSession()),
     provideTranslateService({
       loader: provideTranslateHttpLoader({
         prefix: './assets/i18n/',

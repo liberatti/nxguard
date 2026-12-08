@@ -40,7 +40,7 @@ LOGLEVEL = os.environ.get("LOGLEVEL", "INFO").upper()
 
 # Security config
 KEY_SIZE = 2048
-JWT_SECRET_KEY = os.environ.get("JWT_SECRET_KEY", secrets.token_urlsafe(32))
+JWT_SECRET_KEY = os.environ.get("JWT_SECRET_KEY") or secrets.token_urlsafe(32)
 JWT_EXPIRE = 3600
 JWT_AUD = "nxg"
 
@@ -49,7 +49,7 @@ NXGUARD_ENDPOINT = os.environ.get("NXGUARD_ENDPOINT", "http://localhost:5000/nxg
 NXGUARD_API_KEY = os.environ.get("NXGUARD_API_KEY", secrets.token_urlsafe(32))
 CORS = {
     r"/*": {
-        "origins": "*",
+        "origins": re.compile(r"^https?://.*"),
         "methods": ["GET", "POST", "PUT", "DELETE", "PATCH", "OPTIONS"],
         "allow_headers": [
             "Content-Type",

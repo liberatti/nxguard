@@ -63,6 +63,8 @@ def _ensure_storage_permissions():
 
 def on_starting(server):
     """Gunicorn master process initialization hook."""
+    if not os.environ.get("JWT_SECRET_KEY"):
+        os.environ["JWT_SECRET_KEY"] = _config.JWT_SECRET_KEY
     _ensure_storage_permissions()
 
 

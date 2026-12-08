@@ -9,7 +9,7 @@ import { MatToolbarModule } from '@angular/material/toolbar';
 import { ActivatedRoute, NavigationEnd, Router, RouterModule } from '@angular/router';
 import { TranslatePipe, TranslateService } from '@ngx-translate/core';
 import * as moment from 'moment';
-import { filter, Subject, takeUntil } from 'rxjs';
+import { filter, finalize, Subject, takeUntil } from 'rxjs';
 import { FrontendConfig, MenuLink } from 'app/models/shared';
 import { LocalStorageService } from 'app/services/localstorage.service';
 import { MatDialog, MatDialogRef } from '@angular/material/dialog';
@@ -113,8 +113,14 @@ export class AdminLayoutComponent implements OnInit, AfterViewInit, OnDestroy {
     }
 
     signOut() {
-        this.oauth.resetTokens();
-        this.router.navigate(['/signin']);
+        this.oauth.logout().pipe(
+            finalize(() => {
+                this.oauth.resetTokens();
+                this.router.navigate(['/signin']);
+            })
+        ).subscribe({
+            error: () => {}
+        });
     }
 
     isMobile() {
