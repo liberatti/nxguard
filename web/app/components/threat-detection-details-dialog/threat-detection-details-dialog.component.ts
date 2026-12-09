@@ -27,10 +27,17 @@ import {
     TransactionAnalyzeResult,
 } from 'app/services/ai.service';
 
+export interface MatchedRuleSummary {
+    ruleId: string;
+    message: string;
+    severity: string;
+    data: string;
+}
+
 @Component({
-    selector: 'app-threat-detection-raw-dialog',
-    templateUrl: './threat-detection-raw-dialog.component.html',
-    styleUrl: './threat-detection-raw-dialog.component.css',
+    selector: 'app-threat-detection-details-dialog',
+    templateUrl: './threat-detection-details-dialog.component.html',
+    styleUrl: './threat-detection-details-dialog.component.css',
     standalone: true,
     imports: [
         CommonModule,
@@ -51,7 +58,7 @@ import {
         TranslatePipe,
     ],
 })
-export class ThreatDetectionRawDialogComponent {
+export class ThreatDetectionDetailsDialogComponent {
     copied = false;
     secRuleCopied = false;
     selectedTabIndex = 0;
@@ -60,9 +67,14 @@ export class ThreatDetectionRawDialogComponent {
     aiResult: TransactionAnalyzeResult | null = null;
     aiErrorKey: string | null = null;
 
+    private static readonly SEVERITY_LABELS: Record<string, string> = {
+        '0': 'EMERGENCY', '1': 'ALERT', '2': 'CRITICAL', '3': 'ERROR',
+        '4': 'WARNING', '5': 'NOTICE', '6': 'INFO', '7': 'DEBUG',
+    };
+
     constructor(
         @Inject(MAT_DIALOG_DATA) public data: TransactionLog,
-        public dialogRef: MatDialogRef<ThreatDetectionRawDialogComponent>,
+        public dialogRef: MatDialogRef<ThreatDetectionDetailsDialogComponent>,
         private clipboard: Clipboard,
         private snackBar: MatSnackBar,
         private aiService: AiService,
@@ -85,6 +97,20 @@ export class ThreatDetectionRawDialogComponent {
             });
         }
         return copy;
+    }
+
+    get matchedRules(): MatchedRuleSummary[] {
+        const messages = this.data?.audit?.messages;
+        if (!Array.isArray(messages)) return [];
+        return messages.map((m: any) => {
+            const rawSeverity = String(m?.severity ?? '').trim();
+            return {
+                ruleId: String(m?.ruleId || m?.rule_code || '-'),
+                message: String(m?.message || m?.match || ''),
+                severity: ThreatDetectionDetailsDialogComponent.SEVERITY_LABELS[rawSeverity] || rawSeverity.toUpperCase(),
+                data: String(m?.data || ''),
+            };
+        });
     }
 
     get isBlockedTransaction(): boolean {

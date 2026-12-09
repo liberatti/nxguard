@@ -448,7 +448,7 @@
     "AI_SECTION_DESC": "Used to explain logs and suggest SecLang block or allow rules",
     "AI_PROVIDER": "Provider",
     "AI_API_KEY": "API Key",
-    "AI_API_KEY_HINT": "Stored in Global Configuration (falls back to AI_API_KEY / GEMINI_API_KEY env var if empty)",
+    "AI_API_KEY_HINT": "API key stored in Global Configuration",
     "AI_MODEL": "Model",
     "AI_MODEL_HINT": "e.g. gemini-2.5-flash, llama-3.3-70b-versatile, gpt-4o-mini",
     "AUDIT_RETENTION_TITLE": "Configuration History Retention",
@@ -546,18 +546,29 @@
     "SERVICE": "Service"
   },
   "TRANSACTION": {
-    "VIEW_RAW_JSON": "View Raw JSON",
-    "RAW_TITLE": "Threat Detection Log — Raw JSON",
+    "VIEW_RAW_JSON": "View Details",
+    "DETAILS_TITLE": "Threat Detection Details",
     "RAW_TAB": "Raw JSON",
     "COPY_JSON": "Copy JSON",
     "COPIED": "Copied",
     "BLOCKED_BY": "Blocked By",
+    "OVERVIEW": {
+      "TAB": "Overview",
+      "REQUEST": "Request",
+      "CLIENT": "Client IP",
+      "ROUTE": "Route / Service",
+      "LOGTIME": "Timestamp",
+      "SCORE": "Anomaly Score",
+      "MATCHED_RULES": "Matched WAF Rules",
+      "NO_MATCHED_RULES": "No WAF rules matched this transaction."
+    },
     "AI": {
       "TITLE": "AI Assistant",
       "TAB_TITLE": "AI Analysis",
       "EXPLAIN_BTN": "Explain Log",
       "SUGGEST_BLOCK_BTN": "Suggest Block Rule",
       "SUGGEST_ALLOW_BTN": "Suggest Allow Rule",
+      "RECOMMENDED": "Recommended",
       "ANALYZING": "Analyzing transaction with AI...",
       "EMPTY_HINT": "Select an action above (Explain Log, Suggest Block Rule, or Suggest Allow Rule) to analyze this transaction.",
       "MODE_EXPLAIN": "Log Explanation",
@@ -566,7 +577,7 @@
       "SUGGESTED_SECRULE": "Suggested SecRule",
       "COPY_SECRULE": "Copy SecRule",
       "SECRULE_COPIED": "SecRule copied to clipboard",
-      "NOT_CONFIGURED": "AI API key is not configured. Set it in Global Configuration or via AI_API_KEY.",
+      "NOT_CONFIGURED": "AI API key is not configured. Set it in Global Configuration.",
       "ERROR": "Failed to analyze the transaction with the AI provider."
     },
     "CHART": {

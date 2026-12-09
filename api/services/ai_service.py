@@ -73,15 +73,13 @@ class AiService:
             except Exception as exc:
                 logger.warning("Failed to load AI settings from ConfigDao: %s", type(exc).__name__)
 
-        resolved_provider = (
-            provider if provider is not None else (db_ai.get("provider") or config.AI_PROVIDER or "gemini")
-        )
+        resolved_provider = provider if provider is not None else (db_ai.get("provider") or "gemini")
         self.provider = str(resolved_provider).strip().lower()
         if self.provider not in DEFAULT_MODELS:
             self.provider = "gemini"
 
-        resolved_key = api_key if api_key is not None else (db_ai.get("api_key") or config.AI_API_KEY)
-        resolved_model = model if model is not None else (db_ai.get("model") or config.AI_MODEL)
+        resolved_key = api_key if api_key is not None else db_ai.get("api_key")
+        resolved_model = model if model is not None else db_ai.get("model")
 
         self.api_key = str(resolved_key or "").strip()
         self.model = str(resolved_model or "").strip() or DEFAULT_MODELS[self.provider]

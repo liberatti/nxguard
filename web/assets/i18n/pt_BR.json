@@ -448,7 +448,7 @@
     "AI_SECTION_DESC": "Utilizado para explicar logs e sugerir regras de bloqueio ou liberação em SecLang",
     "AI_PROVIDER": "Provedor",
     "AI_API_KEY": "Chave de API",
-    "AI_API_KEY_HINT": "Armazenada na Configuração Global (usa AI_API_KEY / GEMINI_API_KEY se vazia)",
+    "AI_API_KEY_HINT": "Chave de API armazenada na Configuração Global",
     "AI_MODEL": "Modelo",
     "AI_MODEL_HINT": "Ex.: gemini-2.5-flash, llama-3.3-70b-versatile, gpt-4o-mini",
     "AUDIT_RETENTION_TITLE": "Retenção de Histórico de Configuração",
@@ -546,18 +546,29 @@
     "SERVICE": "Serviço"
   },
   "TRANSACTION": {
-    "VIEW_RAW_JSON": "Ver JSON Bruto",
-    "RAW_TITLE": "Threat Detection Log — JSON Bruto",
+    "VIEW_RAW_JSON": "Ver Detalhes",
+    "DETAILS_TITLE": "Detalhes da Detecção de Ameaças",
     "RAW_TAB": "JSON Bruto",
     "COPY_JSON": "Copiar JSON",
     "COPIED": "Copiado",
     "BLOCKED_BY": "Bloqueado Por",
+    "OVERVIEW": {
+      "TAB": "Visão Geral",
+      "REQUEST": "Requisição",
+      "CLIENT": "IP do Cliente",
+      "ROUTE": "Rota / Serviço",
+      "LOGTIME": "Data/Hora",
+      "SCORE": "Pontuação de Anomalia",
+      "MATCHED_RULES": "Regras WAF Acionadas",
+      "NO_MATCHED_RULES": "Nenhuma regra WAF foi acionada nesta transação."
+    },
     "AI": {
       "TITLE": "Assistente de IA",
       "TAB_TITLE": "Análise de IA",
       "EXPLAIN_BTN": "Explicar Log",
       "SUGGEST_BLOCK_BTN": "Sugerir Regra de Bloqueio",
       "SUGGEST_ALLOW_BTN": "Sugerir Regra de Liberação",
+      "RECOMMENDED": "Recomendado",
       "ANALYZING": "Analisando transação com IA...",
       "EMPTY_HINT": "Selecione uma ação acima (Explicar Log, Sugerir Regra de Bloqueio ou Sugerir Regra de Liberação) para analisar esta transação.",
       "MODE_EXPLAIN": "Explicação do Log",
@@ -566,7 +577,7 @@
       "SUGGESTED_SECRULE": "SecRule Sugerida",
       "COPY_SECRULE": "Copiar SecRule",
       "SECRULE_COPIED": "SecRule copiada para a área de transferência",
-      "NOT_CONFIGURED": "A chave de API de IA não está configurada. Defina-a na Configuração Global ou via AI_API_KEY.",
+      "NOT_CONFIGURED": "A chave de API de IA não está configurada. Defina-a na Configuração Global.",
       "ERROR": "Falha ao analisar a transação com o provedor de IA."
     },
     "CHART": {

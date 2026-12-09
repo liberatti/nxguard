@@ -56,12 +56,13 @@ def has_any_authority(
             try:
                 jwt_mgr = JWTManager.get_current_instance()
                 token = jwt_mgr.get_token_from_request()
-                if token:
-                    payload = jwt_mgr.decode(token)
-                    if any(
-                        a in payload.get("authorities", []) for a in (authorities or [])
-                    ):
-                        authorized = True
+                if not token:
+                    return response_error_401(msg="Missing authorization")
+                payload = jwt_mgr.decode(token)
+                if any(
+                    a in payload.get("authorities", []) for a in (authorities or [])
+                ):
+                    authorized = True
             except jwt.ExpiredSignatureError:
                 return response_error_401(
                     msg="Expired authorization", details=traceback.format_exc()

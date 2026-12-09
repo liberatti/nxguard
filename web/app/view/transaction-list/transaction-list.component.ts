@@ -40,7 +40,7 @@ import {MatGridListModule} from '@angular/material/grid-list';
 import {MatExpansionModule} from '@angular/material/expansion';
 import {animate, state, style, transition, trigger} from '@angular/animations';
 import {TimeFormatPipe} from 'app/pipes/format_time.pipe';
-import {ThreatDetectionRawDialogComponent} from 'app/components/threat-detection-raw-dialog/threat-detection-raw-dialog.component';
+import {ThreatDetectionDetailsDialogComponent} from 'app/components/threat-detection-details-dialog/threat-detection-details-dialog.component';
 import {TransactionFilterDialogComponent} from 'app/components/transaction-filter-dialog/transaction-filter-dialog.component';
 import {MatRipple} from "@angular/material/core";
 import {RuleDetailsDialogComponent} from "../../components/rule-details-dialog/rule-details-dialog.component";
@@ -619,7 +619,7 @@ export class TransactionListComponent implements OnInit {
     }
 
     onShowRAW(trn: TransactionLog) {
-        this.confirmDialog.open(ThreatDetectionRawDialogComponent, {
+        this.confirmDialog.open(ThreatDetectionDetailsDialogComponent, {
             data: trn,
             width: '780px',
             maxWidth: '90vw',

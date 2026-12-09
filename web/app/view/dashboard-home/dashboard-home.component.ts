@@ -26,7 +26,7 @@ import { DateFormatPipe } from '../../pipes/date_format.pipe';
 import { ByteFormatPipe } from '../../pipes/format_bytes.pipe';
 import { TranslatePipe } from '@ngx-translate/core';
 import { NodeDetailsDialogComponent } from '../../components/node-details-dialog/node-details-dialog.component';
-import { ThreatDetectionRawDialogComponent } from '../../components/threat-detection-raw-dialog/threat-detection-raw-dialog.component';
+import { ThreatDetectionDetailsDialogComponent } from '../../components/threat-detection-details-dialog/threat-detection-details-dialog.component';
 
 @Component({
     selector: 'app-dashboard-home',
@@ -665,7 +665,7 @@ export class DashboardHomeComponent implements OnInit, AfterViewInit, OnDestroy 
     }
 
     showRawLog(log: TransactionLog): void {
-        this.detailsDialog.open(ThreatDetectionRawDialogComponent, {
+        this.detailsDialog.open(ThreatDetectionDetailsDialogComponent, {
             data: log,
         });
     }
