@@ -2,9 +2,9 @@ name: CI / develop
 
 on:
   push:
-    branches: [ "v*-rc", "v*-fix"]
+    branches: [ "v*-rc", "v*-fix" ]
   pull_request:
-    branches: [ "v*-rc", "v*-fix"]
+    branches: [ "v*-rc", "v*-fix" ]
 
 permissions:
   contents: write
@@ -16,8 +16,8 @@ jobs:
     permissions:
       contents: read
       security-events: write
-      actions: write
-      
+      actions: read
+
     steps:
       - uses: actions/checkout@v4
 
@@ -77,24 +77,6 @@ jobs:
             type=gha,scope=v-branches-${{ matrix.arch }}
           cache-to: ${{ github.event_name == 'push' && format('type=gha,mode=max,scope=v-branches-{0}', matrix.arch) || '' }}
 
-      - name: Export RPMs from Docker build
-        uses: docker/build-push-action@v6
-        with:
-          context: .
-          platforms: ${{ matrix.platform }}
-          target: rpms
-          outputs: type=local,dest=./dist/rpms
-          cache-from: |
-            type=gha,scope=main-${{ matrix.arch }}
-            type=gha,scope=v-branches-${{ matrix.arch }}
-
-      - name: Upload RPM Artifacts
-        uses: actions/upload-artifact@v4
-        with:
-          name: nxguard-rpms-el10-${{ matrix.arch }}
-          path: ./dist/rpms/**/*.rpm
-          retention-days: 14
-
       - name: Export digest
         if: github.event_name == 'push'
         run: |
@@ -148,3 +130,78 @@ jobs:
           BRANCH_NAME: ${{ github.ref_name }}
         run: |
           docker buildx imagetools inspect "liberatti/nxguard:$BRANCH_NAME"
+
+  build-rpm:
+    runs-on: ${{ matrix.runner }}
+    needs: code-check
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - el: el9
+            el_version: "9"
+            dist: .el9
+            platform: linux/amd64
+            runner: ubuntu-latest
+            arch: x86_64
+          - el: el9
+            el_version: "9"
+            dist: .el9
+            platform: linux/arm64
+            runner: ubuntu-24.04-arm
+            arch: aarch64
+          - el: el10
+            el_version: "10"
+            dist: .el10
+            platform: linux/amd64
+            runner: ubuntu-latest
+            arch: x86_64
+          - el: el10
+            el_version: "10"
+            dist: .el10
+            platform: linux/arm64
+            runner: ubuntu-24.04-arm
+            arch: aarch64
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Derive RPM version and release
+        id: rpm_meta
+        env:
+          BRANCH_NAME: ${{ github.ref_name }}
+        run: |
+          RAW_VER=$(jq -r '.version // "0.0.0"' web/package.json | sed 's/^v//')
+          CLEAN_VER=$(echo "$RAW_VER" | sed -E 's/[^0-9.].*$//')
+          if [ -z "$CLEAN_VER" ]; then CLEAN_VER="0.0.0"; fi
+          SAFE_BRANCH=$(echo "$BRANCH_NAME" | tr -c 'A-Za-z0-9.' '.' | sed 's/^\.//;s/\.$//')
+          echo "version=$CLEAN_VER" >> "$GITHUB_OUTPUT"
+          echo "release=0.${SAFE_BRANCH}" >> "$GITHUB_OUTPUT"
+
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@v3
+
+      - name: Build RPMs (${{ matrix.el }} / ${{ matrix.arch }})
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          platforms: ${{ matrix.platform }}
+          target: rpms
+          build-args: |
+            EL_VERSION=${{ matrix.el_version }}
+            RPM_DIST=${{ matrix.dist }}
+            RPM_VERSION=${{ steps.rpm_meta.outputs.version }}
+            RPM_RELEASE=${{ steps.rpm_meta.outputs.release }}
+          outputs: type=local,dest=./dist/rpms/${{ matrix.el }}-${{ matrix.arch }}
+          cache-from: |
+            type=gha,scope=rpm-${{ matrix.el }}-${{ matrix.arch }}
+            type=gha,scope=main-${{ matrix.arch }}
+            type=gha,scope=v-branches-${{ matrix.arch }}
+          cache-to: ${{ github.event_name == 'push' && format('type=gha,mode=max,scope=rpm-{0}-{1}', matrix.el, matrix.arch) || '' }}
+
+      - name: Upload RPM artifact (${{ matrix.el }}-${{ matrix.arch }})
+        uses: actions/upload-artifact@v4
+        with:
+          name: rpms-${{ matrix.el }}-${{ matrix.arch }}
+          path: ./dist/rpms/${{ matrix.el }}-${{ matrix.arch }}/**/*.rpm
+          if-no-files-found: error
+          retention-days: 7

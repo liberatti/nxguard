@@ -12,7 +12,7 @@ permissions:
   issues: write
   pull-requests: read
   actions: write
-  
+
 jobs:
   checkout:
     if: github.event.pull_request.merged == true
@@ -40,9 +40,9 @@ jobs:
             else
               VERSION="$MILESTONE_VERSION"
             fi
-            echo "version=$VERSION" >> $GITHUB_OUTPUT
-            echo "branch=$BRANCH_NAME" >> $GITHUB_OUTPUT
-            echo "milestone_version=$MILESTONE_VERSION" >> $GITHUB_OUTPUT
+            echo "version=$VERSION" >> "$GITHUB_OUTPUT"
+            echo "branch=$BRANCH_NAME" >> "$GITHUB_OUTPUT"
+            echo "milestone_version=$MILESTONE_VERSION" >> "$GITHUB_OUTPUT"
           else
             echo "Branch must match vMAJOR.MINOR.PATCH-rc or vMAJOR.MINOR.PATCH-fix; got: $BRANCH_NAME"
             exit 1
@@ -84,24 +84,7 @@ jobs:
           cache-from: |
             type=gha,scope=main-${{ matrix.arch }}
             type=gha,scope=v-branches-${{ matrix.arch }}
-
-      - name: Export RPMs from Docker build
-        uses: docker/build-push-action@v6
-        with:
-          context: .
-          platforms: ${{ matrix.platform }}
-          target: rpms
-          outputs: type=local,dest=./dist/rpms
-          cache-from: |
-            type=gha,scope=main-${{ matrix.arch }}
-            type=gha,scope=v-branches-${{ matrix.arch }}
-
-      - name: Upload RPM Artifacts
-        uses: actions/upload-artifact@v4
-        with:
-          name: nxguard-rpms-${{ needs.checkout.outputs.version }}-${{ matrix.arch }}
-          path: ./dist/rpms/**/*.rpm
-          retention-days: 30
+          cache-to: type=gha,mode=max,scope=main-${{ matrix.arch }}
 
       - name: Export digest
         run: |
@@ -114,10 +97,91 @@ jobs:
         with:
           name: digests-${{ matrix.arch }}
           path: ${{ runner.temp }}/digests/*
+          if-no-files-found: error
+          retention-days: 1
+
+  build-rpm:
+    runs-on: ${{ matrix.runner }}
+    needs: checkout
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - el: el9
+            el_version: "9"
+            dist: .el9
+            platform: linux/amd64
+            runner: ubuntu-latest
+            arch: x86_64
+          - el: el9
+            el_version: "9"
+            dist: .el9
+            platform: linux/arm64
+            runner: ubuntu-24.04-arm
+            arch: aarch64
+          - el: el10
+            el_version: "10"
+            dist: .el10
+            platform: linux/amd64
+            runner: ubuntu-latest
+            arch: x86_64
+          - el: el10
+            el_version: "10"
+            dist: .el10
+            platform: linux/arm64
+            runner: ubuntu-24.04-arm
+            arch: aarch64
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Derive RPM version and release
+        id: rpm_meta
+        env:
+          RELEASE_VERSION: ${{ needs.checkout.outputs.version }}
+        run: |
+          RAW_VER="${RELEASE_VERSION#v}"
+          BASE_VER="${RAW_VER%%-*}"
+          SUFFIX="${RAW_VER#"$BASE_VER"}"
+          if [ -n "$SUFFIX" ]; then
+            SAFE_SUFFIX=$(echo "${SUFFIX#-}" | tr '-' '.')
+            RPM_RELEASE="1.${SAFE_SUFFIX}"
+          else
+            RPM_RELEASE="1"
+          fi
+          echo "version=$BASE_VER" >> "$GITHUB_OUTPUT"
+          echo "release=$RPM_RELEASE" >> "$GITHUB_OUTPUT"
+
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@v3
+
+      - name: Build RPMs (${{ matrix.el }} / ${{ matrix.arch }})
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          platforms: ${{ matrix.platform }}
+          target: rpms
+          build-args: |
+            EL_VERSION=${{ matrix.el_version }}
+            RPM_DIST=${{ matrix.dist }}
+            RPM_VERSION=${{ steps.rpm_meta.outputs.version }}
+            RPM_RELEASE=${{ steps.rpm_meta.outputs.release }}
+          outputs: type=local,dest=./dist/rpms/${{ matrix.el }}-${{ matrix.arch }}
+          cache-from: |
+            type=gha,scope=rpm-${{ matrix.el }}-${{ matrix.arch }}
+            type=gha,scope=main-${{ matrix.arch }}
+            type=gha,scope=v-branches-${{ matrix.arch }}
+          cache-to: type=gha,mode=max,scope=rpm-${{ matrix.el }}-${{ matrix.arch }}
+
+      - name: Upload RPM artifact (${{ matrix.el }}-${{ matrix.arch }})
+        uses: actions/upload-artifact@v4
+        with:
+          name: rpms-${{ matrix.el }}-${{ matrix.arch }}
+          path: ./dist/rpms/${{ matrix.el }}-${{ matrix.arch }}/**/*.rpm
+          if-no-files-found: error
           retention-days: 1
 
   publish-tag:
-    needs: [checkout, build-app-image]
+    needs: [checkout, build-app-image, build-rpm]
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -131,11 +195,11 @@ jobs:
           pattern: digests-*
           merge-multiple: true
 
-      - name: Download all RPM Artifacts
+      - name: Download RPMs
         uses: actions/download-artifact@v4
         with:
-          pattern: nxguard-rpms-*
           path: ./dist/rpms
+          pattern: rpms-*
           merge-multiple: true
 
       - name: Generate release notes from milestone
@@ -151,7 +215,7 @@ jobs:
             "repos/$GH_REPO/milestones?state=all&per_page=100" \
             > "$RUNNER_TEMP/milestones.json"
 
-          MILESTONE=$(jq -cer --arg version "$MILESTONE_VERSION" '
+          MILESTONE=$(jq -cr --arg version "$MILESTONE_VERSION" '
             [
               .[][] |
               select(
@@ -162,13 +226,22 @@ jobs:
               )
             ] as $matches |
             if ($matches | length) == 0 then
-              error("No milestone found for release version " + $version)
+              null
             elif ($matches | length) > 1 then
               error("More than one milestone matches release version " + $version)
             else
               $matches[0]
             end
           ' "$RUNNER_TEMP/milestones.json")
+
+          if [ "$MILESTONE" = "null" ] || [ -z "$MILESTONE" ]; then
+            echo "No milestone found for release version $MILESTONE_VERSION; skipping milestone release notes."
+            printf '# Release %s\n\n_No milestone found for release version %s._\n' \
+              "$RELEASE_VERSION" "$MILESTONE_VERSION" > ./dist/release-notes.md
+            echo "milestone_number=" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+
           MILESTONE_NUMBER=$(jq -r '.number' <<< "$MILESTONE")
           MILESTONE_TITLE=$(jq -r '.title' <<< "$MILESTONE")
 
@@ -313,8 +386,10 @@ jobs:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           VERSION: ${{ needs.checkout.outputs.version }}
         run: |
-          shopt -s globstar nullglob
-          RPM_FILES=(./dist/rpms/**/*.rpm)
+          mkdir -p ./dist/release-rpms
+          find ./dist/rpms -type f -name '*.rpm' -exec cp -f {} ./dist/release-rpms/ \;
+          shopt -s nullglob
+          RPM_FILES=(./dist/release-rpms/*.rpm)
           gh release create "$VERSION" "${RPM_FILES[@]}" --title "$VERSION" --notes-file ./dist/release-notes.md
 
       - name: Delete source branch
@@ -324,6 +399,7 @@ jobs:
           git push origin --delete "$BRANCH"
 
       - name: Close Milestone
+        if: steps.release_notes.outputs.milestone_number != ''
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           GH_REPO: ${{ github.repository }}

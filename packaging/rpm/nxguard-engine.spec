@@ -149,7 +149,11 @@ luarocks install --tree=/root/rpmbuild/BUILD/lualib lua-resty-redis --lua-versio
 luarocks install --tree=/root/rpmbuild/BUILD/lualib lua-resty-openssl --lua-version=5.1
 luarocks install --tree=/root/rpmbuild/BUILD/lualib lua-resty-jwt --lua-version=5.1
 cp -r /root/rpmbuild/BUILD/lualib/share/lua/5.1/resty/* %{buildroot}/opt/nxguard/lualib/resty/
-install /root/rpmbuild/BUILD/lualib/lib64/lua/5.1/* %{buildroot}/opt/nxguard/lualib/
+if [ -d /root/rpmbuild/BUILD/lualib/lib64/lua/5.1 ]; then
+  install /root/rpmbuild/BUILD/lualib/lib64/lua/5.1/* %{buildroot}/opt/nxguard/lualib/
+elif [ -d /root/rpmbuild/BUILD/lualib/lib/lua/5.1 ]; then
+  install /root/rpmbuild/BUILD/lualib/lib/lua/5.1/* %{buildroot}/opt/nxguard/lualib/
+fi
 
 cd /root/rpmbuild/BUILD/nginx-1.31.9
 install -c objs/nginx %{buildroot}/opt/nxguard/nginx/sbin/nginx

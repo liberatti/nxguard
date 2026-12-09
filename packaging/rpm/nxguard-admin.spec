@@ -1,12 +1,17 @@
 Name:		nxguard-admin
-Version:	1.0.8
-Release:	1%{?dist}
+Version:	%{?_version}%{!?_version:1.0.8}
+Release:	%{?_release}%{!?_release:1}%{?dist}
 Summary:	nxguard admin console
 
 License:	Apache-2.0
 Source0:	%{name}-%{version}.tar.gz    
 
+%if 0%{?rhel} == 9
+BuildRequires:	python3.12-pip
+Requires:	python3.12
+%else
 BuildRequires:	python3-pip
+%endif
 #Requires:	nxguard-engine>=1.31.8
 
 %undefine __brp_mangle_shebangs

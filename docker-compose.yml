@@ -100,6 +100,6 @@ services:
       #- "./main.py:/opt/nxguard/admin/main.py"
       #- "./engine/lua/nxguard:/opt/nxguard/luajit/share/lua/5.1/nxguard"
       - "./data:/data"
-      - "./logs:/opt/nxguard/logs"
+      #- "./logs:/opt/nxguard/logs"
     extra_hosts:
       - "host.docker.internal:host-gateway"

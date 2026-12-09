@@ -1,123 +1,179 @@
-# <img src="web/assets/logo.png" alt="NXGuard Logo" width="60" align="center"> NXGuard
+<div align="center">
 
-**NXGuard** is a high-performance API gateway and reverse proxy built on **NGINX**, **OpenResty modules**, and
-**ModSecurity**. It provides a security layer for API ecosystems, with a focus on scalability and operational
-simplicity.
+<img src="web/assets/logo.png" alt="NXGuard Logo" width="88">
 
-[![License](https://img.shields.io/badge/License-Apache%202.0-blue.svg?style=flat-square)](https://opensource.org/licenses/Apache-2.0)
-![Docker Pulls](https://img.shields.io/docker/pulls/liberatti/nxguard?style=flat-square&logo=docker&logoColor=white&color=2496ED)
-[![Sponsor](https://img.shields.io/badge/Sponsor-♥-ea4aaa?style=flat-square&logo=github)](https://github.com/sponsors/liberatti)
+# NXGuard
+
+### Enterprise-Grade API Gateway, Reverse Proxy & Web Application Firewall
+
+**Sub-millisecond traffic routing powered by NGINX & LuaJIT, real-time ModSecurity v3 + OWASP CRS protection, IP threat intelligence, and AI-assisted security operations — all in one unified platform.**
+
+[![License](https://img.shields.io/badge/License-Apache%202.0-2563EB.svg?style=flat-square)](LICENSE)
+![Docker Pulls](https://img.shields.io/docker/pulls/liberatti/nxguard?style=flat-square&logo=docker&logoColor=white&color=0EA5E9)
+![Platforms](https://img.shields.io/badge/Docker-amd64%20%7C%20arm64-1E293B?style=flat-square&logo=linux&logoColor=white)
+[![RPM Packages](https://img.shields.io/badge/RPM-EL9%20%7C%20EL10-10B981?style=flat-square&logo=redhat&logoColor=white)](https://github.com/liberatti/nxguard/releases)
+![OWASP CRS](https://img.shields.io/badge/OWASP%20CRS-v4.25.2-7C3AED?style=flat-square&logo=owasp&logoColor=white)
+[![Sponsor](https://img.shields.io/badge/Sponsor-%E2%99%A5-EA4AAA?style=flat-square&logo=github)](https://github.com/sponsors/liberatti)
+
+[Key Capabilities](#-key-capabilities) •
+[Architecture](#%EF%B8%8F-architecture) •
+[Visual Tour](#-visual-tour) •
+[Quick Start](#-quick-start) •
+[Configuration](#%EF%B8%8F-configuration) •
+[Developer Guide](README-DEV.md)
+
+</div>
 
 ---
 
-## 🚀 Key Features
+## ✨ Why NXGuard?
 
-- **🛡️ Advanced Security:** Integrates natively with **ModSecurity v3** for real-time threat detection, including SQL injection and cross-site scripting.
-- **⚡ High Performance:** Uses **NGINX with OpenResty modules and Lua** for sub-millisecond request processing.
-- **📊 Real-Time Monitoring:** Provides detailed transaction logs and telemetry to help identify threats proactively.
-- **⚖️ Smart Load Balancing:** Distributes traffic across backend services.
-- **🛠️ Operational Simplicity:** Combines a lightweight architecture with a modern management interface.
-- **🌐 Scalability:** Uses a modular design that supports horizontal scaling in containerized environments.
+Modern APIs and web applications often force teams to stitch together separate reverse proxies, WAF engines, certificate managers, IP reputation feeds, and log shippers. **NXGuard** unifies the entire edge security stack behind a clean, bilingual (`en_US` / `pt_BR`) management console — running completely self-contained with embedded **DuckDB** or scaling horizontally with **Elasticsearch** and replica gateway nodes.
 
 ---
 
-## 📸 Screenshots & UI Preview
+## 🚀 Key Capabilities
 
-### Dashboard
-![NXGuard Dashboard](.github/pages/src/assets/dashboard.png)
-*A modern management interface for controlling your API security.*
-
-### Transaction Monitoring
-![Transactions Log](.github/pages/src/assets/transactions.png)
-*Real-time transaction logging and traffic inspection.*
-
-### Request & Rule Inspection
-![Transaction Raw Details](.github/pages/src/assets/transaction-raw.png)
-*Detailed inspection of raw requests and responses.*
-
-![Transaction Rule Details](.github/pages/src/assets/transaction-rule-raw.png)
-*Detailed ModSecurity rule matches and trigger analysis.*
+<table>
+  <tr>
+    <td width="50%" valign="top">
+      <h3>🛡️ ModSecurity v3 & OWASP CRS v4</h3>
+      <p>Real-time inspection against SQLi, XSS, RCE, SSRF, and protocol anomalies with per-route enforcement modes, anomaly score thresholds, trusted IP allowlists, targeted rule exclusions, and custom <code>SecRule</code> authoring.</p>
+    </td>
+    <td width="50%" valign="top">
+      <h3>⚡ High-Performance NGINX + LuaJIT</h3>
+      <p>Built on NGINX <code>1.31.9</code> with OpenResty LuaJIT modules for dynamic routing, smart load balancing, active upstream healthchecks, rate limiting, response compression, and HTTP/HTTPS/AJP proxying.</p>
+    </td>
+  </tr>
+  <tr>
+    <td width="50%" valign="top">
+      <h3>🌐 IPXA Threat Intelligence</h3>
+      <p>Native integration with <strong>IPXA</strong> for low-latency GeoIP country blocking and reputation lookups across <strong>15+ Real-time Blackhole Lists (RBLs)</strong> with customizable block and bypass sensor profiles.</p>
+    </td>
+    <td width="50%" valign="top">
+      <h3>✨ AI Security Assistant</h3>
+      <p>Connect <strong>Google Gemini</strong>, <strong>Groq Cloud</strong>, or <strong>OpenAI</strong> to translate complex WAF triggers into plain-language explanations and generate ready-to-apply SecLang mitigation or false-positive exception rules.</p>
+    </td>
+  </tr>
+  <tr>
+    <td width="50%" valign="top">
+      <h3>🔐 Automated PKI, TLS & mTLS</h3>
+      <p>Built-in ACME / Let's Encrypt automated certificate issuance and renewal, custom external PEM certificate management, and an Internal Certification Authority (CA) for client mTLS authentication.</p>
+    </td>
+    <td width="50%" valign="top">
+      <h3>📊 Dual-Mode Observability & Versioning</h3>
+      <p>Store transaction logs locally in embedded <strong>DuckDB</strong> with zero external dependencies, or stream in real time to <strong>Elasticsearch / OpenSearch & Kibana</strong>. Every config change is versioned with <strong>RFC 8785</strong> hashes, visual diffs, and 1-click rollback.</p>
+    </td>
+  </tr>
+</table>
 
 ---
 
 ## 🏗️ Architecture
 
 ![NXGuard Architecture Diagram](.github/pages/src/assets/architecture_diagram.png)
-*An architecture that integrates NGINX, OpenResty modules & Lua, ModSecurity, and IPXA.*
+
+- **Data Plane (`NGINX + LuaJIT + ModSecurity v3`)**: Evaluates GeoIP/RBL reputation via IPXA, enforces rate limits and WAF policies at the edge, and routes clean traffic to healthy upstream pools.
+- **Control Plane (`Flask REST + Socket.IO + Angular Console`)**: Renders validated gateway configurations atomically, manages TLS lifecycles, tracks configuration history snapshots, and coordinates multi-node cluster synchronization.
 
 ---
 
-## 🚦 Getting Started
+## 📸 Visual Tour
 
-### Quick Start with Docker Compose
+### Security Overview Dashboard
+Real-time visibility into traffic volume, blocked threats, top attacked services, geographic origin, and upstream health.
 
-Deploy the full NXGuard stack, including the management interface and IPXA:
+![NXGuard Dashboard](.github/pages/src/assets/dashboard.png)
+
+### Threat Detection Log & Deep Inspection
+Filter security events across structured metadata, inspect raw HTTP request/response payloads, and drill down into exact ModSecurity rule matches.
+
+![Transactions Log](.github/pages/src/assets/transactions.png)
+
+<table>
+  <tr>
+    <td width="50%" valign="top">
+      <strong>Raw Request & Response Payloads</strong><br><br>
+      <img src=".github/pages/src/assets/transaction-raw.png" alt="Transaction Raw Details">
+    </td>
+    <td width="50%" valign="top">
+      <strong>Matched Rules & Trigger Evidence</strong><br><br>
+      <img src=".github/pages/src/assets/transaction-rule-raw.png" alt="Transaction Rule Details">
+    </td>
+  </tr>
+</table>
+
+### Validated WAF Efficacy
+Continuously evaluated against **GoTestWAF** attack and false-positive suites across OWASP API & Web threat categories.
+
+![WAF Evaluation Report](.github/pages/src/assets/benchmarks.png)
+
+---
+
+## 🚦 Quick Start
+
+### Option 1: Docker Compose (Recommended)
+
+Deploy **NXGuard** alongside **IPXA** threat intelligence in under a minute:
 
 ```yaml
 services:
   nxguard:
     image: liberatti/nxguard:latest
+    restart: unless-stopped
+    depends_on:
+      - ipxa
     environment:
       NXGUARD_ROLE: "main"
-      SERVERID: "nxguard-admin"
+      JWT_SECRET_KEY: "replace-with-a-strong-random-secret"
+      TZ: "UTC"
     ports:
-      - 5000:5000
-      - 80:80
-      - 443:443
-    deploy:
-      resources:
-        limits:
-          memory: 256M
+      - "5000:5000"   # Management Console & REST API
+      - "80:80"       # HTTP Gateway
+      - "443:443"     # HTTPS Gateway
+    volumes:
+      - nxguard_data:/data
 
   ipxa:
     image: liberatti/ipxa:latest
+    restart: unless-stopped
     volumes:
-      - ipxa_data:/opt/ipxa/data
-    deploy:
-      resources:
-        limits:
-          memory: 64M
-      replicas: 2
+      - ipxa_data:/data
 
 volumes:
+  nxguard_data:
   ipxa_data:
 ```
 
-- **Management Interface:** [http://localhost:5000](http://localhost:5000)
-- **Default Credentials:** `admin@nxguard.local` / `admin`
+```bash
+docker compose up -d
+```
+
+- **Management Console:** [http://localhost:5000/nxg](http://localhost:5000/nxg)
+- **Initial Credentials:** `admin@nxguard.local` / `admin`
+
+> [!IMPORTANT]
+> Always set a strong `JWT_SECRET_KEY` and change the default administrator password immediately after your first sign-in on non-local environments.
+
+### Option 2: Native RPM Packages (Enterprise Linux 9 & 10)
+
+Pre-built RPM packages (`nxguard-engine`, `nxguard-crs`, `nxguard-admin`, `ssdeep`, `yajl`) for **RHEL / Rocky Linux / AlmaLinux 9 (`el9`) and 10 (`el10`)** on `x86_64` and `aarch64` are published with every release on **[GitHub Releases](https://github.com/liberatti/nxguard/releases)**.
 
 ---
 
-## 🧪 Security Validation
+## ⚙️ Configuration
 
-Validate your WAF rules with **GoTestWAF**:
+Key environment variables supported by the `nxguard` service:
 
-```bash
-docker run --rm \
-  --shm-size=2g \
-  --add-host nxguard.local:host-gateway \
-  -v ${PWD}/.github/pages/src/assets/reports:/app/reports \
-  wallarm/gotestwaf \
-#  --testSet=false-pos \
-  --addDebugHeader \
-  --url=https://localhost:8443/ipxa/ \
-  --blockStatusCodes=403 \
-  --reportFormat=html \
-  --noEmailReport
-  --nonBlockedAsPassed
-```
-
-![Waf Evaluation Report](.github/pages/src/assets/benchmarks.png)
-
-*A GoTestWAF report showing request blocking and alert results.*
-
-```yaml
-inspection:
-    score:
-        inbound: 5
-        outbound: 10
-    level: 3
-```
+| Variable | Default | Description |
+|:---------|:--------|:------------|
+| `NXGUARD_ROLE` | `main` | Node role in the cluster (`main` for control+data plane, `replica` for data-plane nodes) |
+| `JWT_SECRET_KEY` | *(auto-generated)* | Shared secret used to sign administrative JWT tokens across Gunicorn workers |
+| `APP_CONTEXT` | `/nxg` | Base URL path where the management UI and `/api` endpoints are served |
+| `NXGUARD_ENDPOINT` | `http://localhost:5000/nxg` | Control-plane URL used by replica nodes to pull active configuration |
+| `NXGUARD_API_KEY` | *(auto-generated)* | Shared cluster token for node communication |
+| `CERTIFICATE_RENEW` | `7` | Days before expiration to trigger automatic ACME certificate renewal |
+| `LOGLEVEL` | `INFO` | Application logging verbosity (`DEBUG`, `INFO`, `WARNING`, `ERROR`) |
 
 ---
 
@@ -143,46 +199,11 @@ inspection:
 
 ---
 
+## 🛠️ Contributing & Developer Documentation
 
-## 🔄 Release & CI/CD Workflow
+Looking to build NXGuard from source, compile EL9/EL10 RPM packages, run GoTestWAF security benchmarks, or understand the CI/CD release pipeline?
 
-IPXA follows an automated release lifecycle managed by GitHub Actions workflows:
-
-```mermaid
-flowchart LR
-    A["Push to v1.0.x-rc"] --> B["CI / develop"]
-    B --> C["Docker Hub: liberatti/ipxa:v1.0.x-rc"]
-    C --> D["Pull Request to main"]
-    D --> E["PR Merged"]
-    E --> F["CI / main"]
-    F --> G["Docker Hub: v1.0.x & latest"]
-    F --> H["Git Tag: v1.0.x"]
-    F --> I["Delete v1.0.x-rc branch"]
-    F --> J["GitHub Release & Close Milestone"]
-```
-
-### 1. Push to Release Candidate Branch (`v1.0.x-rc` / `v*-fix`)
-
-When committing and pushing to a release candidate branch (e.g., `v1.0.11-rc` or `v*-fix`):
-- **Code Check & Lint**: Runs code quality checks (`flake8`) and security validation.
-- **Multi-Architecture Build**: Builds Docker images across `linux/amd64` and `linux/arm64`.
-- **Pre-Release Docker Image**: Generates and pushes the multi-arch manifest to Docker Hub tagged with the branch name:
-  ```bash
-  docker pull liberatti/ipxa:v1.0.x-rc
-  ```
-- **Production Safety**: The `latest` tag is **not** modified during candidate branch builds.
-
-### 2. Merge Pull Request to `main`
-
-When a Pull Request from a `v1.0.x-rc` (or `v*-fix`) branch is merged into `main`:
-- **Version Resolution**: Automatically extracts the release version from the source branch (e.g., `v1.0.11-rc` &rarr; `v1.0.11`).
-- **Production Docker Images**: Builds and pushes the multi-arch image to Docker Hub under two tags:
-  * `liberatti/ipxa:v1.0.x` (e.g., `liberatti/ipxa:v1.0.11`)
-  * `liberatti/ipxa:latest`
-- **Git Tagging**: Automatically creates and pushes the release tag `v1.0.x` to the repository.
-- **Branch Cleanup**: Automatically deletes the merged source branch (`v1.0.x-rc`) from the remote repository.
-- **GitHub Release & Milestone**: Compiles release notes from merged PRs and closed issues, attaches the release notes, publishes the GitHub Release, and closes the corresponding milestone.
-
+👉 Read the **[Developer & Maintainer Guide (README-DEV.md)](README-DEV.md)**.
 
 ---
 
@@ -196,7 +217,8 @@ When a Pull Request from a `v1.0.x-rc` (or `v*-fix`) branch is merged into `main
 
 ## 📄 License
 
-This project is licensed under the **Apache License 2.0**. See [LICENSE](LICENSE) for the full license text.
+Licensed under the **Apache License 2.0**. See [LICENSE](LICENSE) for full details.
 
----
-Developed with ❤️ by **Gustavo Liberatti**
+<div align="center">
+  <sub>Developed with ❤️ by <strong>Gustavo Liberatti</strong></sub>
+</div>
