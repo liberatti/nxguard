@@ -438,14 +438,18 @@
 
                                         <mat-form-field class="full-width">
                                             <mat-label>{{ 'CONFIG_PAGE.AI_MODEL' | translate }}</mat-label>
-                                            <input matInput formControlName="model" id="ai-model-input" placeholder="gemini-2.5-flash">
+                                            <mat-select formControlName="model" id="ai-model-select">
+                                                @for (m of aiModels; track m) {
+                                                <mat-option [value]="m">{{ m }}</mat-option>
+                                                }
+                                            </mat-select>
                                             <mat-icon matSuffix class="field-icon">smart_toy</mat-icon>
                                             <mat-hint>{{ 'CONFIG_PAGE.AI_MODEL_HINT' | translate }}</mat-hint>
                                         </mat-form-field>
                                     </div>
 
-                                    <div class="fields-grid-single mt-3">
-                                        <mat-form-field class="full-width">
+                                    <div class="api-key-connect-group mt-3">
+                                        <mat-form-field class="api-key-field">
                                             <mat-label>{{ 'CONFIG_PAGE.AI_API_KEY' | translate }}</mat-label>
                                             <input matInput [type]="hideAiKey ? 'password' : 'text'" formControlName="api_key"
                                                 id="ai-api-key-input" autocomplete="off">
@@ -455,6 +459,11 @@
                                             </button>
                                             <mat-hint>{{ 'CONFIG_PAGE.AI_API_KEY_HINT' | translate }}</mat-hint>
                                         </mat-form-field>
+                                        <button type="button" mat-stroked-button color="primary" class="connect-api-btn"
+                                            id="ai-connect-btn" [disabled]="aiConnecting" (click)="connectAiProvider()">
+                                            <mat-icon>{{ aiConnecting ? 'hourglass_top' : (aiConnected ? 'check_circle' : 'link') }}</mat-icon>
+                                            <span>{{ (aiConnecting ? 'CONFIG_PAGE.AI_CONNECTING' : (aiConnected ? 'CONFIG_PAGE.AI_CONNECTED' : 'CONFIG_PAGE.AI_CONNECT')) | translate }}</span>
+                                        </button>
                                     </div>
                                 </div>
                             </mat-card>

@@ -530,6 +530,36 @@
     color: var(--primary);
 }
 
+.api-key-connect-group {
+    display: flex;
+    align-items: flex-start;
+    gap: 10px;
+}
+
+.api-key-field {
+    flex: 1;
+    min-width: 0;
+}
+
+.connect-api-btn {
+    height: 56px;
+    flex-shrink: 0;
+    padding: 0 18px;
+    border-radius: 6px;
+    font-weight: 600;
+}
+
+@media (max-width: 640px) {
+    .api-key-connect-group {
+        flex-direction: column;
+        align-items: stretch;
+    }
+
+    .connect-api-btn {
+        height: 44px;
+    }
+}
+
 .purge-fields-wrap,
 .audit-fields-wrap {
     margin-top: 4px;

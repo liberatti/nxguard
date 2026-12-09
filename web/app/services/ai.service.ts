@@ -35,4 +35,13 @@ export class AiService extends APIService<TransactionAnalyzeResult, string> {
             map(res => (res && res.data) ? res.data : res)
         );
     }
+
+    listModels(provider: string, apiKey: string): Observable<string[]> {
+        return this.httpClient.post<any>(`${this.END_POINT}/models`, {
+            provider,
+            api_key: apiKey
+        }).pipe(
+            map(res => res?.data?.models ?? res?.models ?? [])
+        );
+    }
 }

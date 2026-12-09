@@ -7,7 +7,7 @@ from api.middleware.controllers.base_controller import (
     response_error,
     response_error_parse,
 )
-from api.model.ai_model import TransactionAnalyzeRequestSchema
+from api.model.ai_model import AiModelsRequestSchema, TransactionAnalyzeRequestSchema
 from api.services.ai_service import (
     AiConfigError,
     AiService,
@@ -37,5 +37,25 @@ def analyze_transaction() -> Response:
         return response_data(result)
     except AiConfigError as exc:
         return response_error(msg="AI_NOT_CONFIGURED", details=str(exc), code=503)
+    except AiUpstreamError as exc:
+        return response_error(msg="AI_UPSTREAM_ERROR", details=str(exc), code=502)
+
+
+@routes.route("/models", methods=["POST"])
+@has_any_authority(authorities=["superuser"])
+def list_models() -> Response:
+    """Validate AI provider credentials and return available models."""
+    schema = AiModelsRequestSchema()
+    try:
+        payload = schema.load(request.json or {})
+    except ValidationError as err:
+        return response_error_parse(err)
+
+    service = AiService(provider=payload["provider"], api_key=payload["api_key"])
+    try:
+        models = service.list_models()
+        return response_data({"provider": service.provider, "models": models})
+    except AiConfigError as exc:
+        return response_error(msg="AI_NOT_CONFIGURED", details=str(exc), code=400)
     except AiUpstreamError as exc:
         return response_error(msg="AI_UPSTREAM_ERROR", details=str(exc), code=502)

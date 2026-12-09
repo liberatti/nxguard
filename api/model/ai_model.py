@@ -10,3 +10,13 @@ class TransactionAnalyzeRequestSchema(Schema):
         validate=validate.OneOf(["explain", "suggest_block", "suggest_allow"]),
     )
     lang = fields.String(load_default="en_US")
+
+
+class AiModelsRequestSchema(Schema):
+    """Schema for listing available models from an AI provider."""
+
+    provider = fields.String(
+        required=True,
+        validate=validate.OneOf(["gemini", "groq", "openai"]),
+    )
+    api_key = fields.String(required=True)

@@ -26,6 +26,7 @@ import { AiProvider, Config } from 'app/models/config';
 import { MatTabsModule } from '@angular/material/tabs';
 import { MatExpansionModule } from '@angular/material/expansion';
 import { OAuthService } from "../../services/oauth.service";
+import { AiService } from "app/services/ai.service";
 
 import { TextFieldModule } from '@angular/cdk/text-field';
 
@@ -59,6 +60,9 @@ export class ConfigFormComponent implements OnInit {
     hideDashboardPassword = true;
     hideIpxaKey = true;
     hideAiKey = true;
+    aiConnecting = false;
+    aiConnected = false;
+    aiModels: string[] = ['gemini-2.5-flash'];
 
     readonly aiProviders: { value: AiProvider; label: string; defaultModel: string }[] = [
         { value: 'gemini', label: 'Google Gemini', defaultModel: 'gemini-2.5-flash' },
@@ -127,6 +131,7 @@ export class ConfigFormComponent implements OnInit {
         private notificationService: NotificationService,
         private router: Router,
         private configService: ConfigService,
+        private aiService: AiService,
         private translate: TranslateService,
         protected oauth: OAuthService,
     ) {
@@ -149,11 +154,15 @@ export class ConfigFormComponent implements OnInit {
 
         this.form.get('ai.provider')?.valueChanges.subscribe((provider) => {
             const match = this.aiProviders.find(p => p.value === provider);
-            const currentModel = (this.form.get('ai.model')?.value || '').trim();
-            const isDefault = !currentModel || this.aiProviders.some(p => p.defaultModel === currentModel);
-            if (match && isDefault) {
+            this.aiConnected = false;
+            if (match) {
+                this.aiModels = [match.defaultModel];
                 this.form.get('ai.model')?.setValue(match.defaultModel, { emitEvent: false });
             }
+        });
+
+        this.form.get('ai.api_key')?.valueChanges.subscribe(() => {
+            this.aiConnected = false;
         });
 
         // Fetch active configuration and patch form values
@@ -203,6 +212,38 @@ export class ConfigFormComponent implements OnInit {
                     model: 'gemini-2.5-flash'
                 }
             });
+
+            const savedModel = c.ai?.model || 'gemini-2.5-flash';
+            this.aiModels = [savedModel];
+        });
+    }
+
+    connectAiProvider(): void {
+        if (this.aiConnecting) return;
+        const provider = (this.form.get('ai.provider')?.value || 'gemini') as AiProvider;
+        const apiKey = (this.form.get('ai.api_key')?.value || '').trim();
+        if (!apiKey) {
+            this.notificationService.openSnackBar(this.translate.instant('CONFIG_PAGE.AI_API_KEY_REQUIRED'));
+            return;
+        }
+
+        this.aiConnecting = true;
+        this.aiConnected = false;
+        this.aiService.listModels(provider, apiKey).subscribe({
+            next: (models: string[]) => {
+                this.aiConnecting = false;
+                const fallback = this.aiProviders.find(p => p.value === provider)?.defaultModel || 'gemini-2.5-flash';
+                this.aiModels = models && models.length > 0 ? models : [fallback];
+                this.form.get('ai.model')?.setValue(this.aiModels[0]);
+                this.aiConnected = true;
+                this.form.markAsDirty();
+                this.notificationService.openSnackBar(this.translate.instant('CONFIG_PAGE.AI_CONNECT_SUCCESS'));
+            },
+            error: () => {
+                this.aiConnecting = false;
+                this.aiConnected = false;
+                this.notificationService.openSnackBar(this.translate.instant('CONFIG_PAGE.AI_CONNECT_ERROR'));
+            }
         });
     }
 

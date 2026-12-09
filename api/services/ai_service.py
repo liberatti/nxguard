@@ -1,7 +1,7 @@
 import json
 import logging
 import os
-from typing import Any, Dict, Optional
+from typing import Any, Dict, List, Optional
 
 from jinja2 import Environment, FileSystemLoader
 import requests
@@ -85,6 +85,45 @@ class AiService:
         self.model = str(resolved_model or "").strip() or DEFAULT_MODELS[self.provider]
         self.timeout = timeout
 
+    def list_models(self) -> List[str]:
+        """List available chat/generation models for the configured AI provider."""
+        if not self.api_key:
+            raise AiConfigError("AI API key is not configured")
+
+        if self.provider == "gemini":
+            body = self._request_json(
+                "GET",
+                GEMINI_API_BASE,
+                headers={"x-goog-api-key": self.api_key},
+            )
+            models = [
+                str(m.get("name", "")).removeprefix("models/")
+                for m in body.get("models", [])
+                if "generateContent" in (m.get("supportedGenerationMethods") or [])
+                and m.get("name")
+            ]
+            return sorted(set(models))
+
+        models_url = (
+            "https://api.groq.com/openai/v1/models"
+            if self.provider == "groq"
+            else "https://api.openai.com/v1/models"
+        )
+        body = self._request_json(
+            "GET",
+            models_url,
+            headers={"Authorization": f"Bearer {self.api_key}"},
+        )
+        all_ids = [str(m.get("id", "")) for m in body.get("data", []) if m.get("id")]
+        if self.provider == "openai":
+            chat_ids = [
+                mid for mid in all_ids
+                if mid.startswith(("gpt-", "o1", "o3", "o4", "chatgpt-"))
+            ]
+            return sorted(set(chat_ids or all_ids))
+        text_ids = [mid for mid in all_ids if "whisper" not in mid.lower()]
+        return sorted(set(text_ids or all_ids))
+
     def analyze_transaction(
         self,
         transaction: Dict[str, Any],
@@ -120,7 +159,8 @@ class AiService:
                 "responseMimeType": "application/json",
             },
         }
-        body = self._post_json(
+        body = self._request_json(
+            "POST",
             url,
             headers={"x-goog-api-key": self.api_key, "Content-Type": "application/json"},
             payload=payload,
@@ -145,7 +185,8 @@ class AiService:
                 {"role": "user", "content": prompt},
             ],
         }
-        body = self._post_json(
+        body = self._request_json(
+            "POST",
             url,
             headers={
                 "Authorization": f"Bearer {self.api_key}",
@@ -160,9 +201,21 @@ class AiService:
             logger.error("Unexpected %s response structure", self.provider)
             raise AiUpstreamError(f"Invalid response from {self.provider} API") from exc
 
-    def _post_json(self, url: str, headers: Dict[str, str], payload: Dict[str, Any]) -> Dict[str, Any]:
+    def _request_json(
+        self,
+        method: str,
+        url: str,
+        headers: Dict[str, str],
+        payload: Optional[Dict[str, Any]] = None,
+    ) -> Dict[str, Any]:
         try:
-            response = requests.post(url, headers=headers, json=payload, timeout=self.timeout)
+            response = requests.request(
+                method,
+                url,
+                headers=headers,
+                json=payload,
+                timeout=self.timeout,
+            )
         except requests.RequestException as exc:
             logger.error("AI provider (%s) request failed: %s", self.provider, type(exc).__name__)
             raise AiUpstreamError(f"Failed to reach {self.provider} API") from exc
