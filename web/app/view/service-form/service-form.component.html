@@ -209,20 +209,21 @@
                                                         class="text-right">
                                                         <div class="table-cell-actions">
                                                             <button mat-icon-button type="button"
-                                                                [matMenuTriggerFor]="menu">
+                                                                [matMenuTriggerFor]="menu"
+                                                                class="action-menu-btn">
                                                                 <mat-icon>more_vert</mat-icon>
                                                             </button>
-                                                            <mat-menu #menu="matMenu" xPosition="before">
+                                                            <mat-menu #menu="matMenu" xPosition="before" class="premium-menu">
                                                                 <button mat-menu-item type="button"
                                                                     (click)="onEditBind(i)" id="edit-bind-{{i}}">
                                                                     <mat-icon>edit</mat-icon>
-                                                                    {{ 'ACTIONS.EDIT' | translate }}
+                                                                    <span>{{ 'ACTIONS.EDIT' | translate }}</span>
                                                                 </button>
                                                                 @if (form.enabled) {
                                                                 <button mat-menu-item type="button"
-                                                                    (click)="onBindRemove(i)" id="remove-bind-{{i}}">
-                                                                    <mat-icon>delete</mat-icon>
-                                                                    {{ 'ACTIONS.DELETE' | translate }}
+                                                                    (click)="onBindRemove(i)" id="remove-bind-{{i}}" class="delete-menu-item">
+                                                                    <mat-icon color="warn">delete</mat-icon>
+                                                                    <span class="text-warn">{{ 'ACTIONS.DELETE' | translate }}</span>
                                                                 </button>
                                                                 }
                                                             </mat-menu>
@@ -368,19 +369,19 @@
                                             <td mat-cell *matCellDef="let element; let i = index;" class="text-right">
                                                 @if (form.enabled) {
                                                 <div class="table-cell-actions">
-                                                    <button mat-icon-button type="button" [matMenuTriggerFor]="menu">
+                                                    <button mat-icon-button type="button" [matMenuTriggerFor]="menu" class="action-menu-btn">
                                                         <mat-icon>more_vert</mat-icon>
                                                     </button>
-                                                    <mat-menu #menu="matMenu" xPosition="before">
+                                                    <mat-menu #menu="matMenu" xPosition="before" class="premium-menu">
                                                         <button mat-menu-item type="button" (click)="onEditHeader(i)"
                                                             id="edit-header-{{i}}">
                                                             <mat-icon>edit</mat-icon>
-                                                            {{ 'ACTIONS.EDIT' | translate }}
+                                                            <span>{{ 'ACTIONS.EDIT' | translate }}</span>
                                                         </button>
                                                         <button mat-menu-item type="button" (click)="onRemoveHeader(i)"
-                                                            id="remove-header-{{i}}">
-                                                            <mat-icon>delete</mat-icon>
-                                                            {{ 'ACTIONS.DELETE' | translate }}
+                                                            id="remove-header-{{i}}" class="delete-menu-item">
+                                                            <mat-icon color="warn">delete</mat-icon>
+                                                            <span class="text-warn">{{ 'ACTIONS.DELETE' | translate }}</span>
                                                         </button>
                                                     </mat-menu>
                                                 </div>
@@ -536,10 +537,10 @@
                                                                 [matMenuTriggerFor]="menu"
                                                                 [matTooltip]="'ATTR.ACTIONS' | translate"
                                                                 id="route-menu-btn-{{i}}"
-                                                                class="route-action-btn">
+                                                                class="action-menu-btn route-action-btn">
                                                                 <mat-icon>more_vert</mat-icon>
                                                             </button>
-                                                            <mat-menu #menu="matMenu" xPosition="before">
+                                                            <mat-menu #menu="matMenu" xPosition="before" class="premium-menu">
                                                                 <button mat-menu-item type="button" (click)="onEditRoute(i)"
                                                                     id="edit-route-{{i}}">
                                                                     <mat-icon>edit</mat-icon>

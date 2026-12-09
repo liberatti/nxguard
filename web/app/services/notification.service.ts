@@ -1,5 +1,6 @@
 import { Injectable } from '@angular/core';
 import { MatSnackBar } from '@angular/material/snack-bar';
+import { TranslateService } from '@ngx-translate/core';
 import { MultiSnackbarComponent } from 'app/components/multi-snackbar/multi-snackbar.component';
 import { APIErrorResponse } from 'app/models/shared';
 
@@ -8,7 +9,10 @@ import { APIErrorResponse } from 'app/models/shared';
 })
 export class NotificationService {
 
-    constructor(private snackBar: MatSnackBar) { }
+    constructor(
+        private snackBar: MatSnackBar,
+        private translate: TranslateService
+    ) { }
 
     public openSnackBar(message: string | string[]) {
         if (Array.isArray(message)) {
@@ -36,7 +40,7 @@ export class NotificationService {
         } else {
             this.snackBar.openFromComponent(MultiSnackbarComponent, {
                 data: {
-                    message: message
+                    message: message ? this.translate.instant(message) : ''
                 },
                 duration: 5000,
                 panelClass: 'snackbar-info',

@@ -148,13 +148,13 @@
                                 <button mat-icon-button
                                         [matMenuTriggerFor]="menu"
                                         id="service-menu-{{i}}"
-                                        class="action-btn"
+                                        class="action-menu-btn"
                                         [matTooltip]="'ATTR.ACTIONS' | translate"
                                         [attr.aria-label]="'ATTR.ACTIONS' | translate">
                                     <mat-icon>more_vert</mat-icon>
                                 </button>
 
-                                <mat-menu #menu="matMenu" xPosition="before">
+                                <mat-menu #menu="matMenu" xPosition="before" class="premium-menu">
                                     <button mat-menu-item type="button" [routerLink]="['edit',element._id]" id="edit-service-{{i}}">
                                         <mat-icon>edit</mat-icon>
                                         <span>{{ 'ACTIONS.EDIT'|translate }}</span>

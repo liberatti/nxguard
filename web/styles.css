@@ -200,3 +200,50 @@ div.mat-row {
     overflow: hidden !important;
     scrollbar-width: none !important;
 }
+
+/* Standardized Table Action Dropdown Menus */
+.action-menu-btn {
+    color: var(--text-muted, #64748b);
+    transition: color 0.15s ease, background-color 0.15s ease;
+}
+
+.action-menu-btn:hover {
+    color: var(--text-main, #0f172a);
+    background-color: rgba(15, 23, 42, 0.04);
+}
+
+.premium-menu.mat-mdc-menu-panel {
+    background-color: #ffffff;
+    border: 1px solid var(--border-dim, #e2e8f0);
+    border-radius: 8px;
+    box-shadow: 0 10px 25px -5px rgba(15, 23, 42, 0.1), 0 4px 10px -4px rgba(15, 23, 42, 0.06);
+    min-width: 168px;
+}
+
+.premium-menu .mat-mdc-menu-content {
+    padding: 4px 0;
+}
+
+.premium-menu .mat-mdc-menu-item {
+    min-height: 40px;
+    font-size: 0.875rem;
+    color: var(--text-main, #0f172a);
+}
+
+.premium-menu .mat-mdc-menu-item mat-icon {
+    color: var(--text-dim, #64748b);
+    font-size: 18px;
+    width: 18px;
+    height: 18px;
+    margin-right: 10px;
+}
+
+.premium-menu .delete-menu-item mat-icon,
+.premium-menu .delete-menu-item .text-warn,
+.premium-menu .delete-menu-item span {
+    color: var(--error, #dc2626) !important;
+}
+
+.premium-menu .delete-menu-item:hover {
+    background-color: rgba(220, 38, 38, 0.06) !important;
+}

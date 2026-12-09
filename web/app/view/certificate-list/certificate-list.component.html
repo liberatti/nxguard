@@ -95,24 +95,24 @@
                     <td mat-cell *matCellDef="let element;let i = index;" class="text-right">
                         <div class="table-cell-actions">
                             <div class="toggle-container no-border">
-                                <button mat-icon-button [matMenuTriggerFor]="menu" id="more-certificate-btn">
+                                <button mat-icon-button [matMenuTriggerFor]="menu" id="more-certificate-btn" class="action-menu-btn">
                                     <mat-icon>more_vert</mat-icon>
                                 </button>
-                                <mat-menu #menu="matMenu" xPosition="before">
+                                <mat-menu #menu="matMenu" xPosition="before" class="premium-menu">
                                     @if (element.provider == 'MANAGED' || element.provider == 'SELF') {
                                         <button mat-menu-item (click)="onCertificateRenew(element._id)">
                                             <mat-icon>autorenew</mat-icon>
-                                            Renew
+                                            <span>Renew</span>
                                         </button>
                                     }
                                     <button mat-menu-item [routerLink]="['edit',element._id]" id="edit-certificate-btn">
                                         <mat-icon>edit</mat-icon>
-                                        Edit
+                                        <span>{{ 'ACTIONS.EDIT' | translate }}</span>
                                     </button>
                                     @if (oauth.isRole('superuser')) {
-                                    <button mat-menu-item (click)="onRemove(element)" id="delete-certificate-btn">
-                                        <mat-icon>delete</mat-icon>
-                                        Delete
+                                    <button mat-menu-item (click)="onRemove(element)" id="delete-certificate-btn" class="delete-menu-item">
+                                        <mat-icon color="warn">delete</mat-icon>
+                                        <span class="text-warn">{{ 'ACTIONS.DELETE' | translate }}</span>
                                     </button>
                                     }
                                 </mat-menu>
