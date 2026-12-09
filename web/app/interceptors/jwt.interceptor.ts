@@ -14,8 +14,7 @@ const isIgnoredUrl = (url: string): boolean => {
     return (
         cleanUrl.includes('/oauth/') ||
         cleanUrl.includes('/assets/') ||
-        cleanUrl.startsWith('assets/') ||
-        cleanUrl.endsWith('/api/config')
+        cleanUrl.startsWith('assets/')
     );
 };
 

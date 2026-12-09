@@ -197,15 +197,11 @@ export class ConfigFormComponent implements OnInit {
                     provider: (c.ai.provider as AiProvider) || 'gemini',
                     api_key: c.ai.api_key ?? '',
                     model: c.ai.model || 'gemini-2.5-flash'
-                } : (c.gemini ? {
-                    provider: 'gemini',
-                    api_key: c.gemini.api_key ?? '',
-                    model: c.gemini.model || 'gemini-2.5-flash'
                 } : {
                     provider: 'gemini',
                     api_key: '',
                     model: 'gemini-2.5-flash'
-                })
+                }
             });
         });
     }

@@ -69,7 +69,7 @@ class AiService:
             try:
                 with ConfigDao() as config_dao:
                     active = config_dao.get_active() or {}
-                    db_ai = active.get("ai") or active.get("gemini") or {}
+                    db_ai = active.get("ai") or {}
             except Exception as exc:
                 logger.warning("Failed to load AI settings from ConfigDao: %s", type(exc).__name__)
 

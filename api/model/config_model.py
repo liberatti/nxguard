@@ -64,7 +64,6 @@ class ConfigSchema(Schema):
     ipxa = fields.Nested(ConfigIpxaSchema, allow_none=True)
     audit = fields.Nested(ConfigAuditSettingsSchema, allow_none=True)
     ai = fields.Nested(ConfigAiSchema, allow_none=True)
-    gemini = fields.Nested(ConfigAiSchema, allow_none=True)
 
 
 class ConfigBackupSchema(Schema):

@@ -10,6 +10,8 @@ services:
       - LOGLEVEL=INFO
       - API_KEY=tZzDBUSnoy76LLSvu1Vg3e9vdFJINMT2
       - TZ=UTC
+      - ADMIN_EMAIL=admin@nxguard.local
+      - ADMIN_PASSWORD=admin
     volumes:
       - ipxa_data:/data
     deploy:
