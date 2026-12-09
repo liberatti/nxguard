@@ -1,144 +1,371 @@
 <ng-container>
-    <mat-card class="config-card">
-        <mat-card-header class="config-header">
-            <mat-card-title>{{ 'CONFIG_PAGE.TITLE' | translate }}</mat-card-title>
+    <mat-card class="config-card" id="config-form-card">
+        <mat-card-header>
+            <mat-card-title class="title-with-icon">
+                <mat-icon class="title-icon">tune</mat-icon>
+                <span>{{ 'CONFIG_PAGE.TITLE' | translate }}</span>
+                @if (hasUnsavedChanges) {
+                <span class="unsaved-pill" id="config-unsaved-badge">
+                    <mat-icon class="unsaved-pill-icon">edit_note</mat-icon>
+                    <span>{{ 'CONFIG_PAGE.UNSAVED_BADGE' | translate }}</span>
+                </span>
+                }
+            </mat-card-title>
             <mat-card-subtitle>{{ 'CONFIG_PAGE.SUBTITLE' | translate }}</mat-card-subtitle>
+            <mat-card-actions class="align-right">
+                <button type="button" mat-stroked-button color="primary" [routerLink]="['/config/audit']" id="audit-btn">
+                    <mat-icon>history</mat-icon>
+                    <span>{{ 'VIEW.CONFIG_AUDIT.LINK' | translate }}</span>
+                </button>
+            </mat-card-actions>
         </mat-card-header>
 
+        @if (isLoading) {
+        <mat-progress-bar mode="indeterminate" class="loading-bar"></mat-progress-bar>
+        }
+
         <mat-card-content class="form-content-container">
-            <form [formGroup]="form">
-                <mat-accordion multi="true" class="config-accordion">
-                    <!-- Panel 1: General configuration -->
-                    <mat-expansion-panel [expanded]="true" id="general-config-panel" class="custom-panel">
-                        <mat-expansion-panel-header>
-                            <mat-panel-title class="panel-title-group">
-                                <mat-icon class="panel-icon">tune</mat-icon>
-                                <span>{{ 'CONFIG_PAGE.PANEL_GENERAL' | translate }}</span>
-                            </mat-panel-title>
-                            <mat-panel-description class="panel-desc">
-                                {{ 'CONFIG_PAGE.PANEL_GENERAL_DESC' | translate }}
-                            </mat-panel-description>
-                        </mat-expansion-panel-header>
+            @if (!isSuperuser && !isLoading) {
+            <div class="readonly-banner" id="config-readonly-banner" role="status">
+                <mat-icon class="banner-icon">lock</mat-icon>
+                <span>{{ 'CONFIG_PAGE.READONLY_NOTICE' | translate }}</span>
+            </div>
+            }
 
-                        <div class="panel-content-body">
-                            <div class="fields-grid">
-                                <mat-form-field class="full-width">
-                                    <mat-label>{{ 'CONFIG_PAGE.DNS_RESOLVER' | translate }}</mat-label>
-                                    <input matInput formControlName="dns_resolver" id="dns-resolver-input" placeholder="1.1.1.1">
-                                    <mat-icon matSuffix class="field-icon">dns</mat-icon>
-                                    <mat-hint>{{ 'CONFIG_PAGE.DNS_RESOLVER_HINT' | translate }}</mat-hint>
-                                </mat-form-field>
-
-                                <mat-form-field class="full-width">
-                                    <mat-label>{{ 'CONFIG_PAGE.ACME_URL' | translate }}</mat-label>
-                                    <input matInput formControlName="acme_directory_url" id="acme-directory-url-input">
-                                    <mat-icon matSuffix class="field-icon">link</mat-icon>
-                                    <mat-hint>{{ 'CONFIG_PAGE.ACME_HINT' | translate }}</mat-hint>
-                                </mat-form-field>
-                            </div>
+            <!-- Quick Status Overview Strip -->
+            <div class="status-overview-grid" role="region" [attr.aria-label]="'CONFIG_PAGE.SUMMARY_ARIA' | translate">
+                <button type="button" class="status-tile" [class.active-tile]="selectedTabIndex === 0"
+                    (click)="selectTab(0)" id="summary-tile-network">
+                    <div class="status-tile-icon-box network-icon-box">
+                        <mat-icon>verified_user</mat-icon>
+                    </div>
+                    <div class="status-tile-content">
+                        <span class="status-tile-label">{{ 'CONFIG_PAGE.SUMMARY_PKI_LABEL' | translate }}</span>
+                        <div class="status-tile-value-row">
+                            <mat-icon class="status-dot-icon"
+                                [class.dot-ok]="isCaConfigured"
+                                [class.dot-warn]="isCaPartiallyConfigured"
+                                [class.dot-muted]="!isCaConfigured && !isCaPartiallyConfigured">
+                                {{ isCaConfigured ? 'check_circle' : (isCaPartiallyConfigured ? 'error_outline' : 'radio_button_unchecked') }}
+                            </mat-icon>
+                            <span class="status-tile-value">
+                                {{ (isCaConfigured ? 'CONFIG_PAGE.STATUS_CONFIGURED' : (isCaPartiallyConfigured ? 'CONFIG_PAGE.STATUS_INCOMPLETE' : 'CONFIG_PAGE.STATUS_NOT_CONFIGURED')) | translate }}
+                            </span>
                         </div>
-                    </mat-expansion-panel>
+                        <span class="status-tile-meta">
+                            DNS: {{ form.get('dns_resolver')?.value || ('CONFIG_PAGE.SUMMARY_SYSTEM_DEFAULT' | translate) }}
+                        </span>
+                    </div>
+                </button>
 
-                    <!-- Panel 2: IPXA Integration -->
-                    <mat-expansion-panel [expanded]="true" id="ipxa-config-panel" class="custom-panel" formGroupName="ipxa">
-                        <mat-expansion-panel-header>
-                            <mat-panel-title class="panel-title-group">
-                                <mat-icon class="panel-icon">security</mat-icon>
-                                <span>{{ 'CONFIG_PAGE.PANEL_IPXA' | translate }}</span>
-                            </mat-panel-title>
-                            <mat-panel-description class="panel-desc">
-                                {{ 'CONFIG_PAGE.PANEL_IPXA_DESC' | translate }}
-                            </mat-panel-description>
-                        </mat-expansion-panel-header>
-
-                        <div class="panel-content-body">
-                            <div class="fields-grid">
-                                <mat-form-field class="full-width">
-                                    <mat-label>{{ 'CONFIG_PAGE.IPXA_URL' | translate }}</mat-label>
-                                    <input matInput formControlName="url" id="ipxa-url-input" placeholder="http://ipxa:5000">
-                                    <mat-icon matSuffix class="field-icon">link</mat-icon>
-                                    <mat-hint>{{ 'CONFIG_PAGE.IPXA_URL_HINT' | translate }}</mat-hint>
-                                </mat-form-field>
-
-                                <mat-form-field class="full-width">
-                                    <mat-label>{{ 'CONFIG_PAGE.IPXA_KEY' | translate }}</mat-label>
-                                    <input matInput [type]="hideIpxaKey ? 'password' : 'text'" formControlName="key" id="ipxa-key-input">
-                                    <button type="button" mat-icon-button matSuffix (click)="hideIpxaKey = !hideIpxaKey"
-                                        [attr.aria-label]="'Toggle IPXA key visibility'" class="password-toggle-btn">
-                                        <mat-icon>{{ hideIpxaKey ? 'visibility_off' : 'visibility' }}</mat-icon>
-                                    </button>
-                                    <mat-hint>{{ 'CONFIG_PAGE.IPXA_KEY_HINT' | translate }}</mat-hint>
-                                </mat-form-field>
-                            </div>
+                <button type="button" class="status-tile" [class.active-tile]="selectedTabIndex === 1"
+                    (click)="selectTab(1)" id="summary-tile-logging">
+                    <div class="status-tile-icon-box logging-icon-box">
+                        <mat-icon>{{ form.get('logging.mode')?.value === 'elasticsearch' ? 'cloud_sync' : 'storage' }}</mat-icon>
+                    </div>
+                    <div class="status-tile-content">
+                        <span class="status-tile-label">{{ 'CONFIG_PAGE.LOGGING_MODE' | translate }}</span>
+                        <div class="status-tile-value-row">
+                            <span class="status-tile-value">
+                                {{ (form.get('logging.mode')?.value === 'elasticsearch' ? 'CONFIG_PAGE.LOGGING_MODE_ELASTICSEARCH' : 'CONFIG_PAGE.LOGGING_MODE_LOCAL') | translate }}
+                            </span>
                         </div>
-                    </mat-expansion-panel>
+                        <span class="status-tile-meta">
+                            ModSecurity: <code>{{ form.get('logging.audit_log_parts')?.value || 'ABHF' }}</code>
+                        </span>
+                    </div>
+                </button>
 
-                    <!-- Panel 3: Certification Authority -->
-                    <mat-expansion-panel id="ca-config-panel" class="custom-panel">
-                        <mat-expansion-panel-header>
-                            <mat-panel-title class="panel-title-group">
-                                <mat-icon class="panel-icon">verified_user</mat-icon>
-                                <span>{{ 'CONFIG_PAGE.PANEL_CA' | translate }}</span>
-                            </mat-panel-title>
-                            <mat-panel-description class="panel-desc">
-                                {{ 'CONFIG_PAGE.PANEL_CA_DESC' | translate }}
-                            </mat-panel-description>
-                        </mat-expansion-panel-header>
-
-                        <div class="panel-content-body">
-                            <div class="pem-grid">
-                                <mat-form-field class="full-width">
-                                    <mat-label>{{ 'CONFIG_PAGE.CA_CERT' | translate }}</mat-label>
-                                    <textarea matInput cdkTextareaAutosize #autosize="cdkTextareaAutosize"
-                                              cdkAutosizeMinRows="6" cdkAutosizeMaxRows="14"
-                                              class="pem-textarea"
-                                              formControlName="ca_certificate" id="ca-cert-textarea"
-                                              placeholder="-----BEGIN CERTIFICATE-----&#10;...&#10;-----END CERTIFICATE-----"></textarea>
-                                </mat-form-field>
-
-                                <mat-form-field class="full-width">
-                                    <mat-label>{{ 'CONFIG_PAGE.CA_KEY' | translate }}</mat-label>
-                                    <textarea matInput cdkTextareaAutosize #autosize="cdkTextareaAutosize"
-                                              cdkAutosizeMinRows="6" cdkAutosizeMaxRows="14"
-                                              class="pem-textarea"
-                                              formControlName="ca_private" id="ca-key-textarea"
-                                              placeholder="-----BEGIN PRIVATE KEY-----&#10;...&#10;-----END PRIVATE KEY-----"></textarea>
-                                </mat-form-field>
-                            </div>
+                <button type="button" class="status-tile" [class.active-tile]="selectedTabIndex === 1"
+                    (click)="selectTab(1)" id="summary-tile-retention">
+                    <div class="status-tile-icon-box retention-icon-box">
+                        <mat-icon>manage_history</mat-icon>
+                    </div>
+                    <div class="status-tile-content">
+                        <span class="status-tile-label">{{ 'CONFIG_PAGE.SUMMARY_RETENTION_LABEL' | translate }}</span>
+                        <div class="status-tile-value-row">
+                            <span class="status-tile-value">
+                                {{ form.get('audit.retain_versions')?.value || 50 }} {{ 'CONFIG_PAGE.VERSIONS_SUFFIX' | translate }}
+                            </span>
                         </div>
-                    </mat-expansion-panel>
+                        <span class="status-tile-meta">
+                            @if (form.get('purge.enabled')?.value) {
+                            {{ 'CONFIG_PAGE.SUMMARY_PURGE_ACTIVE' | translate:{ days: form.get('purge.purge_after')?.value || 0 } }}
+                            } @else {
+                            {{ 'CONFIG_PAGE.SUMMARY_PURGE_OFF' | translate }}
+                            }
+                        </span>
+                    </div>
+                </button>
 
-                    <!-- Panel 4: Transaction Policy -->
-                    <mat-expansion-panel [expanded]="true" id="transaction-policy-panel" class="custom-panel">
-                        <mat-expansion-panel-header>
-                            <mat-panel-title class="panel-title-group">
-                                <mat-icon class="panel-icon">policy</mat-icon>
-                                <span>{{ 'CONFIG_PAGE.PANEL_POLICY' | translate }}</span>
-                            </mat-panel-title>
-                            <mat-panel-description class="panel-desc">
-                                {{ 'CONFIG_PAGE.PANEL_POLICY_DESC' | translate }}
-                            </mat-panel-description>
-                        </mat-expansion-panel-header>
+                <button type="button" class="status-tile" [class.active-tile]="selectedTabIndex === 2"
+                    (click)="selectTab(2)" id="summary-tile-integrations">
+                    <div class="status-tile-icon-box ai-icon-box">
+                        <mat-icon>auto_awesome</mat-icon>
+                    </div>
+                    <div class="status-tile-content">
+                        <span class="status-tile-label">{{ 'CONFIG_PAGE.TAB_INTEGRATIONS_AI' | translate }}</span>
+                        <div class="status-tile-value-row">
+                            <span class="status-tile-value">{{ selectedAiProviderLabel }}</span>
+                        </div>
+                        <span class="status-tile-meta">
+                            IPXA: {{ (isIpxaConfigured ? 'CONFIG_PAGE.STATUS_CONFIGURED' : 'CONFIG_PAGE.STATUS_NOT_CONFIGURED') | translate }}
+                        </span>
+                    </div>
+                </button>
+            </div>
 
-                        <div class="panel-content-body policy-stack">
-                            <!-- Card 1: Transaction Logging Card -->
-                            <mat-card appearance="outlined" formGroupName="logging" class="policy-card">
-                                <div class="policy-card-header">
-                                    <div class="policy-header-left">
-                                        <div class="policy-icon-badge">
-                                            <mat-icon>receipt_long</mat-icon>
+            <!-- Tabbed Configuration Form -->
+            <form [formGroup]="form" id="global-config-form" (ngSubmit)="onSubmit()">
+                <mat-tab-group animationDuration="150ms" class="config-tabs"
+                    [selectedIndex]="selectedTabIndex" (selectedIndexChange)="selectedTabIndex = $event"
+                    id="config-tabs">
+
+                    <!-- TAB 1: Network & PKI -->
+                    <mat-tab>
+                        <ng-template mat-tab-label>
+                            <mat-icon class="tab-icon">lan</mat-icon>
+                            <span>{{ 'CONFIG_PAGE.TAB_NETWORK_PKI' | translate }}</span>
+                            @if (hasTab0Errors) {
+                            <mat-icon class="tab-error-icon" [matTooltip]="'CONFIG_PAGE.TAB_HAS_ERRORS' | translate">error</mat-icon>
+                            }
+                        </ng-template>
+
+                        <div class="tab-pane-content">
+                            <!-- Section 1: DNS & ACME -->
+                            <section class="config-section" id="general-config-panel">
+                                <div class="section-header">
+                                    <div class="section-header-left">
+                                        <div class="section-icon-badge">
+                                            <mat-icon>dns</mat-icon>
                                         </div>
-                                        <div class="policy-header-title-wrap">
-                                            <h3 class="policy-card-title">{{ 'CONFIG_PAGE.LOGGING_TITLE' | translate }}</h3>
-                                            <p class="policy-card-subtitle">{{ 'CONFIG_PAGE.LOGGING_DESC' | translate }}</p>
+                                        <div>
+                                            <h3 class="section-title">{{ 'CONFIG_PAGE.PANEL_GENERAL' | translate }}</h3>
+                                            <p class="section-subtitle">{{ 'CONFIG_PAGE.PANEL_GENERAL_DESC' | translate }}</p>
                                         </div>
                                     </div>
                                 </div>
 
-                                <div class="policy-card-body">
-                                    <!-- Destination & Audit Scope Section -->
+                                <div class="section-body">
+                                    <div class="fields-grid">
+                                        <mat-form-field class="full-width">
+                                            <mat-label>{{ 'CONFIG_PAGE.DNS_RESOLVER' | translate }}</mat-label>
+                                            <input matInput formControlName="dns_resolver" id="dns-resolver-input" placeholder="1.1.1.1">
+                                            <mat-icon matSuffix class="field-icon">dns</mat-icon>
+                                            <mat-hint>{{ 'CONFIG_PAGE.DNS_RESOLVER_HINT' | translate }}</mat-hint>
+                                            @if (form.get('dns_resolver')?.hasError('invalidDns')) {
+                                            <mat-error>{{ 'CONFIG_PAGE.ERR_INVALID_DNS' | translate }}</mat-error>
+                                            }
+                                        </mat-form-field>
+
+                                        <mat-form-field class="full-width">
+                                            <mat-label>{{ 'CONFIG_PAGE.ACME_URL' | translate }}</mat-label>
+                                            <input matInput formControlName="acme_directory_url" id="acme-directory-url-input"
+                                                placeholder="https://acme-v02.api.letsencrypt.org/directory">
+                                            <mat-icon matSuffix class="field-icon">link</mat-icon>
+                                            <mat-hint>{{ 'CONFIG_PAGE.ACME_HINT' | translate }}</mat-hint>
+                                            @if (form.get('acme_directory_url')?.hasError('invalidUrl')) {
+                                            <mat-error>{{ 'CONFIG_PAGE.ERR_INVALID_URL' | translate }}</mat-error>
+                                            }
+                                        </mat-form-field>
+                                    </div>
+                                </div>
+                            </section>
+
+                            <!-- Section 2: Internal Certification Authority -->
+                            <section class="config-section" id="ca-config-panel">
+                                <div class="section-header">
+                                    <div class="section-header-left">
+                                        <div class="section-icon-badge pki-badge">
+                                            <mat-icon>verified_user</mat-icon>
+                                        </div>
+                                        <div>
+                                            <h3 class="section-title">{{ 'CONFIG_PAGE.PANEL_CA' | translate }}</h3>
+                                            <p class="section-subtitle">{{ 'CONFIG_PAGE.PANEL_CA_DESC' | translate }}</p>
+                                        </div>
+                                    </div>
+                                    <div class="section-header-right">
+                                        <span class="status-badge"
+                                            [class.badge-ok]="isCaConfigured"
+                                            [class.badge-warn]="isCaPartiallyConfigured"
+                                            [class.badge-neutral]="!isCaConfigured && !isCaPartiallyConfigured">
+                                            <mat-icon class="badge-mini-icon">
+                                                {{ isCaConfigured ? 'check_circle' : (isCaPartiallyConfigured ? 'warning_amber' : 'info_outline') }}
+                                            </mat-icon>
+                                            <span>
+                                                {{ (isCaConfigured ? 'CONFIG_PAGE.CA_PAIR_READY' : (isCaPartiallyConfigured ? 'CONFIG_PAGE.STATUS_INCOMPLETE' : 'CONFIG_PAGE.STATUS_NOT_CONFIGURED')) | translate }}
+                                            </span>
+                                        </span>
+                                    </div>
+                                </div>
+
+                                <div class="section-body">
+                                    <div class="pem-grid">
+                                        <!-- Root CA Certificate Column -->
+                                        <div class="pem-box">
+                                            <div class="pem-toolbar">
+                                                <div class="pem-toolbar-title">
+                                                    <mat-icon class="pem-status-icon" [class.pem-valid]="hasCaCert">
+                                                        {{ hasCaCert ? 'verified' : 'badge' }}
+                                                    </mat-icon>
+                                                    <span>{{ 'CONFIG_PAGE.CA_CERT' | translate }}</span>
+                                                </div>
+                                                <div class="pem-toolbar-actions">
+                                                    <input #caCertFileInput type="file" accept=".pem,.crt,.cer,.txt" class="sr-only-input"
+                                                        (change)="onPemFileSelected($event, 'ca_certificate')">
+                                                    @if (isSuperuser) {
+                                                    <button type="button" mat-stroked-button class="pem-action-btn"
+                                                        (click)="caCertFileInput.click()" id="import-ca-cert-btn">
+                                                        <mat-icon>upload_file</mat-icon>
+                                                        <span>{{ 'CONFIG_PAGE.PEM_IMPORT_BTN' | translate }}</span>
+                                                    </button>
+                                                    }
+                                                    @if (form.get('ca_certificate')?.value) {
+                                                    <button type="button" mat-icon-button class="pem-icon-btn"
+                                                        (click)="copyCaCertificate()"
+                                                        [matTooltip]="'CONFIG_PAGE.COPY_CERT_TOOLTIP' | translate"
+                                                        [attr.aria-label]="'CONFIG_PAGE.COPY_CERT_TOOLTIP' | translate">
+                                                        <mat-icon>content_copy</mat-icon>
+                                                    </button>
+                                                    }
+                                                    @if (isSuperuser && form.get('ca_certificate')?.value) {
+                                                    <button type="button" mat-icon-button class="pem-icon-btn warn-icon-btn"
+                                                        (click)="clearPemField('ca_certificate')"
+                                                        [matTooltip]="'ACTIONS.CLEAR' | translate"
+                                                        [attr.aria-label]="'ACTIONS.CLEAR' | translate">
+                                                        <mat-icon>delete_outline</mat-icon>
+                                                    </button>
+                                                    }
+                                                </div>
+                                            </div>
+
+                                            <mat-form-field class="full-width" subscriptSizing="dynamic">
+                                                <mat-label>{{ 'CONFIG_PAGE.CA_CERT' | translate }}</mat-label>
+                                                <textarea matInput cdkTextareaAutosize
+                                                    cdkAutosizeMinRows="7" cdkAutosizeMaxRows="14"
+                                                    class="pem-textarea"
+                                                    formControlName="ca_certificate" id="ca-cert-textarea"
+                                                    spellcheck="false"
+                                                    placeholder="-----BEGIN CERTIFICATE-----&#10;...&#10;-----END CERTIFICATE-----"></textarea>
+                                                @if (form.get('ca_certificate')?.hasError('invalidPem')) {
+                                                <mat-error>{{ 'CONFIG_PAGE.ERR_INVALID_PEM_CERT' | translate }}</mat-error>
+                                                }
+                                            </mat-form-field>
+                                        </div>
+
+                                        <!-- Root CA Private Key Column -->
+                                        <div class="pem-box">
+                                            <div class="pem-toolbar">
+                                                <div class="pem-toolbar-title">
+                                                    <mat-icon class="pem-status-icon" [class.pem-valid]="hasCaKey">
+                                                        {{ hasCaKey ? 'vpn_key' : 'key_off' }}
+                                                    </mat-icon>
+                                                    <span>{{ 'CONFIG_PAGE.CA_KEY' | translate }}</span>
+                                                </div>
+                                                <div class="pem-toolbar-actions">
+                                                    <input #caKeyFileInput type="file" accept=".pem,.key,.txt" class="sr-only-input"
+                                                        (change)="onPemFileSelected($event, 'ca_private')">
+                                                    @if (isSuperuser) {
+                                                    <button type="button" mat-stroked-button class="pem-action-btn"
+                                                        (click)="caKeyFileInput.click()" id="import-ca-key-btn">
+                                                        <mat-icon>upload_file</mat-icon>
+                                                        <span>{{ 'CONFIG_PAGE.PEM_IMPORT_BTN' | translate }}</span>
+                                                    </button>
+                                                    }
+                                                    @if (form.get('ca_private')?.value) {
+                                                    <button type="button" mat-icon-button class="pem-icon-btn"
+                                                        (click)="toggleCaKeyVisibility()" id="toggle-ca-key-btn"
+                                                        [matTooltip]="(hideCaKey ? 'CONFIG_PAGE.REVEAL_PRIVATE_KEY' : 'CONFIG_PAGE.HIDE_PRIVATE_KEY') | translate"
+                                                        [attr.aria-label]="(hideCaKey ? 'CONFIG_PAGE.REVEAL_PRIVATE_KEY' : 'CONFIG_PAGE.HIDE_PRIVATE_KEY') | translate">
+                                                        <mat-icon>{{ hideCaKey ? 'visibility_off' : 'visibility' }}</mat-icon>
+                                                    </button>
+                                                    }
+                                                    @if (isSuperuser && form.get('ca_private')?.value) {
+                                                    <button type="button" mat-icon-button class="pem-icon-btn warn-icon-btn"
+                                                        (click)="clearPemField('ca_private')"
+                                                        [matTooltip]="'ACTIONS.CLEAR' | translate"
+                                                        [attr.aria-label]="'ACTIONS.CLEAR' | translate">
+                                                        <mat-icon>delete_outline</mat-icon>
+                                                    </button>
+                                                    }
+                                                </div>
+                                            </div>
+
+                                            <div class="pem-protected-wrapper">
+                                                <mat-form-field class="full-width" subscriptSizing="dynamic">
+                                                    <mat-label>{{ 'CONFIG_PAGE.CA_KEY' | translate }}</mat-label>
+                                                    <textarea matInput cdkTextareaAutosize
+                                                        cdkAutosizeMinRows="7" cdkAutosizeMaxRows="14"
+                                                        class="pem-textarea"
+                                                        [class.pem-masked]="hideCaKey && !!form.get('ca_private')?.value"
+                                                        [readonly]="hideCaKey && !!form.get('ca_private')?.value"
+                                                        formControlName="ca_private" id="ca-key-textarea"
+                                                        spellcheck="false"
+                                                        placeholder="-----BEGIN PRIVATE KEY-----&#10;...&#10;-----END PRIVATE KEY-----"></textarea>
+                                                    @if (form.get('ca_private')?.hasError('invalidPem')) {
+                                                    <mat-error>{{ 'CONFIG_PAGE.ERR_INVALID_PEM_KEY' | translate }}</mat-error>
+                                                    }
+                                                </mat-form-field>
+
+                                                @if (hideCaKey && form.get('ca_private')?.value) {
+                                                <div class="pem-mask-overlay">
+                                                    <mat-icon class="mask-lock-icon">lock</mat-icon>
+                                                    <span class="mask-text">{{ 'CONFIG_PAGE.PRIVATE_KEY_PROTECTED' | translate }}</span>
+                                                    <button type="button" mat-stroked-button color="primary" class="reveal-key-btn"
+                                                        (click)="toggleCaKeyVisibility()">
+                                                        <mat-icon>visibility</mat-icon>
+                                                        <span>{{ 'CONFIG_PAGE.REVEAL_PRIVATE_KEY' | translate }}</span>
+                                                    </button>
+                                                </div>
+                                                }
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+                            </section>
+                        </div>
+                    </mat-tab>
+
+                    <!-- TAB 2: Logs & Retention -->
+                    <mat-tab>
+                        <ng-template mat-tab-label>
+                            <mat-icon class="tab-icon">receipt_long</mat-icon>
+                            <span>{{ 'CONFIG_PAGE.TAB_LOGS_RETENTION' | translate }}</span>
+                            @if (hasTab1Errors) {
+                            <mat-icon class="tab-error-icon" [matTooltip]="'CONFIG_PAGE.TAB_HAS_ERRORS' | translate">error</mat-icon>
+                            }
+                        </ng-template>
+
+                        <div class="tab-pane-content" id="transaction-policy-panel">
+                            <!-- Section 1: Transaction Logging -->
+                            <section class="config-section" formGroupName="logging">
+                                <div class="section-header">
+                                    <div class="section-header-left">
+                                        <div class="section-icon-badge">
+                                            <mat-icon>receipt_long</mat-icon>
+                                        </div>
+                                        <div>
+                                            <h3 class="section-title">{{ 'CONFIG_PAGE.LOGGING_TITLE' | translate }}</h3>
+                                            <p class="section-subtitle">{{ 'CONFIG_PAGE.LOGGING_DESC' | translate }}</p>
+                                        </div>
+                                    </div>
+                                    <div class="section-header-right">
+                                        <span class="status-badge"
+                                            [class.badge-ok]="form.get('logging.mode')?.value === 'local'"
+                                            [class.badge-info]="form.get('logging.mode')?.value === 'elasticsearch'">
+                                            <mat-icon class="badge-mini-icon">
+                                                {{ form.get('logging.mode')?.value === 'local' ? 'storage' : 'cloud_sync' }}
+                                            </mat-icon>
+                                            <span>
+                                                {{ (form.get('logging.mode')?.value === 'local' ? 'CONFIG_PAGE.LOGGING_MODE_LOCAL' : 'CONFIG_PAGE.LOGGING_MODE_ELASTICSEARCH') | translate }}
+                                            </span>
+                                        </span>
+                                    </div>
+                                </div>
+
+                                <div class="section-body">
                                     <div class="policy-main-grid">
-                                        <!-- Column 1: Mode Selection & Info -->
+                                        <!-- Column 1: Destination -->
                                         <div class="mode-selection-col">
                                             <mat-form-field class="full-width" subscriptSizing="dynamic">
                                                 <mat-label>{{ 'CONFIG_PAGE.LOGGING_MODE' | translate }}</mat-label>
@@ -146,7 +373,7 @@
                                                     <mat-select-trigger>
                                                         <div class="select-trigger-item">
                                                             <mat-icon class="trigger-icon">{{ form.get('logging.mode')?.value === 'local' ? 'storage' : 'cloud_sync' }}</mat-icon>
-                                                            <span class="trigger-text">{{ form.get('logging.mode')?.value === 'local' ? ('CONFIG_PAGE.LOGGING_MODE_LOCAL' | translate) : ('CONFIG_PAGE.LOGGING_MODE_ELASTICSEARCH' | translate) }}</span>
+                                                            <span class="trigger-text">{{ (form.get('logging.mode')?.value === 'local' ? 'CONFIG_PAGE.LOGGING_MODE_LOCAL' : 'CONFIG_PAGE.LOGGING_MODE_ELASTICSEARCH') | translate }}</span>
                                                         </div>
                                                     </mat-select-trigger>
                                                     <mat-option value="local">
@@ -166,21 +393,22 @@
                                                 <mat-hint>{{ 'CONFIG_PAGE.LOGGING_MODE_HINT' | translate }}</mat-hint>
                                             </mat-form-field>
 
-                                            <!-- Contextual Mode Info Callout -->
-                                            <div class="mode-callout" [class.callout-local]="form.get('logging.mode')?.value === 'local'" [class.callout-es]="form.get('logging.mode')?.value === 'elasticsearch'">
+                                            <div class="mode-callout"
+                                                [class.callout-local]="form.get('logging.mode')?.value === 'local'"
+                                                [class.callout-es]="form.get('logging.mode')?.value === 'elasticsearch'">
                                                 <mat-icon class="callout-icon">{{ form.get('logging.mode')?.value === 'local' ? 'info_outline' : 'cloud_done' }}</mat-icon>
                                                 <p class="callout-text">
-                                                    {{ form.get('logging.mode')?.value === 'local' ? ('CONFIG_PAGE.LOGGING_MODE_LOCAL_INFO' | translate) : ('CONFIG_PAGE.LOGGING_MODE_ES_INFO' | translate) }}
+                                                    {{ (form.get('logging.mode')?.value === 'local' ? 'CONFIG_PAGE.LOGGING_MODE_LOCAL_INFO' : 'CONFIG_PAGE.LOGGING_MODE_ES_INFO') | translate }}
                                                 </p>
                                             </div>
                                         </div>
 
-                                        <!-- Column 2: ModSecurity Audit Log Parts Multi-Select -->
+                                        <!-- Column 2: ModSecurity Audit Log Parts -->
                                         <div class="audit-parts-col">
                                             <mat-form-field class="full-width" subscriptSizing="dynamic">
                                                 <mat-label>{{ 'CONFIG_PAGE.SEC_AUDIT_LOG_PARTS' | translate }}</mat-label>
                                                 <mat-select [formControl]="auditLogPartsControl" multiple id="sec-audit-log-parts-select"
-                                                            [placeholder]="'CONFIG_PAGE.SEC_AUDIT_LOG_PARTS_PLACEHOLDER' | translate">
+                                                    [placeholder]="'CONFIG_PAGE.SEC_AUDIT_LOG_PARTS_PLACEHOLDER' | translate">
                                                     <mat-select-trigger>
                                                         <div class="audit-select-trigger">
                                                             <div class="trigger-code-badges">
@@ -208,14 +436,17 @@
                                                 <mat-hint>{{ 'CONFIG_PAGE.SEC_AUDIT_LOG_PARTS_HINT' | translate }}</mat-hint>
                                             </mat-form-field>
 
-                                            <!-- Preset Quick Fill Chips -->
                                             <div class="preset-chips-group">
-                                                <span class="preset-label">Presets:</span>
-                                                <button type="button" class="preset-chip" [class.active-preset]="isAuditPresetActive('ABHF')"
+                                                <span class="preset-label">{{ 'CONFIG_PAGE.PRESETS_LABEL' | translate }}</span>
+                                                <button type="button" class="preset-chip"
+                                                    [disabled]="!isSuperuser"
+                                                    [class.active-preset]="isAuditPresetActive('ABHF')"
                                                     (click)="setAuditLogPreset('ABHF')">
                                                     {{ 'CONFIG_PAGE.PRESET_DEFAULT' | translate }}
                                                 </button>
-                                                <button type="button" class="preset-chip" [class.active-preset]="isAuditPresetActive('ABCEFHJKZ')"
+                                                <button type="button" class="preset-chip"
+                                                    [disabled]="!isSuperuser"
+                                                    [class.active-preset]="isAuditPresetActive('ABCEFHJKZ')"
                                                     (click)="setAuditLogPreset('ABCEFHJKZ')">
                                                     {{ 'CONFIG_PAGE.PRESET_FULL' | translate }}
                                                 </button>
@@ -223,10 +454,9 @@
                                         </div>
                                     </div>
 
-                                    <!-- Elasticsearch Cluster Section (when mode === 'elasticsearch') -->
+                                    <!-- Elasticsearch & Dashboards Sub-sections -->
                                     @if (form.get('logging.mode')?.value === 'elasticsearch') {
                                     <div class="remote-cluster-config">
-                                        <!-- Cluster Connection Box -->
                                         <div class="sub-section-box">
                                             <div class="sub-section-header">
                                                 <div class="sub-section-title-wrap">
@@ -245,18 +475,21 @@
                                                         <input matInput formControlName="index_url" id="logging-index-url-input" placeholder="http://elasticsearch:9200">
                                                         <mat-icon matSuffix class="field-icon">dns</mat-icon>
                                                         <mat-hint>{{ 'CONFIG_PAGE.INDEX_URL_HINT' | translate }}</mat-hint>
+                                                        @if (form.get('logging.index_url')?.hasError('invalidUrl')) {
+                                                        <mat-error>{{ 'CONFIG_PAGE.ERR_INVALID_URL' | translate }}</mat-error>
+                                                        }
                                                     </mat-form-field>
 
                                                     <mat-form-field class="full-width">
                                                         <mat-label>{{ 'CONFIG_PAGE.LOGGING_TYPE' | translate }}</mat-label>
                                                         <mat-select formControlName="type" id="logging-type-select">
-                                                            <mat-option value="elasticsearch">Elasticsearch / OpenSearch</mat-option>
+                                                            <mat-option value="elasticsearch">{{ 'CONFIG_PAGE.LOGGING_TYPE_ES_OS' | translate }}</mat-option>
                                                         </mat-select>
                                                         <mat-icon matSuffix class="field-icon">category</mat-icon>
                                                     </mat-form-field>
                                                 </div>
 
-                                                <div class="fields-grid mt-3">
+                                                <div class="fields-grid mt-2">
                                                     <mat-form-field class="full-width">
                                                         <mat-label>{{ 'CONFIG_PAGE.INDEX_USERNAME' | translate }}</mat-label>
                                                         <input matInput formControlName="index_username" id="logging-index-username-input" autocomplete="username">
@@ -266,9 +499,9 @@
                                                     <mat-form-field class="full-width">
                                                         <mat-label>{{ 'CONFIG_PAGE.INDEX_PASSWORD' | translate }}</mat-label>
                                                         <input matInput [type]="hideIndexPassword ? 'password' : 'text'" formControlName="index_password"
-                                                            id="logging-index-password-input" autocomplete="current-password">
+                                                            id="logging-index-password-input" autocomplete="new-password">
                                                         <button type="button" mat-icon-button matSuffix (click)="hideIndexPassword = !hideIndexPassword"
-                                                            [attr.aria-label]="'Toggle password visibility'" class="password-toggle-btn">
+                                                            [attr.aria-label]="'CONFIG_PAGE.TOGGLE_SECRET_ARIA' | translate" class="password-toggle-btn">
                                                             <mat-icon>{{ hideIndexPassword ? 'visibility_off' : 'visibility' }}</mat-icon>
                                                         </button>
                                                     </mat-form-field>
@@ -276,8 +509,7 @@
                                             </div>
                                         </div>
 
-                                        <!-- Dashboards / Kibana Connection Box -->
-                                        <div class="sub-section-box mt-4">
+                                        <div class="sub-section-box">
                                             <div class="sub-section-header">
                                                 <div class="sub-section-title-wrap">
                                                     <mat-icon class="sub-section-icon dashboard-icon">dashboard</mat-icon>
@@ -295,10 +527,13 @@
                                                         <input matInput formControlName="dashboard_url" id="logging-dashboard-url-input" placeholder="http://kibana:5601">
                                                         <mat-icon matSuffix class="field-icon">dashboard</mat-icon>
                                                         <mat-hint>{{ 'CONFIG_PAGE.DASHBOARD_URL_HINT' | translate }}</mat-hint>
+                                                        @if (form.get('logging.dashboard_url')?.hasError('invalidUrl')) {
+                                                        <mat-error>{{ 'CONFIG_PAGE.ERR_INVALID_URL' | translate }}</mat-error>
+                                                        }
                                                     </mat-form-field>
                                                 </div>
 
-                                                <div class="fields-grid mt-3">
+                                                <div class="fields-grid mt-2">
                                                     <mat-form-field class="full-width">
                                                         <mat-label>{{ 'CONFIG_PAGE.DASHBOARD_USERNAME' | translate }}</mat-label>
                                                         <input matInput formControlName="dashboard_username" id="logging-dashboard-username-input" autocomplete="username">
@@ -308,9 +543,9 @@
                                                     <mat-form-field class="full-width">
                                                         <mat-label>{{ 'CONFIG_PAGE.DASHBOARD_PASSWORD' | translate }}</mat-label>
                                                         <input matInput [type]="hideDashboardPassword ? 'password' : 'text'" formControlName="dashboard_password"
-                                                            id="logging-dashboard-password-input" autocomplete="current-password">
+                                                            id="logging-dashboard-password-input" autocomplete="new-password">
                                                         <button type="button" mat-icon-button matSuffix (click)="hideDashboardPassword = !hideDashboardPassword"
-                                                            [attr.aria-label]="'Toggle password visibility'" class="password-toggle-btn">
+                                                            [attr.aria-label]="'CONFIG_PAGE.TOGGLE_SECRET_ARIA' | translate" class="password-toggle-btn">
                                                             <mat-icon>{{ hideDashboardPassword ? 'visibility_off' : 'visibility' }}</mat-icon>
                                                         </button>
                                                     </mat-form-field>
@@ -320,111 +555,172 @@
                                     </div>
                                     }
                                 </div>
-                            </mat-card>
+                            </section>
 
-                            <!-- Card 2: Purging Card -->
-                            <mat-card appearance="outlined" formGroupName="purge" class="policy-card">
-                                <div class="policy-card-header">
-                                    <div class="policy-header-left">
-                                        <div class="policy-icon-badge purge-badge">
-                                            <mat-icon>auto_delete</mat-icon>
+                            <!-- Retention & Purging Side-by-Side Grid -->
+                            <div class="retention-cards-grid">
+                                <!-- Section 2: Database Purging -->
+                                <section class="config-section" formGroupName="purge">
+                                    <div class="section-header">
+                                        <div class="section-header-left">
+                                            <div class="section-icon-badge purge-badge">
+                                                <mat-icon>auto_delete</mat-icon>
+                                            </div>
+                                            <div>
+                                                <h3 class="section-title">{{ 'CONFIG_PAGE.PURGE_TITLE' | translate }}</h3>
+                                                <p class="section-subtitle">{{ 'CONFIG_PAGE.PURGE_DESC' | translate }}</p>
+                                            </div>
                                         </div>
-                                        <div class="policy-header-title-wrap">
-                                            <h3 class="policy-card-title">{{ 'CONFIG_PAGE.PURGE_TITLE' | translate }}</h3>
-                                            <p class="policy-card-subtitle">{{ 'CONFIG_PAGE.PURGE_DESC' | translate }}</p>
+                                        <div class="section-header-right">
+                                            <mat-slide-toggle formControlName="enabled" id="purge-toggle" color="primary">
+                                                {{ 'CONFIG_PAGE.PURGE_TOGGLE' | translate }}
+                                            </mat-slide-toggle>
                                         </div>
                                     </div>
-                                    <div class="policy-header-toggle">
-                                        <mat-slide-toggle formControlName="enabled" id="purge-toggle" color="primary">
-                                            {{ 'CONFIG_PAGE.PURGE_TOGGLE' | translate }}
-                                        </mat-slide-toggle>
-                                    </div>
-                                </div>
 
-                                @if (form.get('purge.enabled')?.value) {
-                                <div class="policy-card-body">
-                                    <div class="purge-fields-wrap">
-                                        <mat-form-field class="max-w-md">
+                                    <div class="section-body">
+                                        @if (form.get('purge.enabled')?.value) {
+                                        <mat-form-field class="full-width">
                                             <mat-label>{{ 'CONFIG_PAGE.PURGE_AFTER' | translate }}</mat-label>
-                                            <input matInput type="number" formControlName="purge_after" id="purge-after-input" min="1">
+                                            <input matInput type="number" formControlName="purge_after" id="purge-after-input" min="1" max="3650">
                                             <span matSuffix class="field-suffix-text">{{ 'CONFIG_PAGE.DAYS_SUFFIX' | translate }}</span>
                                             <mat-icon matSuffix class="field-icon">calendar_today</mat-icon>
+                                            <mat-hint>{{ 'CONFIG_PAGE.PURGE_AFTER_HINT' | translate }}</mat-hint>
+                                            @if (form.get('purge.purge_after')?.invalid) {
+                                            <mat-error>{{ 'CONFIG_PAGE.ERR_PURGE_RANGE' | translate }}</mat-error>
+                                            }
                                         </mat-form-field>
-                                    </div>
-                                </div>
-                                }
-                            </mat-card>
-                        </div>
-                    </mat-expansion-panel>
-
-                    <!-- Panel 5: Audit & History Retention -->
-                    <mat-expansion-panel [expanded]="true" id="audit-history-panel" class="custom-panel">
-                        <mat-expansion-panel-header>
-                            <mat-panel-title class="panel-title-group">
-                                <mat-icon class="panel-icon">manage_history</mat-icon>
-                                <span>{{ 'CONFIG_PAGE.PANEL_AUDIT_HISTORY' | translate }}</span>
-                            </mat-panel-title>
-                            <mat-panel-description class="panel-desc">
-                                {{ 'CONFIG_PAGE.PANEL_AUDIT_HISTORY_DESC' | translate }}
-                            </mat-panel-description>
-                        </mat-expansion-panel-header>
-
-                        <div class="panel-content-body policy-stack">
-                            <mat-card appearance="outlined" formGroupName="audit" class="policy-card">
-                                <div class="policy-card-header">
-                                    <div class="policy-header-left">
-                                        <div class="policy-icon-badge audit-badge">
-                                            <mat-icon>history_toggle_off</mat-icon>
+                                        } @else {
+                                        <div class="inactive-policy-notice">
+                                            <mat-icon class="inactive-policy-icon">pause_circle_outline</mat-icon>
+                                            <span>{{ 'CONFIG_PAGE.PURGE_DISABLED_INFO' | translate }}</span>
                                         </div>
-                                        <div class="policy-header-title-wrap">
-                                            <h3 class="policy-card-title">{{ 'CONFIG_PAGE.AUDIT_RETENTION_TITLE' | translate }}</h3>
-                                            <p class="policy-card-subtitle">{{ 'CONFIG_PAGE.AUDIT_RETENTION_DESC' | translate }}</p>
+                                        }
+                                    </div>
+                                </section>
+
+                                <!-- Section 3: Configuration Audit History Retention -->
+                                <section class="config-section" formGroupName="audit" id="audit-history-panel">
+                                    <div class="section-header">
+                                        <div class="section-header-left">
+                                            <div class="section-icon-badge audit-badge">
+                                                <mat-icon>history_toggle_off</mat-icon>
+                                            </div>
+                                            <div>
+                                                <h3 class="section-title">{{ 'CONFIG_PAGE.AUDIT_RETENTION_TITLE' | translate }}</h3>
+                                                <p class="section-subtitle">{{ 'CONFIG_PAGE.AUDIT_RETENTION_DESC' | translate }}</p>
+                                            </div>
                                         </div>
                                     </div>
-                                </div>
 
-                                <div class="policy-card-body">
-                                    <div class="audit-fields-wrap">
-                                        <mat-form-field appearance="outline" class="max-w-md">
+                                    <div class="section-body">
+                                        <mat-form-field class="full-width">
                                             <mat-label>{{ 'CONFIG_PAGE.AUDIT_RETAIN_VERSIONS' | translate }}</mat-label>
-                                            <mat-icon matPrefix class="field-icon">layers</mat-icon>
-                                            <input matInput type="number" formControlName="retain_versions" id="audit-retain-versions-input" min="1" max="1000" required>
+                                            <input matInput type="number" formControlName="retain_versions"
+                                                id="audit-retain-versions-input" min="1" max="1000" required>
                                             <span matSuffix class="field-suffix-text">{{ 'CONFIG_PAGE.VERSIONS_SUFFIX' | translate }}</span>
+                                            <mat-icon matSuffix class="field-icon">layers</mat-icon>
                                             <mat-hint>{{ 'CONFIG_PAGE.AUDIT_RETAIN_VERSIONS_HINT' | translate }}</mat-hint>
+                                            @if (form.get('audit.retain_versions')?.invalid) {
+                                            <mat-error>{{ 'CONFIG_PAGE.ERR_RETAIN_RANGE' | translate }}</mat-error>
+                                            }
+                                        </mat-form-field>
+                                    </div>
+                                </section>
+                            </div>
+                        </div>
+                    </mat-tab>
+
+                    <!-- TAB 3: Integrations & AI -->
+                    <mat-tab>
+                        <ng-template mat-tab-label>
+                            <mat-icon class="tab-icon">auto_awesome</mat-icon>
+                            <span>{{ 'CONFIG_PAGE.TAB_INTEGRATIONS_AI' | translate }}</span>
+                            @if (hasTab2Errors) {
+                            <mat-icon class="tab-error-icon" [matTooltip]="'CONFIG_PAGE.TAB_HAS_ERRORS' | translate">error</mat-icon>
+                            }
+                        </ng-template>
+
+                        <div class="tab-pane-content">
+                            <!-- Section 1: IPXA Threat Intelligence -->
+                            <section class="config-section" formGroupName="ipxa" id="ipxa-config-panel">
+                                <div class="section-header">
+                                    <div class="section-header-left">
+                                        <div class="section-icon-badge">
+                                            <mat-icon>security</mat-icon>
+                                        </div>
+                                        <div>
+                                            <h3 class="section-title">{{ 'CONFIG_PAGE.PANEL_IPXA' | translate }}</h3>
+                                            <p class="section-subtitle">{{ 'CONFIG_PAGE.PANEL_IPXA_DESC' | translate }}</p>
+                                        </div>
+                                    </div>
+                                    <div class="section-header-right">
+                                        <span class="status-badge"
+                                            [class.badge-ok]="isIpxaConfigured"
+                                            [class.badge-neutral]="!isIpxaConfigured">
+                                            <mat-icon class="badge-mini-icon">
+                                                {{ isIpxaConfigured ? 'check_circle' : 'radio_button_unchecked' }}
+                                            </mat-icon>
+                                            <span>
+                                                {{ (isIpxaConfigured ? 'CONFIG_PAGE.STATUS_CONFIGURED' : 'CONFIG_PAGE.STATUS_NOT_CONFIGURED') | translate }}
+                                            </span>
+                                        </span>
+                                    </div>
+                                </div>
+
+                                <div class="section-body">
+                                    <div class="fields-grid">
+                                        <mat-form-field class="full-width">
+                                            <mat-label>{{ 'CONFIG_PAGE.IPXA_URL' | translate }}</mat-label>
+                                            <input matInput formControlName="url" id="ipxa-url-input" placeholder="http://ipxa:5000">
+                                            <mat-icon matSuffix class="field-icon">link</mat-icon>
+                                            <mat-hint>{{ 'CONFIG_PAGE.IPXA_URL_HINT' | translate }}</mat-hint>
+                                            @if (form.get('ipxa.url')?.hasError('invalidUrl')) {
+                                            <mat-error>{{ 'CONFIG_PAGE.ERR_INVALID_URL' | translate }}</mat-error>
+                                            }
+                                        </mat-form-field>
+
+                                        <mat-form-field class="full-width">
+                                            <mat-label>{{ 'CONFIG_PAGE.IPXA_KEY' | translate }}</mat-label>
+                                            <input matInput [type]="hideIpxaKey ? 'password' : 'text'" formControlName="key"
+                                                id="ipxa-key-input" autocomplete="off">
+                                            <button type="button" mat-icon-button matSuffix (click)="hideIpxaKey = !hideIpxaKey"
+                                                [attr.aria-label]="'CONFIG_PAGE.TOGGLE_SECRET_ARIA' | translate" class="password-toggle-btn">
+                                                <mat-icon>{{ hideIpxaKey ? 'visibility_off' : 'visibility' }}</mat-icon>
+                                            </button>
+                                            <mat-hint>{{ 'CONFIG_PAGE.IPXA_KEY_HINT' | translate }}</mat-hint>
                                         </mat-form-field>
                                     </div>
                                 </div>
-                            </mat-card>
-                        </div>
-                    </mat-expansion-panel>
+                            </section>
 
-                    <!-- Panel 6: AI Assistant Integration -->
-                    <mat-expansion-panel [expanded]="true" id="ai-config-panel" class="custom-panel">
-                        <mat-expansion-panel-header>
-                            <mat-panel-title class="panel-title-group">
-                                <mat-icon class="panel-icon">auto_awesome</mat-icon>
-                                <span>{{ 'CONFIG_PAGE.PANEL_AI' | translate }}</span>
-                            </mat-panel-title>
-                            <mat-panel-description class="panel-desc">
-                                {{ 'CONFIG_PAGE.PANEL_AI_DESC' | translate }}
-                            </mat-panel-description>
-                        </mat-expansion-panel-header>
-
-                        <div class="panel-content-body policy-stack">
-                            <mat-card appearance="outlined" formGroupName="ai" class="policy-card">
-                                <div class="policy-card-header">
-                                    <div class="policy-header-left">
-                                        <div class="policy-icon-badge audit-badge">
-                                            <mat-icon>key</mat-icon>
+                            <!-- Section 2: AI Assistant Provider -->
+                            <section class="config-section" formGroupName="ai" id="ai-config-panel">
+                                <div class="section-header">
+                                    <div class="section-header-left">
+                                        <div class="section-icon-badge ai-badge">
+                                            <mat-icon>auto_awesome</mat-icon>
                                         </div>
-                                        <div class="policy-header-title-wrap">
-                                            <h3 class="policy-card-title">{{ 'CONFIG_PAGE.AI_SECTION_TITLE' | translate }}</h3>
-                                            <p class="policy-card-subtitle">{{ 'CONFIG_PAGE.AI_SECTION_DESC' | translate }}</p>
+                                        <div>
+                                            <h3 class="section-title">{{ 'CONFIG_PAGE.AI_SECTION_TITLE' | translate }}</h3>
+                                            <p class="section-subtitle">{{ 'CONFIG_PAGE.AI_SECTION_DESC' | translate }}</p>
                                         </div>
+                                    </div>
+                                    <div class="section-header-right">
+                                        <span class="status-badge"
+                                            [class.badge-ok]="aiConnected || isAiConfigured"
+                                            [class.badge-neutral]="!aiConnected && !isAiConfigured">
+                                            <mat-icon class="badge-mini-icon">
+                                                {{ aiConnected ? 'verified' : (isAiConfigured ? 'key' : 'radio_button_unchecked') }}
+                                            </mat-icon>
+                                            <span>
+                                                {{ (aiConnected ? 'CONFIG_PAGE.AI_CONNECTED' : (isAiConfigured ? 'CONFIG_PAGE.STATUS_CONFIGURED' : 'CONFIG_PAGE.STATUS_NOT_CONFIGURED')) | translate }}
+                                            </span>
+                                        </span>
                                     </div>
                                 </div>
 
-                                <div class="policy-card-body">
+                                <div class="section-body">
                                     <div class="fields-grid">
                                         <mat-form-field class="full-width">
                                             <mat-label>{{ 'CONFIG_PAGE.AI_PROVIDER' | translate }}</mat-label>
@@ -448,43 +744,48 @@
                                         </mat-form-field>
                                     </div>
 
-                                    <div class="api-key-connect-group mt-3">
+                                    <div class="api-key-connect-group mt-2">
                                         <mat-form-field class="api-key-field">
                                             <mat-label>{{ 'CONFIG_PAGE.AI_API_KEY' | translate }}</mat-label>
                                             <input matInput [type]="hideAiKey ? 'password' : 'text'" formControlName="api_key"
                                                 id="ai-api-key-input" autocomplete="off">
                                             <button type="button" mat-icon-button matSuffix (click)="hideAiKey = !hideAiKey"
-                                                [attr.aria-label]="'Toggle API key visibility'" class="password-toggle-btn">
+                                                [attr.aria-label]="'CONFIG_PAGE.TOGGLE_SECRET_ARIA' | translate" class="password-toggle-btn">
                                                 <mat-icon>{{ hideAiKey ? 'visibility_off' : 'visibility' }}</mat-icon>
                                             </button>
                                             <mat-hint>{{ 'CONFIG_PAGE.AI_API_KEY_HINT' | translate }}</mat-hint>
                                         </mat-form-field>
+
+                                        @if (isSuperuser) {
                                         <button type="button" mat-stroked-button color="primary" class="connect-api-btn"
-                                            id="ai-connect-btn" [disabled]="aiConnecting" (click)="connectAiProvider()">
-                                            <mat-icon>{{ aiConnecting ? 'hourglass_top' : (aiConnected ? 'check_circle' : 'link') }}</mat-icon>
+                                            id="ai-connect-btn" [disabled]="aiConnecting || !form.get('ai.api_key')?.value"
+                                            (click)="connectAiProvider()">
+                                            <mat-icon>{{ aiConnecting ? 'hourglass_top' : (aiConnected ? 'check_circle' : 'sync') }}</mat-icon>
                                             <span>{{ (aiConnecting ? 'CONFIG_PAGE.AI_CONNECTING' : (aiConnected ? 'CONFIG_PAGE.AI_CONNECTED' : 'CONFIG_PAGE.AI_CONNECT')) | translate }}</span>
                                         </button>
+                                        }
                                     </div>
                                 </div>
-                            </mat-card>
+                            </section>
                         </div>
-                    </mat-expansion-panel>
-                </mat-accordion>
+                    </mat-tab>
+                </mat-tab-group>
             </form>
         </mat-card-content>
 
+        @if (isSuperuser) {
         <mat-card-actions align="end" class="bottom-actions">
-            <button type="button" mat-stroked-button [routerLink]="['/config/audit']" id="audit-btn" class="mr-2">
-                <mat-icon>history</mat-icon>
-                <span>{{ 'VIEW.CONFIG_AUDIT.LINK' | translate }}</span>
+            <button type="button" mat-stroked-button (click)="discardChanges()"
+                [disabled]="!hasUnsavedChanges || isSubmitting || isLoading" id="discard-changes-btn">
+                <mat-icon>undo</mat-icon>
+                <span>{{ 'CONFIG_PAGE.BTN_DISCARD' | translate }}</span>
             </button>
-            @if (oauth.isRole('superuser')) {
             <button type="button" mat-flat-button color="primary" (click)="onSubmit()"
-                [disabled]="isSubmitting" id="save-btn" class="save-submit-btn">
+                [disabled]="!hasUnsavedChanges || isSubmitting || isLoading" id="save-btn" class="save-submit-btn">
                 <mat-icon>{{ isSubmitting ? 'hourglass_top' : 'save' }}</mat-icon>
                 <span>{{ 'ACTIONS.SAVE' | translate }}</span>
             </button>
-            }
         </mat-card-actions>
+        }
     </mat-card>
 </ng-container>
