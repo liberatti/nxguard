@@ -77,9 +77,12 @@
                                 <div class="mat-col-4">
                                     <mat-form-field appearance="outline" class="full-width">
                                         <mat-label>{{ 'RULECAT.FIELDS.ID' | translate }}</mat-label>
-                                        <input matInput formControlName="_id" id="rulecat-id-input" [placeholder]="'RULECAT.FIELDS.ID_HINT' | translate" [readonly]="!isAddMode">
+                                        <input matInput inputmode="numeric" formControlName="_id" id="rulecat-id-input" [placeholder]="'RULECAT.FIELDS.ID_HINT' | translate" [readonly]="!isAddMode">
                                         <mat-icon matSuffix class="field-icon">tag</mat-icon>
                                         <mat-hint>{{ 'RULECAT.FIELDS.ID_HINT' | translate }}</mat-hint>
+                                        @if (form.get('_id')?.invalid) {
+                                        <mat-error>{{ 'RULECAT.FIELDS.ID_RANGE_ERROR' | translate }}</mat-error>
+                                        }
                                     </mat-form-field>
                                 </div>
 

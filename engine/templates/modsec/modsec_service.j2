@@ -23,7 +23,7 @@ SecDefaultAction "phase:1,log,auditlog,pass"
 SecDefaultAction "phase:2,log,auditlog,pass"
 SecComponentSignature "OWASP_CRS/4.25.2"
 SecAction "id:900010,phase:1,pass,nolog,noauditlog,t:none,setvar:tx.enforce_bodyproc_urlencoded=1"
-SecAction "id:900320,phase:1,pass,nolog,noauditlog,t:none,setvar:tx.crs_setup_version=400"
+SecAction "id:900990,phase:1,pass,nolog,noauditlog,t:none,setvar:tx.crs_setup_version=400"
 
 SecAuditLog /opt/nxguard/logs/audit-{{ render_name }}.log
 SecRule TX:/^MSC_/ "!@streq 0" "id:50,phase:1,deny,nolog,t:none,msg:'ModSecurity internal error flagged: %{MATCHED_VAR_NAME}'"

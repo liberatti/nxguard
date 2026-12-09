@@ -12,8 +12,6 @@ services:
       - TZ=UTC
     volumes:
       - ipxa_data:/data
-    ports:
-      - "5001:5000"
     deploy:
       resources:
         limits:

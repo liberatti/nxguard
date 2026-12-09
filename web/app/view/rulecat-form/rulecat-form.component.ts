@@ -100,7 +100,11 @@ export class RuleCategoryFormComponent implements OnInit {
     }
 
     form = new FormGroup({
-        _id: new FormControl<string>(''),
+        _id: new FormControl<string>('', [
+            Validators.pattern(/^\d+$/),
+            Validators.min(1),
+            Validators.max(899)
+        ]),
         name: new FormControl<string>('', {
             nonNullable: true,
             validators: [Validators.required, Validators.minLength(3)]
@@ -198,11 +202,23 @@ export class RuleCategoryFormComponent implements OnInit {
         });
     }
 
+    private normalizeFilenamePart(value: string): string {
+        return value
+            .trim()
+            .normalize('NFD')
+            .replace(/[\u0300-\u036f]/g, '')
+            .replace(/\s+/g, '-')
+            .replace(/[^A-Za-z0-9._-]/g, '-')
+            .replace(/-+/g, '-')
+            .replace(/^-|-$/g, '');
+    }
+
     suggestFilename(): void {
         const nameVal = this.form.get('name')?.value || '';
         const scopeVal = (this.form.get('scope')?.value || 'request').toUpperCase();
-        if (nameVal && !this.form.get('file')?.dirty) {
-            this.form.get('file')?.setValue(`${scopeVal}-${nameVal}.conf`);
+        if (!this.form.get('file')?.dirty) {
+            const normalizedName = this.normalizeFilenamePart(nameVal);
+            this.form.get('file')?.setValue(normalizedName ? `${scopeVal}-${normalizedName}.conf` : '');
         }
     }
 
@@ -230,7 +246,7 @@ export class RuleCategoryFormComponent implements OnInit {
             payload.seq = Number(raw.seq);
         }
         if (raw.file && raw.file.trim()) {
-            payload.file = raw.file.trim();
+            payload.file = raw.file.trim().replace(/\s+/g, '-');
         }
 
         this.isLoading = true;

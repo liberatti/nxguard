@@ -17,157 +17,190 @@
 
     <!-- Content -->
     <mat-dialog-content class="rule-dialog-content">
-        <mat-tab-group [(selectedIndex)]="selectedTabIndex" animationDuration="150ms" class="dialog-tabs">
-            <!-- Tab 1: Configuration -->
-            <mat-tab>
-                <ng-template mat-tab-label>
-                    <mat-icon class="tab-label-icon">tune</mat-icon>
-                    <span>{{ 'RULECAT.RULE_DIALOG.TAB_STRUCTURED' | translate }}</span>
-                </ng-template>
+        <div class="mode-switcher-bar">
+            <mat-button-toggle-group [value]="editMode" (change)="onEditModeChange($event.value)"
+                aria-label="Edit mode" id="rule-dialog-mode-toggle" class="mode-toggle-group">
+                <mat-button-toggle value="basic" id="rule-mode-basic-btn">
+                    <mat-icon class="mode-icon">tune</mat-icon>
+                    <span>{{ 'RULECAT.RULE_DIALOG.MODE_BASIC' | translate }}</span>
+                </mat-button-toggle>
+                <mat-button-toggle value="advanced" id="rule-mode-advanced-btn">
+                    <mat-icon class="mode-icon">terminal</mat-icon>
+                    <span>{{ 'RULECAT.RULE_DIALOG.MODE_ADVANCED' | translate }}</span>
+                </mat-button-toggle>
+            </mat-button-toggle-group>
+        </div>
 
-                <form [formGroup]="form" class="rule-form">
-                    <!-- Row 1: Code, Phase, Action, Severity -->
-                    <div class="form-row form-row-4">
-                        <mat-form-field appearance="outline" class="form-col">
-                            <mat-label>{{ 'RULECAT.RULE_DIALOG.CODE' | translate }}</mat-label>
-                            <input matInput type="number" formControlName="code" id="rule-dialog-code-input"
-                                [placeholder]="'RULECAT.RULE_DIALOG.CODE_HINT' | translate" required>
-                            <mat-icon matSuffix class="input-icon">tag</mat-icon>
-                            <mat-error *ngIf="form.get('code')?.invalid">
-                                {{ 'RULECAT.FIELDS.REQUIRED' | translate }}
-                            </mat-error>
+        @if (editMode === 'basic') {
+        <form [formGroup]="form" class="rule-form">
+            <!-- Section 1: Identity & Action -->
+            <div class="form-section">
+                <div class="section-header">
+                    <mat-icon class="section-icon">badge</mat-icon>
+                    <span>{{ 'RULECAT.RULE_DIALOG.SECTION_IDENTITY' | translate }}</span>
+                </div>
+
+                <div class="form-grid">
+                    <mat-form-field appearance="outline" class="span-6">
+                        <mat-label>{{ 'RULECAT.RULE_DIALOG.CODE' | translate }}</mat-label>
+                        <input matInput type="number" min="11000" max="11999" formControlName="code" id="rule-dialog-code-input"
+                            [placeholder]="'RULECAT.RULE_DIALOG.CODE_HINT' | translate" required>
+                        <mat-icon matSuffix class="input-icon">tag</mat-icon>
+                        <mat-hint>{{ 'RULECAT.RULE_DIALOG.CODE_HINT' | translate }}</mat-hint>
+                        @if (form.get('code')?.hasError('required')) {
+                        <mat-error>{{ 'RULECAT.FIELDS.REQUIRED' | translate }}</mat-error>
+                        } @else if (form.get('code')?.hasError('min') || form.get('code')?.hasError('max')) {
+                        <mat-error>{{ 'RULECAT.RULE_DIALOG.CODE_RANGE_ERROR' | translate }}</mat-error>
+                        }
+                    </mat-form-field>
+
+                    <mat-form-field appearance="outline" class="span-6">
+                        <mat-label>{{ 'RULECAT.RULE_DIALOG.PHASE' | translate }}</mat-label>
+                        <mat-select formControlName="phase" id="rule-dialog-phase-select">
+                            @for (p of phaseOptions; track p.value) {
+                            <mat-option [value]="p.value">{{ p.label }}</mat-option>
+                            }
+                        </mat-select>
+                    </mat-form-field>
+
+                    <mat-form-field appearance="outline" class="span-6" subscriptSizing="dynamic">
+                        <mat-label>{{ 'RULECAT.RULE_DIALOG.ACTION' | translate }}</mat-label>
+                        <mat-select formControlName="action" id="rule-dialog-action-select">
+                            @for (act of actionOptions; track act) {
+                            <mat-option [value]="act">{{ act | uppercase }}</mat-option>
+                            }
+                        </mat-select>
+                    </mat-form-field>
+
+                    <mat-form-field appearance="outline" class="span-6" subscriptSizing="dynamic">
+                        <mat-label>{{ 'RULECAT.RULE_DIALOG.SEVERITY' | translate }}</mat-label>
+                        <mat-select formControlName="severity" id="rule-dialog-severity-select">
+                            @for (sev of severityOptions; track sev) {
+                            <mat-option [value]="sev">{{ sev }}</mat-option>
+                            }
+                        </mat-select>
+                    </mat-form-field>
+
+                    <mat-form-field appearance="outline" class="span-12">
+                        <mat-label>{{ 'RULECAT.RULE_DIALOG.MSG' | translate }}</mat-label>
+                        <input matInput formControlName="msg" id="rule-dialog-msg-input"
+                            [placeholder]="'RULECAT.RULE_DIALOG.MSG_HINT' | translate">
+                        <mat-icon matSuffix class="input-icon">description</mat-icon>
+                    </mat-form-field>
+                </div>
+            </div>
+
+            <!-- Section 2: Inspection Condition -->
+            <div class="form-section">
+                <div class="section-header">
+                    <mat-icon class="section-icon">filter_center_focus</mat-icon>
+                    <span>{{ 'RULECAT.RULE_DIALOG.SECTION_CONDITION' | translate }}</span>
+                </div>
+
+                <div class="form-grid">
+                    <div class="span-12 scope-field-group">
+                        <mat-form-field appearance="outline" class="full-width" subscriptSizing="dynamic">
+                            <mat-label>{{ 'RULECAT.RULE_DIALOG.SCOPE' | translate }}</mat-label>
+                            <input matInput formControlName="scope" id="rule-dialog-scope-input"
+                                [placeholder]="'RULECAT.RULE_DIALOG.SCOPE_HINT' | translate" required>
+                            <mat-icon matSuffix class="input-icon">track_changes</mat-icon>
+                            @if (form.get('scope')?.invalid) {
+                            <mat-error>{{ 'RULECAT.FIELDS.REQUIRED' | translate }}</mat-error>
+                            }
                         </mat-form-field>
 
-                        <mat-form-field appearance="outline" class="form-col">
-                            <mat-label>{{ 'RULECAT.RULE_DIALOG.PHASE' | translate }}</mat-label>
-                            <mat-select formControlName="phase" id="rule-dialog-phase-select">
-                                @for (p of phaseOptions; track p.value) {
-                                <mat-option [value]="p.value">{{ p.label }}</mat-option>
+                        <!-- Scope Suggestions -->
+                        <div class="scope-suggestions-box">
+                            <span class="suggestion-label">{{ 'RULECAT.FIELDS.SCOPE' | translate }}:</span>
+                            <div class="suggestion-chips">
+                                @for (s of commonScopes; track s) {
+                                <button type="button" class="scope-pill-btn" [class.selected]="isScopeSelected(s)"
+                                    [attr.aria-pressed]="isScopeSelected(s)"
+                                    (click)="toggleScopeSuggestion(s)" id="scope-pill-{{s}}">
+                                    <mat-icon class="pill-icon">{{ isScopeSelected(s) ? 'check' : 'add' }}</mat-icon>
+                                    {{ s }}
+                                </button>
                                 }
-                            </mat-select>
-                        </mat-form-field>
-
-                        <mat-form-field appearance="outline" class="form-col">
-                            <mat-label>{{ 'RULECAT.RULE_DIALOG.ACTION' | translate }}</mat-label>
-                            <mat-select formControlName="action" id="rule-dialog-action-select">
-                                @for (act of actionOptions; track act) {
-                                <mat-option [value]="act">{{ act | uppercase }}</mat-option>
-                                }
-                            </mat-select>
-                        </mat-form-field>
-
-                        <mat-form-field appearance="outline" class="form-col">
-                            <mat-label>{{ 'RULECAT.RULE_DIALOG.SEVERITY' | translate }}</mat-label>
-                            <mat-select formControlName="severity" id="rule-dialog-severity-select">
-                                @for (sev of severityOptions; track sev) {
-                                <mat-option [value]="sev">{{ sev }}</mat-option>
-                                }
-                            </mat-select>
-                        </mat-form-field>
-                    </div>
-
-                    <!-- Row 2: Message / Description -->
-                    <div class="form-row">
-                        <mat-form-field appearance="outline" class="form-col full-width">
-                            <mat-label>{{ 'RULECAT.RULE_DIALOG.MSG' | translate }}</mat-label>
-                            <input matInput formControlName="msg" id="rule-dialog-msg-input"
-                                [placeholder]="'RULECAT.RULE_DIALOG.MSG_HINT' | translate" required>
-                            <mat-icon matSuffix class="input-icon">description</mat-icon>
-                            <mat-error *ngIf="form.get('msg')?.invalid">
-                                {{ 'RULECAT.FIELDS.REQUIRED' | translate }}
-                            </mat-error>
-                        </mat-form-field>
-                    </div>
-
-                    <!-- Row 3: Scope / Target Variables with Quick Chips -->
-                    <div class="form-row">
-                        <div class="form-col full-width">
-                            <mat-form-field appearance="outline" class="full-width">
-                                <mat-label>{{ 'RULECAT.RULE_DIALOG.SCOPE' | translate }}</mat-label>
-                                <input matInput formControlName="scope" id="rule-dialog-scope-input"
-                                    [placeholder]="'RULECAT.RULE_DIALOG.SCOPE_HINT' | translate" required>
-                                <mat-icon matSuffix class="input-icon">filter_center_focus</mat-icon>
-                            </mat-form-field>
-
-                            <!-- Scope Suggestions -->
-                            <div class="scope-suggestions-box">
-                                <span class="suggestion-label">{{ 'RULECAT.FIELDS.SCOPE' | translate }}:</span>
-                                <div class="suggestion-chips">
-                                    @for (s of commonScopes; track s) {
-                                    <button type="button" class="scope-pill-btn" [class.selected]="isScopeSelected(s)"
-                                        (click)="toggleScopeSuggestion(s)" id="scope-pill-{{s}}">
-                                        <mat-icon class="pill-icon">{{ isScopeSelected(s) ? 'check' : 'add' }}</mat-icon>
-                                        {{ s }}
-                                    </button>
-                                    }
-                                </div>
                             </div>
                         </div>
                     </div>
 
-                    <!-- Row 4: Operator & Pattern -->
-                    <div class="form-row form-row-2">
-                        <mat-form-field appearance="outline" class="form-col col-4">
-                            <mat-label>{{ 'RULECAT.RULE_DIALOG.OPERATOR' | translate }}</mat-label>
-                            <mat-select formControlName="operator" id="rule-dialog-operator-select">
-                                @for (op of operatorOptions; track op) {
-                                <mat-option [value]="op">{{ op }}</mat-option>
-                                }
-                            </mat-select>
-                        </mat-form-field>
-
-                        <mat-form-field appearance="outline" class="form-col col-8">
-                            <mat-label>{{ 'RULECAT.RULE_DIALOG.PATTERN' | translate }}</mat-label>
-                            <input matInput formControlName="pattern" id="rule-dialog-pattern-input"
-                                [placeholder]="'RULECAT.RULE_DIALOG.PATTERN_HINT' | translate">
-                            <mat-icon matSuffix class="input-icon">code</mat-icon>
-                        </mat-form-field>
-                    </div>
-
-                    <!-- Row 5: Tags & Comments -->
-                    <div class="form-row form-row-2">
-                        <mat-form-field appearance="outline" class="form-col col-6">
-                            <mat-label>{{ 'RULECAT.RULE_DIALOG.TAGS' | translate }}</mat-label>
-                            <input matInput formControlName="tags" id="rule-dialog-tags-input"
-                                [placeholder]="'RULECAT.RULE_DIALOG.TAGS_HINT' | translate">
-                            <mat-icon matSuffix class="input-icon">label</mat-icon>
-                        </mat-form-field>
-
-                        <mat-form-field appearance="outline" class="form-col col-6">
-                            <mat-label>{{ 'RULECAT.RULE_DIALOG.COMMENT' | translate }}</mat-label>
-                            <input matInput formControlName="comment" id="rule-dialog-comment-input">
-                            <mat-icon matSuffix class="input-icon">comment</mat-icon>
-                        </mat-form-field>
-                    </div>
-                </form>
-            </mat-tab>
-
-            <!-- Tab 2: Raw SecRule Statement -->
-            <mat-tab>
-                <ng-template mat-tab-label>
-                    <mat-icon class="tab-label-icon">terminal</mat-icon>
-                    <span>{{ 'RULECAT.RULE_DIALOG.TAB_RAW' | translate }}</span>
-                </ng-template>
-
-                <div class="raw-tab-pane">
-                    <p class="raw-tab-desc">
-                        {{ 'RULECAT.RULE_DIALOG.RAW_HINT' | translate }}
-                    </p>
-                    <mat-form-field appearance="outline" class="full-width raw-field">
-                        <mat-label>{{ 'RULECAT.RULE_DIALOG.RAW' | translate }}</mat-label>
-                        <textarea matInput [formControl]="form.controls.raw" rows="6"
-                            class="raw-textarea" id="rule-dialog-raw-input"
-                            placeholder="SecRule REQUEST_URI &quot;@rx ...&quot; &quot;id:...,phase:...,block&quot;"></textarea>
+                    <mat-form-field appearance="outline" class="span-4" subscriptSizing="dynamic">
+                        <mat-label>{{ 'RULECAT.RULE_DIALOG.OPERATOR' | translate }}</mat-label>
+                        <mat-select formControlName="operator" id="rule-dialog-operator-select">
+                            @for (op of operatorOptions; track op) {
+                            <mat-option [value]="op">{{ op }}</mat-option>
+                            }
+                        </mat-select>
                     </mat-form-field>
-                    <div class="raw-actions-hint">
-                        <button type="button" mat-stroked-button (click)="updateAutoRaw()" id="btn-rebuild-raw">
-                            <mat-icon>refresh</mat-icon>
-                            <span>Auto-gerar a partir dos campos</span>
-                        </button>
-                    </div>
+
+                    <mat-form-field appearance="outline" class="span-8" subscriptSizing="dynamic">
+                        <mat-label>{{ 'RULECAT.RULE_DIALOG.PATTERN' | translate }}</mat-label>
+                        <input matInput formControlName="pattern" id="rule-dialog-pattern-input"
+                            [placeholder]="'RULECAT.RULE_DIALOG.PATTERN_HINT' | translate">
+                        <mat-icon matSuffix class="input-icon">code</mat-icon>
+                    </mat-form-field>
                 </div>
-            </mat-tab>
-        </mat-tab-group>
+            </div>
+        </form>
+        } @else {
+        <div class="raw-tab-pane">
+            @if (parsedRawSummary; as parsed) {
+            <div class="parsed-summary-card" id="rule-dialog-parsed-summary">
+                <div class="parsed-summary-title">
+                    <mat-icon class="parsed-icon">analytics</mat-icon>
+                    <span>{{ 'RULECAT.RULE_DIALOG.PARSED_SUMMARY' | translate }}</span>
+                </div>
+                <div class="parsed-chips-row">
+                    <span class="parsed-chip" [class.parsed-chip-error]="parsed.code !== null && !parsed.isValidIdRange">
+                        <strong>ID:</strong> {{ parsed.code ?? '-' }}
+                    </span>
+                    <span class="parsed-chip">
+                        <strong>{{ 'RULECAT.FIELDS.PHASE' | translate }}:</strong> {{ parsed.phase !== null ? ('P' + parsed.phase) : '-' }}
+                    </span>
+                    <span class="parsed-chip">
+                        <strong>{{ 'RULECAT.RULE_DIALOG.ACTION' | translate }}:</strong> {{ parsed.action || '-' }}
+                    </span>
+                    @if (parsed.severity) {
+                    <span class="parsed-chip">
+                        <strong>{{ 'RULECAT.RULE_DIALOG.SEVERITY' | translate }}:</strong> {{ parsed.severity }}
+                    </span>
+                    }
+                    @if (parsed.scope) {
+                    <span class="parsed-chip parsed-chip-mono">
+                        <strong>{{ 'RULECAT.FIELDS.SCOPE' | translate }}:</strong> {{ parsed.scope }}
+                    </span>
+                    }
+                    @if (parsed.operator) {
+                    <span class="parsed-chip parsed-chip-mono">
+                        {{ parsed.operator }}{{ parsed.pattern ? (' ' + parsed.pattern) : '' }}
+                    </span>
+                    }
+                </div>
+                @if (parsed.msg) {
+                <div class="parsed-msg-row">
+                    <strong>{{ 'RULECAT.RULE_DIALOG.MSG' | translate }}:</strong> {{ parsed.msg }}
+                </div>
+                }
+            </div>
+            }
+
+            <mat-form-field appearance="outline" class="full-width raw-field">
+                <mat-label>{{ 'RULECAT.RULE_DIALOG.RAW' | translate }}</mat-label>
+                <textarea matInput [formControl]="form.controls.raw" rows="8"
+                    class="raw-textarea" id="rule-dialog-raw-input"
+                    placeholder="SecRule REQUEST_URI &quot;@rx ...&quot; &quot;id:11000,phase:2,block&quot;"></textarea>
+                <mat-hint>{{ 'RULECAT.RULE_DIALOG.RAW_HINT' | translate }}</mat-hint>
+                @if (form.get('raw')?.hasError('invalidSecRuleSyntax')) {
+                <mat-error>{{ 'RULECAT.RULE_DIALOG.SYNTAX_ERROR' | translate }}</mat-error>
+                } @else if (form.get('raw')?.hasError('missingRuleId')) {
+                <mat-error>{{ 'RULECAT.RULE_DIALOG.ID_REQUIRED_ERROR' | translate }}</mat-error>
+                } @else if (form.get('raw')?.hasError('invalidRuleIdRange')) {
+                <mat-error>{{ 'RULECAT.RULE_DIALOG.CODE_RANGE_ERROR' | translate }}</mat-error>
+                }
+            </mat-form-field>
+        </div>
+        }
     </mat-dialog-content>
 
     <!-- Dialog Actions -->

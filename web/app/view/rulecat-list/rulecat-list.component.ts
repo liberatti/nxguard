@@ -75,6 +75,24 @@ export class RuleCategoryListComponent implements OnInit, AfterViewInit {
     ngAfterViewInit(): void {
         this.dataSource.paginator = this.paginator;
         this.dataSource.sort = this.sort;
+        this.dataSource.sortData = (data: RuleCategory[], sort: MatSort): RuleCategory[] => {
+            const active = sort?.active;
+            const direction = sort?.direction;
+            if (!active || !direction) {
+                return [...data].sort((a, b) => this.compareBySeqAsc(a, b));
+            }
+            return [...data].sort((a, b) => {
+                const valA = this.dataSource.sortingDataAccessor(a, active);
+                const valB = this.dataSource.sortingDataAccessor(b, active);
+                let cmp = 0;
+                if (valA < valB) cmp = -1;
+                else if (valA > valB) cmp = 1;
+                if (cmp !== 0) {
+                    return direction === 'asc' ? cmp : -cmp;
+                }
+                return this.compareBySeqAsc(a, b);
+            });
+        };
         this.dataSource.filterPredicate = (data: RuleCategory, filter: string) => {
             const term = filter.trim().toLowerCase();
             const idMatch = (data._id || '').toLowerCase().includes(term);
@@ -82,7 +100,8 @@ export class RuleCategoryListComponent implements OnInit, AfterViewInit {
             const fileMatch = (data.file || '').toLowerCase().includes(term);
             const scopeMatch = (data.scope || '').toLowerCase().includes(term);
             const phaseMatch = String(data.phase || '').includes(term);
-            return idMatch || nameMatch || fileMatch || scopeMatch || phaseMatch;
+            const seqMatch = data.seq !== undefined && data.seq !== null && String(data.seq).includes(term);
+            return idMatch || nameMatch || fileMatch || scopeMatch || phaseMatch || seqMatch;
         };
     }
 
@@ -90,7 +109,7 @@ export class RuleCategoryListComponent implements OnInit, AfterViewInit {
         this.isLoading = true;
         this.ruleCatService.getAll({ runtime: true }).subscribe({
             next: (data: RuleCategory[]) => {
-                this.dataSource.data = (data || []);
+                this.dataSource.data = (data || []).slice().sort((a, b) => this.compareBySeqAsc(a, b));
                 this.isLoading = false;
             },
             error: () => {
@@ -148,6 +167,12 @@ export class RuleCategoryListComponent implements OnInit, AfterViewInit {
             case 6: return 'P6';
             default: return phase !== undefined ? `P${phase}` : '-';
         }
+    }
+
+    private compareBySeqAsc(a: RuleCategory, b: RuleCategory): number {
+        const seqA = a.seq !== undefined && a.seq !== null ? Number(a.seq) : Number.MAX_SAFE_INTEGER;
+        const seqB = b.seq !== undefined && b.seq !== null ? Number(b.seq) : Number.MAX_SAFE_INTEGER;
+        return seqA - seqB;
     }
 
     getPhaseTooltip(phase?: number): string {

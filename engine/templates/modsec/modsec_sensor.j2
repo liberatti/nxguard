@@ -35,7 +35,7 @@ SecRule TX:executing_paranoia_level "@lt %{tx.blocking_paranoia_level}" "id:9015
 #### TRUSTED IPS
 {% for ipset in trusted_ipsets %}
 SecRule REMOTE_ADDR "@ipMatchFromFile IPSET-{{ ipset }}.data" \
-    "id:91{{"%02d"|format(loop.index)}}, \
+    "id:{{ 10100 + loop.index }}, \
     phase:1,\
     pass,\
     nolog,\
@@ -45,7 +45,7 @@ SecRule REMOTE_ADDR "@ipMatchFromFile IPSET-{{ ipset }}.data" \
 #### RULE EXCLUSION
 {% for el in exclusion_lists %}
 SecRule REQUEST_URI "@unconditionalMatch" \
-    "id:{{ 900500 + loop.index }},\
+    "id:{{ 10200 + loop.index }},\
     phase:1,\
     pass,\
     t:none,\

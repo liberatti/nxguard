@@ -1,8 +1,8 @@
 # ROUTE CONFIGURATION
 {%- if monitor_only %}
-SecAction "id:600100,phase:1,pass,nolog,noauditlog,t:none,ctl:ruleEngine=DetectionOnly"
+SecAction "id:10000,phase:1,pass,nolog,noauditlog,t:none,ctl:ruleEngine=DetectionOnly"
 {%- else %}
-SecAction "id:600100,phase:1,pass,nolog,noauditlog,t:none,ctl:ruleEngine=On"
+SecAction "id:10000,phase:1,pass,nolog,noauditlog,t:none,ctl:ruleEngine=On"
 {%- endif %}
 
 SecAction "id:900300,phase:1,pass,nolog,noauditlog,t:none,setvar:tx.max_num_args={{ sensor.inspection.variables.max_num_args }}"

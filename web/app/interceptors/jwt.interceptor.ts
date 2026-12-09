@@ -104,7 +104,7 @@ export const JwtInterceptor: HttpInterceptorFn = (req, next) => {
         return next(authReq).pipe(
             catchError((err: any) => {
                 if (err instanceof HttpErrorResponse) {
-                    if ((err.status === 401 || err.status === 403) && allowRetry) {
+                    if (err.status === 401 && allowRetry) {
                         return handleRefresh(authService, router, ngZone).pipe(
                             switchMap((newToken: string) => sendWithToken(newToken, false))
                         );

@@ -1,13 +1,13 @@
 import { Component, Inject, OnInit } from '@angular/core';
 import { CommonModule } from '@angular/common';
-import { FormControl, FormGroup, FormsModule, ReactiveFormsModule, Validators } from '@angular/forms';
+import { AbstractControl, FormControl, FormGroup, FormsModule, ReactiveFormsModule, ValidationErrors, Validators } from '@angular/forms';
 import { MAT_DIALOG_DATA, MatDialogModule, MatDialogRef } from '@angular/material/dialog';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatInputModule } from '@angular/material/input';
 import { MatSelectModule } from '@angular/material/select';
 import { MatButtonModule } from '@angular/material/button';
 import { MatIconModule } from '@angular/material/icon';
-import { MatTabsModule } from '@angular/material/tabs';
+import { MatButtonToggleModule } from '@angular/material/button-toggle';
 import { MatTooltipModule } from '@angular/material/tooltip';
 import { MatChipsModule } from '@angular/material/chips';
 import { TranslatePipe } from '@ngx-translate/core';
@@ -17,6 +17,18 @@ export interface RuleDialogData {
     categoryPhase?: number;
     categoryScope?: string;
     existingCodes?: number[];
+}
+
+export interface ParsedRawSummary {
+    code: number | null;
+    phase: number | null;
+    action: string;
+    severity: string;
+    scope: string;
+    operator: string;
+    pattern: string;
+    msg: string;
+    isValidIdRange: boolean;
 }
 
 @Component({
@@ -32,7 +44,7 @@ export interface RuleDialogData {
         MatSelectModule,
         MatButtonModule,
         MatIconModule,
-        MatTabsModule,
+        MatButtonToggleModule,
         MatTooltipModule,
         MatChipsModule,
         TranslatePipe
@@ -42,7 +54,7 @@ export interface RuleDialogData {
 })
 export class RuleFormDialogComponent implements OnInit {
     isEdit = false;
-    selectedTabIndex = 0;
+    editMode: 'basic' | 'advanced' = 'basic';
 
     commonScopes: string[] = [
         'REQUEST_URI',
@@ -78,17 +90,38 @@ export class RuleFormDialogComponent implements OnInit {
     ];
 
     form = new FormGroup({
-        code: new FormControl<number | null>(null, [Validators.required, Validators.min(1)]),
+        code: new FormControl<number | null>(null, [
+            Validators.required,
+            Validators.min(11000),
+            Validators.max(11999)
+        ]),
         action: new FormControl<string>('block', [Validators.required]),
         phase: new FormControl<number>(2, [Validators.required]),
         severity: new FormControl<string>('CRITICAL'),
-        msg: new FormControl<string>('', [Validators.required]),
+        msg: new FormControl<string>(''),
         scope: new FormControl<string>('REQUEST_URI', [Validators.required]),
         operator: new FormControl<string>('@rx'),
         pattern: new FormControl<string>(''),
         tags: new FormControl<string>('custom'),
         comment: new FormControl<string>(''),
-        raw: new FormControl<string>('')
+        raw: new FormControl<string>('', [
+            (control: AbstractControl): ValidationErrors | null => {
+                const raw = String(control.value || '').trim();
+                if (!raw) {
+                    return null;
+                }
+                const syntaxError = this.validateRawSecRuleSyntax(raw);
+                if (syntaxError) {
+                    return syntaxError;
+                }
+                const match = raw.match(/\bid\s*:\s*(\d+)/i);
+                if (!match) {
+                    return { missingRuleId: true };
+                }
+                const id = Number(match[1]);
+                return id < 11000 || id > 11999 ? { invalidRuleIdRange: true } : null;
+            }
+        ])
     });
 
     constructor(
@@ -121,40 +154,255 @@ export class RuleFormDialogComponent implements OnInit {
             // Extract operator & pattern from raw if available
             this.parseRawRule(r.raw);
         } else {
-            // Suggest next available rule code if existingCodes given
-            if (this.data?.existingCodes && this.data.existingCodes.length > 0) {
-                const maxCode = Math.max(...this.data.existingCodes.filter(c => !isNaN(c)));
-                if (maxCode > 0) {
-                    this.form.patchValue({ code: maxCode + 1 });
-                }
+            // Suggest next available rule code within custom range (11000-11999)
+            const inRangeCodes = (this.data?.existingCodes || [])
+                .map(c => Number(c))
+                .filter(c => !isNaN(c) && c >= 11000 && c <= 11999);
+            if (inRangeCodes.length > 0) {
+                const maxCode = Math.max(...inRangeCodes);
+                this.form.patchValue({ code: maxCode < 11999 ? maxCode + 1 : 11999 });
+            } else {
+                this.form.patchValue({ code: 11000 });
             }
             this.updateAutoRaw();
         }
 
-        // Keep raw in sync if user hasn't manually entered custom raw
-        this.form.valueChanges.subscribe(() => {
-            if (this.selectedTabIndex === 0 && !this.isEdit) {
-                this.updateAutoRaw();
+        // Keep only the edited attribute in sync with raw when editing in Basic mode
+        const watchedFields = ['code', 'phase', 'action', 'severity', 'msg', 'scope', 'operator', 'pattern'] as const;
+        for (const field of watchedFields) {
+            this.form.get(field)?.valueChanges.subscribe(() => {
+                if (this.editMode === 'basic') {
+                    this.patchRawAttribute(field);
+                }
+            });
+        }
+
+        // Keep structured fields in sync when editing raw SecRule in Advanced mode
+        this.form.controls.raw.valueChanges.subscribe((rawVal: string | null) => {
+            if (this.editMode === 'advanced') {
+                this.form.controls.raw.markAsTouched();
+                this.syncFieldsFromRaw(rawVal || '');
             }
         });
     }
 
+    private validateRawSecRuleSyntax(raw: string): ValidationErrors | null {
+        const lines = raw.split(/\r?\n/);
+        for (let i = 0; i < lines.length; i++) {
+            const trimmed = lines[i].trim();
+            if (!trimmed || trimmed.startsWith('#')) {
+                continue;
+            }
+            // Multiline action continuations (lines after the SecRule header ending with '\') must end with ',' before '\'
+            if (i > 0 && trimmed.endsWith('\\')) {
+                const beforeSlash = trimmed.slice(0, -1).trim();
+                if (beforeSlash && !beforeSlash.endsWith(',') && !beforeSlash.endsWith('"')) {
+                    return { invalidSecRuleSyntax: true };
+                }
+            }
+        }
+
+        const collapsed = raw.replace(/\\\s*\r?\n\s*/g, ' ').trim();
+        const validStructure = /^SecRule\s+[^\s"]+\s+"(?:\\.|[^"])*"\s+"(?:\\.|[^"])*"\s*$/i.test(collapsed);
+        return validStructure ? null : { invalidSecRuleSyntax: true };
+    }
+
+    onEditModeChange(mode: 'basic' | 'advanced'): void {
+        this.editMode = mode;
+        if (mode === 'advanced') {
+            if (!(this.form.controls.raw.value || '').trim()) {
+                this.updateAutoRaw();
+            }
+            this.form.controls.raw.updateValueAndValidity({ emitEvent: false });
+        } else {
+            const rawVal = this.form.controls.raw.value || '';
+            if (rawVal.trim()) {
+                this.syncFieldsFromRaw(rawVal);
+            }
+        }
+    }
+
+    get parsedRawSummary(): ParsedRawSummary {
+        const raw = (this.form.controls.raw.value || '').replace(/\\\s*\r?\n\s*/g, ' ').trim();
+        const secRuleMatch = raw.match(/^SecRule\s+([^\s"]+)\s+"(@[a-zA-Z0-9_]+)(?:\s+([^"]*))?"(?:\s+"([^"]*)")?/i);
+        const actionsSource = secRuleMatch?.[4] ?? raw;
+
+        const idMatch = actionsSource.match(/\bid\s*:\s*(\d+)/i);
+        const code = idMatch ? Number(idMatch[1]) : null;
+        const phaseMatch = actionsSource.match(/\bphase\s*:\s*(\d+)/i);
+        const actionMatch = actionsSource.match(/\b(block|deny|drop|pass|allow|redirect)\b/i);
+        const sevMatch = actionsSource.match(/\bseverity\s*:\s*['"]?([a-zA-Z]+)['"]?/i);
+        const msgMatch = actionsSource.match(/\bmsg\s*:\s*'((?:\\'|[^'])*)'/i) || actionsSource.match(/\bmsg\s*:\s*"([^"]*)"/i);
+
+        return {
+            code,
+            phase: phaseMatch ? Number(phaseMatch[1]) : null,
+            action: actionMatch ? actionMatch[1].toUpperCase() : '',
+            severity: sevMatch ? sevMatch[1].toUpperCase() : '',
+            scope: secRuleMatch ? secRuleMatch[1] : '',
+            operator: secRuleMatch ? secRuleMatch[2] : '',
+            pattern: secRuleMatch?.[3] || '',
+            msg: msgMatch ? msgMatch[1].replace(/\\'/g, "'") : '',
+            isValidIdRange: code !== null && code >= 11000 && code <= 11999
+        };
+    }
+
     parseRawRule(raw?: string): void {
         if (!raw) return;
+        const normalized = raw.replace(/\\\s*\r?\n\s*/g, ' ').trim();
         // Simple regex check: SecRule SCOPE "OPERATOR PATTERN" "..."
-        const match = raw.match(/SecRule\s+([^\s"]+)\s+"(@[a-zA-Z0-9]+)\s+([^"]+)"/);
+        const match = normalized.match(/SecRule\s+([^\s"]+)\s+"(@[a-zA-Z0-9_]+)(?:\s+([^"]*))?"/i);
         if (match) {
             this.form.patchValue({
                 scope: match[1],
                 operator: match[2],
-                pattern: match[3]
+                pattern: match[3] || ''
             }, { emitEvent: false });
         }
     }
 
+    syncFieldsFromRaw(raw: string): void {
+        const normalized = raw.replace(/\\\s*\r?\n\s*/g, ' ').trim();
+        const patch: Record<string, any> = {};
+
+        const secRuleMatch = normalized.match(/^SecRule\s+([^\s"]+)\s+"(@[a-zA-Z0-9_]+)(?:\s+([^"]*))?"(?:\s+"([^"]*)")?/i);
+        if (secRuleMatch) {
+            patch['scope'] = secRuleMatch[1];
+            patch['operator'] = secRuleMatch[2];
+            patch['pattern'] = secRuleMatch[3] || '';
+        }
+
+        const actionsSource = secRuleMatch?.[4] ?? normalized;
+
+        const idMatch = actionsSource.match(/\bid\s*:\s*(\d+)/i);
+        if (idMatch) {
+            patch['code'] = Number(idMatch[1]);
+        }
+
+        const phaseMatch = actionsSource.match(/\bphase\s*:\s*(\d+)/i);
+        if (phaseMatch) {
+            patch['phase'] = Number(phaseMatch[1]);
+        }
+
+        const actionMatch = actionsSource.match(/\b(block|deny|drop|pass|allow|redirect)\b/i);
+        if (actionMatch) {
+            patch['action'] = actionMatch[1].toLowerCase();
+        }
+
+        const sevMatch = actionsSource.match(/\bseverity\s*:\s*['"]?([a-zA-Z]+)['"]?/i);
+        if (sevMatch) {
+            patch['severity'] = sevMatch[1].toUpperCase();
+        }
+
+        const msgMatch = actionsSource.match(/\bmsg\s*:\s*'((?:\\'|[^'])*)'/i) || actionsSource.match(/\bmsg\s*:\s*"([^"]*)"/i);
+        if (msgMatch) {
+            patch['msg'] = msgMatch[1].replace(/\\'/g, "'");
+        }
+
+        const tagMatches = [...actionsSource.matchAll(/\btag\s*:\s*'([^']*)'/gi)]
+            .map(m => m[1].trim())
+            .filter(Boolean);
+        if (tagMatches.length > 0) {
+            patch['tags'] = tagMatches.join(', ');
+        }
+
+        if (Object.keys(patch).length > 0) {
+            this.form.patchValue(patch, { emitEvent: false });
+            if ('code' in patch) {
+                this.form.controls.code.markAsTouched();
+                this.form.controls.code.updateValueAndValidity({ emitEvent: false });
+            }
+        }
+    }
+
+    patchRawAttribute(field: string): void {
+        const currentRaw = this.form.controls.raw.value || '';
+        if (!currentRaw.trim() || !/^\s*SecRule\b/i.test(currentRaw)) {
+            this.updateAutoRaw();
+            return;
+        }
+
+        const val = this.form.getRawValue();
+        let updated = currentRaw;
+
+        switch (field) {
+            case 'code': {
+                const code = val.code ?? 11000;
+                if (/\bid\s*:\s*\d+/i.test(updated)) {
+                    updated = updated.replace(/\bid\s*:\s*\d+/i, `id:${code}`);
+                } else {
+                    updated = this.appendRawAction(updated, `id:${code}`);
+                }
+                break;
+            }
+            case 'phase': {
+                const phase = val.phase ?? 2;
+                if (/\bphase\s*:\s*\d+/i.test(updated)) {
+                    updated = updated.replace(/\bphase\s*:\s*\d+/i, `phase:${phase}`);
+                } else {
+                    updated = this.appendRawAction(updated, `phase:${phase}`);
+                }
+                break;
+            }
+            case 'action': {
+                const action = (val.action || 'block').toLowerCase();
+                if (/\b(block|deny|drop|pass|allow|redirect)\b/i.test(updated)) {
+                    updated = updated.replace(/\b(block|deny|drop|pass|allow|redirect)\b/i, action);
+                } else {
+                    updated = this.appendRawAction(updated, action);
+                }
+                break;
+            }
+            case 'severity': {
+                const sev = (val.severity || 'CRITICAL').toUpperCase();
+                if (/\bseverity\s*:\s*['"]?[a-zA-Z]+['"]?/i.test(updated)) {
+                    updated = updated.replace(/\bseverity\s*:\s*['"]?[a-zA-Z]+['"]?/i, `severity:'${sev}'`);
+                } else {
+                    updated = this.appendRawAction(updated, `severity:'${sev}'`);
+                }
+                break;
+            }
+            case 'msg': {
+                const escapedMsg = (val.msg || '').replace(/'/g, "\\'");
+                if (/\bmsg\s*:\s*(?:'(?:\\'|[^'])*'|"[^"]*")/i.test(updated)) {
+                    updated = updated.replace(/\bmsg\s*:\s*(?:'(?:\\'|[^'])*'|"[^"]*")/i, `msg:'${escapedMsg}'`);
+                } else if (escapedMsg) {
+                    updated = this.appendRawAction(updated, `msg:'${escapedMsg}'`);
+                }
+                break;
+            }
+            case 'scope': {
+                const scope = (val.scope || 'REQUEST_URI').trim().replace(/\s*,\s*/g, '|');
+                updated = updated.replace(/^(\s*SecRule\s+)([^\s"]+)/i, `$1${scope}`);
+                break;
+            }
+            case 'operator':
+            case 'pattern': {
+                const op = val.operator || '@rx';
+                const pat = val.pattern || '';
+                const condition = pat ? `${op} ${pat}` : op;
+                updated = updated.replace(/^(\s*SecRule\s+[^\s"]+\s+)"[^"]*"/i, `$1"${condition}"`);
+                break;
+            }
+        }
+
+        if (updated !== currentRaw) {
+            this.form.controls.raw.setValue(updated, { emitEvent: false });
+        }
+    }
+
+    private appendRawAction(raw: string, actionToken: string): string {
+        const lastQuoteIdx = raw.lastIndexOf('"');
+        if (lastQuoteIdx <= 0) {
+            return raw;
+        }
+        const before = raw.slice(0, lastQuoteIdx).replace(/,\s*$/, '');
+        return `${before},${actionToken}"${raw.slice(lastQuoteIdx + 1)}`;
+    }
+
     updateAutoRaw(): void {
         const val = this.form.getRawValue();
-        const code = val.code || 1001;
+        const code = val.code || 11000;
         const phase = val.phase || 2;
         const action = val.action || 'block';
         const sev = val.severity || 'CRITICAL';
@@ -190,7 +438,6 @@ export class RuleFormDialogComponent implements OnInit {
             current.push(target);
         }
         this.form.get('scope')?.setValue(current.join(', '));
-        this.updateAutoRaw();
     }
 
     isScopeSelected(target: string): boolean {
@@ -202,6 +449,12 @@ export class RuleFormDialogComponent implements OnInit {
     }
 
     onSave(): void {
+        if (this.editMode === 'advanced') {
+            const rawVal = (this.form.controls.raw.value || '').trim();
+            if (rawVal) {
+                this.syncFieldsFromRaw(rawVal);
+            }
+        }
         if (this.form.invalid) {
             this.form.markAllAsTouched();
             return;

@@ -125,13 +125,21 @@ inspection:
 
 | Range                     | Description                |
 |:--------------------------|:---------------------------|
-| **1-99,999**              | Local/internal use |
-| **100,000-199,999**        | Oracle published rules |
-| **200,000-299,999**        | Comodo published rules |
-| **300,000-399,999**        | GotRoot.com rules |
-| **900,000-999,999**        | OWASP Core Rule Set (CRS) |
-| **900,501-900,599**        | NXGuard exclusion lists |
-| **2,000,000-2,999,999**    | Trustwave SpiderLabs rules |
+| **1-9,999**               | Local/internal use (ModSecurity core checks `50-55`) |
+| **10,000-10,999**         | NXGuard engine control rules (`10000` route mode, `10101+` trusted IPs, `10201+` exclusions) |
+| **11,000-11,999**         | NXGuard custom rules (user-defined, 1,000 contiguous IDs) |
+| **100,000-199,999**       | Oracle published rules |
+| **200,000-299,999**       | Comodo published rules |
+| **300,000-399,999**       | GotRoot.com rules |
+| **900,000-999,999**       | OWASP Core Rule Set (CRS) |
+| **2,000,000-2,999,999**   | Trustwave SpiderLabs rules |
+
+### Rule Category ID Ranges
+
+| Range                     | Description                |
+|:--------------------------|:---------------------------|
+| **1-899**                 | NXGuard custom categories (user-defined) |
+| **900-999**               | OWASP Core Rule Set (CRS) categories |
 
 ---
 
