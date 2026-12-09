@@ -397,6 +397,69 @@
                             </mat-card>
                         </div>
                     </mat-expansion-panel>
+
+                    <!-- Panel 6: AI Assistant Integration -->
+                    <mat-expansion-panel [expanded]="true" id="ai-config-panel" class="custom-panel">
+                        <mat-expansion-panel-header>
+                            <mat-panel-title class="panel-title-group">
+                                <mat-icon class="panel-icon">auto_awesome</mat-icon>
+                                <span>{{ 'CONFIG_PAGE.PANEL_AI' | translate }}</span>
+                            </mat-panel-title>
+                            <mat-panel-description class="panel-desc">
+                                {{ 'CONFIG_PAGE.PANEL_AI_DESC' | translate }}
+                            </mat-panel-description>
+                        </mat-expansion-panel-header>
+
+                        <div class="panel-content-body policy-stack">
+                            <mat-card appearance="outlined" formGroupName="ai" class="policy-card">
+                                <div class="policy-card-header">
+                                    <div class="policy-header-left">
+                                        <div class="policy-icon-badge audit-badge">
+                                            <mat-icon>key</mat-icon>
+                                        </div>
+                                        <div class="policy-header-title-wrap">
+                                            <h3 class="policy-card-title">{{ 'CONFIG_PAGE.AI_SECTION_TITLE' | translate }}</h3>
+                                            <p class="policy-card-subtitle">{{ 'CONFIG_PAGE.AI_SECTION_DESC' | translate }}</p>
+                                        </div>
+                                    </div>
+                                </div>
+
+                                <div class="policy-card-body">
+                                    <div class="fields-grid">
+                                        <mat-form-field class="full-width">
+                                            <mat-label>{{ 'CONFIG_PAGE.AI_PROVIDER' | translate }}</mat-label>
+                                            <mat-select formControlName="provider" id="ai-provider-select">
+                                                @for (p of aiProviders; track p.value) {
+                                                <mat-option [value]="p.value" id="ai-provider-option-{{p.value}}">{{ p.label }}</mat-option>
+                                                }
+                                            </mat-select>
+                                            <mat-icon matSuffix class="field-icon">hub</mat-icon>
+                                        </mat-form-field>
+
+                                        <mat-form-field class="full-width">
+                                            <mat-label>{{ 'CONFIG_PAGE.AI_MODEL' | translate }}</mat-label>
+                                            <input matInput formControlName="model" id="ai-model-input" placeholder="gemini-2.5-flash">
+                                            <mat-icon matSuffix class="field-icon">smart_toy</mat-icon>
+                                            <mat-hint>{{ 'CONFIG_PAGE.AI_MODEL_HINT' | translate }}</mat-hint>
+                                        </mat-form-field>
+                                    </div>
+
+                                    <div class="fields-grid-single mt-3">
+                                        <mat-form-field class="full-width">
+                                            <mat-label>{{ 'CONFIG_PAGE.AI_API_KEY' | translate }}</mat-label>
+                                            <input matInput [type]="hideAiKey ? 'password' : 'text'" formControlName="api_key"
+                                                id="ai-api-key-input" autocomplete="off">
+                                            <button type="button" mat-icon-button matSuffix (click)="hideAiKey = !hideAiKey"
+                                                [attr.aria-label]="'Toggle API key visibility'" class="password-toggle-btn">
+                                                <mat-icon>{{ hideAiKey ? 'visibility_off' : 'visibility' }}</mat-icon>
+                                            </button>
+                                            <mat-hint>{{ 'CONFIG_PAGE.AI_API_KEY_HINT' | translate }}</mat-hint>
+                                        </mat-form-field>
+                                    </div>
+                                </div>
+                            </mat-card>
+                        </div>
+                    </mat-expansion-panel>
                 </mat-accordion>
             </form>
         </mat-card-content>

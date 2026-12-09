@@ -22,7 +22,7 @@ import { MatSortModule } from '@angular/material/sort';
 import { MatTooltipModule } from '@angular/material/tooltip';
 import { TranslatePipe, TranslateService } from '@ngx-translate/core';
 import { MatSlideToggleModule } from '@angular/material/slide-toggle';
-import { Config } from 'app/models/config';
+import { AiProvider, Config } from 'app/models/config';
 import { MatTabsModule } from '@angular/material/tabs';
 import { MatExpansionModule } from '@angular/material/expansion';
 import { OAuthService } from "../../services/oauth.service";
@@ -58,6 +58,13 @@ export class ConfigFormComponent implements OnInit {
     hideIndexPassword = true;
     hideDashboardPassword = true;
     hideIpxaKey = true;
+    hideAiKey = true;
+
+    readonly aiProviders: { value: AiProvider; label: string; defaultModel: string }[] = [
+        { value: 'gemini', label: 'Google Gemini', defaultModel: 'gemini-2.5-flash' },
+        { value: 'groq', label: 'Groq Cloud', defaultModel: 'llama-3.3-70b-versatile' },
+        { value: 'openai', label: 'OpenAI', defaultModel: 'gpt-4o-mini' },
+    ];
 
     readonly auditLogPartOptions: AuditLogPartOption[] = [
         { code: 'A', nameKey: 'CONFIG_PAGE.AUDIT_PART_A_NAME', descKey: 'CONFIG_PAGE.AUDIT_PART_A_DESC' },
@@ -105,6 +112,11 @@ export class ConfigFormComponent implements OnInit {
             url: new FormControl<string>(''),
             key: new FormControl<string>('')
         }),
+        ai: new FormGroup({
+            provider: new FormControl<AiProvider>('gemini'),
+            api_key: new FormControl<string>(''),
+            model: new FormControl<string>('gemini-2.5-flash')
+        }),
         telemetry: new FormGroup({
             enabled: new FormControl<boolean>(false),
             url: new FormControl<string>('')
@@ -132,6 +144,15 @@ export class ConfigFormComponent implements OnInit {
                     this.form.get('logging.audit_log_parts')?.setValue(sorted);
                     this.form.markAsDirty();
                 }
+            }
+        });
+
+        this.form.get('ai.provider')?.valueChanges.subscribe((provider) => {
+            const match = this.aiProviders.find(p => p.value === provider);
+            const currentModel = (this.form.get('ai.model')?.value || '').trim();
+            const isDefault = !currentModel || this.aiProviders.some(p => p.defaultModel === currentModel);
+            if (match && isDefault) {
+                this.form.get('ai.model')?.setValue(match.defaultModel, { emitEvent: false });
             }
         });
 
@@ -171,7 +192,20 @@ export class ConfigFormComponent implements OnInit {
                 },
                 purge: c.purge || {},
                 audit: c.audit || { retain_versions: 50 },
-                ipxa: c.ipxa || {}
+                ipxa: c.ipxa || {},
+                ai: c.ai ? {
+                    provider: (c.ai.provider as AiProvider) || 'gemini',
+                    api_key: c.ai.api_key ?? '',
+                    model: c.ai.model || 'gemini-2.5-flash'
+                } : (c.gemini ? {
+                    provider: 'gemini',
+                    api_key: c.gemini.api_key ?? '',
+                    model: c.gemini.model || 'gemini-2.5-flash'
+                } : {
+                    provider: 'gemini',
+                    api_key: '',
+                    model: 'gemini-2.5-flash'
+                })
             });
         });
     }

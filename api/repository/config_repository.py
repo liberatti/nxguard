@@ -152,6 +152,14 @@ class ConfigDao(DuckDAO):
             self.ddl(f"ALTER TABLE {self.table_name} ADD COLUMN IF NOT EXISTS audit_json TEXT;")
         except Exception:
             pass
+        try:
+            self.ddl(f"ALTER TABLE {self.table_name} ADD COLUMN IF NOT EXISTS gemini_json TEXT;")
+        except Exception:
+            pass
+        try:
+            self.ddl(f"ALTER TABLE {self.table_name} ADD COLUMN IF NOT EXISTS ai_json TEXT;")
+        except Exception:
+            pass
 
     def from_dict(self, vo):
         if "archive" in vo:
@@ -166,6 +174,10 @@ class ConfigDao(DuckDAO):
             vo.update({"ipxa_json": json.dumps(vo.pop("ipxa"), default=str)})
         if "audit" in vo:
             vo.update({"audit_json": json.dumps(vo.pop("audit"), default=str)})
+        if "ai" in vo:
+            vo.update({"ai_json": json.dumps(vo.pop("ai"), default=str)})
+        if "gemini" in vo:
+            vo.update({"gemini_json": json.dumps(vo.pop("gemini"), default=str)})
         return super().from_dict(vo)
 
     def to_dict(self, row):
@@ -190,6 +202,19 @@ class ConfigDao(DuckDAO):
                 row.update({"audit": json.loads(val) if val else {"retain_versions": 50}})
             elif "audit" not in row:
                 row.update({"audit": {"retain_versions": 50}})
+            if "gemini_json" in row:
+                val = row.pop("gemini_json")
+                row.update({"gemini": json.loads(val) if val else None})
+            if "ai_json" in row:
+                val = row.pop("ai_json")
+                row.update({"ai": json.loads(val) if val else None})
+            if not row.get("ai") and row.get("gemini"):
+                legacy = row["gemini"]
+                row["ai"] = {
+                    "provider": "gemini",
+                    "api_key": legacy.get("api_key", ""),
+                    "model": legacy.get("model", "gemini-2.5-flash"),
+                }
         return super().to_dict(row)
 
     def get_active(self) -> Optional[Dict[str, Any]]:

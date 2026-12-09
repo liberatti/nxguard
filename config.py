@@ -44,6 +44,11 @@ JWT_SECRET_KEY = os.environ.get("JWT_SECRET_KEY") or secrets.token_urlsafe(32)
 JWT_EXPIRE = 3600
 JWT_AUD = "nxg"
 
+# AI config (supports: gemini, groq, openai)
+AI_PROVIDER = os.environ.get("AI_PROVIDER", "gemini")
+AI_API_KEY = os.environ.get("AI_API_KEY") or os.environ.get("GEMINI_API_KEY", "")
+AI_MODEL = os.environ.get("AI_MODEL") or os.environ.get("GEMINI_MODEL", "")
+
 # Cluster config
 NXGUARD_ENDPOINT = os.environ.get("NXGUARD_ENDPOINT", "http://localhost:5000/nxg")
 NXGUARD_API_KEY = os.environ.get("NXGUARD_API_KEY", secrets.token_urlsafe(32))

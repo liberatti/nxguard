@@ -1,6 +1,7 @@
 from flask import render_template, current_app
 
 import config
+from api.controller.ai_controller import routes as ai_routes
 from api.controller.certificate_controller import routes as certificate_routes
 from api.controller.challenge_controller import routes as challenge_routes
 from api.controller.config_controller import routes as config_routes
@@ -18,6 +19,7 @@ from api.controller.upstream_controller import routes as upstream_routes
 from api.controller.user_controller import routes as user_routes
 
 routes = [
+    (ai_routes, f"{config.APP_CONTEXT}/api/ai"),
     (certificate_routes, f"{config.APP_CONTEXT}/api/certificate"),
     (challenge_routes, ""),
     (config_routes, f"{config.APP_CONTEXT}/api/config"),

@@ -1,0 +1,38 @@
+import { Injectable, Injector } from '@angular/core';
+import { Observable, map } from 'rxjs';
+import { APIService } from './api.service';
+import { TransactionLog } from '../models/transaction';
+
+export type TransactionAnalyzeMode = 'explain' | 'suggest_block' | 'suggest_allow';
+
+export interface TransactionAnalyzeResult {
+    mode: TransactionAnalyzeMode;
+    provider?: string;
+    explanation: string;
+    secrule: string | null;
+    model: string;
+}
+
+@Injectable({
+    providedIn: 'root'
+})
+export class AiService extends APIService<TransactionAnalyzeResult, string> {
+
+    constructor(protected override injector: Injector) {
+        super(injector, 'ai');
+    }
+
+    analyzeTransaction(
+        transaction: TransactionLog,
+        mode: TransactionAnalyzeMode,
+        lang: string
+    ): Observable<TransactionAnalyzeResult> {
+        return this.httpClient.post<any>(`${this.END_POINT}/analyze`, {
+            transaction,
+            mode,
+            lang
+        }).pipe(
+            map(res => (res && res.data) ? res.data : res)
+        );
+    }
+}

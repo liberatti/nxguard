@@ -1,0 +1,156 @@
+import { Component, Inject } from '@angular/core';
+import { CommonModule } from '@angular/common';
+import { FormsModule } from '@angular/forms';
+import { MatButtonModule } from '@angular/material/button';
+import { MatCardModule } from '@angular/material/card';
+import {
+    MAT_DIALOG_DATA,
+    MatDialogActions,
+    MatDialogContent,
+    MatDialogRef,
+} from '@angular/material/dialog';
+import { MatFormFieldModule } from '@angular/material/form-field';
+import { MatInputModule } from '@angular/material/input';
+import { MatTabsModule } from '@angular/material/tabs';
+import { MatIconModule } from '@angular/material/icon';
+import { MatTooltipModule } from '@angular/material/tooltip';
+import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
+import { MatSnackBar, MatSnackBarModule } from '@angular/material/snack-bar';
+import { Clipboard, ClipboardModule } from '@angular/cdk/clipboard';
+import { HighlightModule } from 'ngx-highlightjs';
+import { TranslatePipe, TranslateService } from '@ngx-translate/core';
+
+import { TransactionLog } from 'app/models/transaction';
+import {
+    AiService,
+    TransactionAnalyzeMode,
+    TransactionAnalyzeResult,
+} from 'app/services/ai.service';
+
+@Component({
+    selector: 'app-threat-detection-raw-dialog',
+    templateUrl: './threat-detection-raw-dialog.component.html',
+    styleUrl: './threat-detection-raw-dialog.component.css',
+    standalone: true,
+    imports: [
+        CommonModule,
+        FormsModule,
+        MatFormFieldModule,
+        MatInputModule,
+        MatCardModule,
+        MatButtonModule,
+        MatDialogContent,
+        MatDialogActions,
+        MatTabsModule,
+        MatIconModule,
+        MatTooltipModule,
+        MatProgressSpinnerModule,
+        MatSnackBarModule,
+        ClipboardModule,
+        HighlightModule,
+        TranslatePipe,
+    ],
+})
+export class ThreatDetectionRawDialogComponent {
+    copied = false;
+    secRuleCopied = false;
+    selectedTabIndex = 0;
+    aiLoading = false;
+    activeAiMode: TransactionAnalyzeMode | null = null;
+    aiResult: TransactionAnalyzeResult | null = null;
+    aiErrorKey: string | null = null;
+
+    constructor(
+        @Inject(MAT_DIALOG_DATA) public data: TransactionLog,
+        public dialogRef: MatDialogRef<ThreatDetectionRawDialogComponent>,
+        private clipboard: Clipboard,
+        private snackBar: MatSnackBar,
+        private aiService: AiService,
+        private translate: TranslateService
+    ) {}
+
+    get sanitizedPayload(): TransactionLog {
+        if (!this.data) return {} as TransactionLog;
+        const copy = JSON.parse(JSON.stringify(this.data));
+        if (copy.http?.request?.headers && Array.isArray(copy.http.request.headers)) {
+            copy.http.request.headers = copy.http.request.headers.map((h: any) => {
+                const { certificate, ...rest } = h;
+                return rest;
+            });
+        }
+        if (copy.http?.response?.headers && Array.isArray(copy.http.response.headers)) {
+            copy.http.response.headers = copy.http.response.headers.map((h: any) => {
+                const { certificate, ...rest } = h;
+                return rest;
+            });
+        }
+        return copy;
+    }
+
+    get isBlockedTransaction(): boolean {
+        const action = (this.data?.action || '').toLowerCase();
+        const blockedBy = (this.data?.blocked_by || '').toLowerCase();
+        return ['deny', 'block', 'blocked'].includes(action) || (!!blockedBy && blockedBy !== 'none');
+    }
+
+    get jsonData(): string {
+        return JSON.stringify(this.sanitizedPayload, null, 4);
+    }
+
+    analyzeWithAi(mode: TransactionAnalyzeMode): void {
+        if (this.aiLoading) return;
+        this.selectedTabIndex = 1;
+        this.aiLoading = true;
+        this.activeAiMode = mode;
+        this.aiErrorKey = null;
+        this.aiResult = null;
+
+        const lang = this.translate.getCurrentLang() || this.translate.getFallbackLang() || 'en_US';
+        this.aiService.analyzeTransaction(this.sanitizedPayload, mode, lang).subscribe({
+            next: (res: TransactionAnalyzeResult) => {
+                this.aiResult = res;
+                this.aiLoading = false;
+            },
+            error: (err: any) => {
+                this.aiLoading = false;
+                const apiMsg = err?.error?.message;
+                if (apiMsg === 'AI_NOT_CONFIGURED' || err?.status === 503) {
+                    this.aiErrorKey = 'TRANSACTION.AI.NOT_CONFIGURED';
+                } else {
+                    this.aiErrorKey = 'TRANSACTION.AI.ERROR';
+                }
+            }
+        });
+    }
+
+    copyToClipboard(): void {
+        this.clipboard.copy(this.jsonData);
+        this.copied = true;
+        this.snackBar.open(this.translate.instant('TRANSACTION.COPIED'), 'OK', {
+            duration: 2500,
+            horizontalPosition: 'center',
+            verticalPosition: 'bottom',
+        });
+        setTimeout(() => {
+            this.copied = false;
+        }, 2000);
+    }
+
+    copySecRule(): void {
+        if (!this.aiResult?.secrule) return;
+        this.clipboard.copy(this.aiResult.secrule);
+        this.secRuleCopied = true;
+        this.snackBar.open(this.translate.instant('TRANSACTION.AI.SECRULE_COPIED'), 'OK', {
+            duration: 2500,
+            horizontalPosition: 'center',
+            verticalPosition: 'bottom',
+        });
+        setTimeout(() => {
+            this.secRuleCopied = false;
+        }, 2000);
+    }
+
+    onDismiss(): void {
+        this.dialogRef.close(false);
+    }
+}

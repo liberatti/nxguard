@@ -28,6 +28,14 @@ export interface ConfigIpxa {
     key?: string;
 }
 
+export type AiProvider = 'gemini' | 'groq' | 'openai';
+
+export interface ConfigAi {
+    provider?: AiProvider;
+    api_key?: string;
+    model?: string;
+}
+
 export interface IpxaStats {
     cache_size: number;
     feeds_bypass: number;
@@ -46,6 +54,7 @@ export interface Config {
     purge: ConfigPurge;
     audit?: ConfigAuditSettings;
     ipxa?: ConfigIpxa;
+    ai?: ConfigAi;
 }
 export interface EngineNode {
     _id: string;
