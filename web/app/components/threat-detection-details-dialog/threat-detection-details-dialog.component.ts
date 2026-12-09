@@ -1,4 +1,5 @@
-import { Component, Inject } from '@angular/core';
+import { Component, Inject, signal } from '@angular/core';
+import { finalize } from 'rxjs';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { MatButtonModule } from '@angular/material/button';
@@ -61,11 +62,11 @@ export interface MatchedRuleSummary {
 export class ThreatDetectionDetailsDialogComponent {
     copied = false;
     secRuleCopied = false;
-    selectedTabIndex = 0;
-    aiLoading = false;
-    activeAiMode: TransactionAnalyzeMode | null = null;
-    aiResult: TransactionAnalyzeResult | null = null;
-    aiErrorKey: string | null = null;
+    readonly selectedTabIndex = signal<number>(0);
+    readonly aiLoading = signal<boolean>(false);
+    readonly activeAiMode = signal<TransactionAnalyzeMode | null>(null);
+    readonly aiResult = signal<TransactionAnalyzeResult | null>(null);
+    readonly aiErrorKey = signal<string | null>(null);
 
     private static readonly SEVERITY_LABELS: Record<string, string> = {
         '0': 'EMERGENCY', '1': 'ALERT', '2': 'CRITICAL', '3': 'ERROR',
@@ -124,26 +125,26 @@ export class ThreatDetectionDetailsDialogComponent {
     }
 
     analyzeWithAi(mode: TransactionAnalyzeMode): void {
-        if (this.aiLoading) return;
-        this.selectedTabIndex = 1;
-        this.aiLoading = true;
-        this.activeAiMode = mode;
-        this.aiErrorKey = null;
-        this.aiResult = null;
+        if (this.aiLoading()) return;
+        this.selectedTabIndex.set(1);
+        this.aiLoading.set(true);
+        this.activeAiMode.set(mode);
+        this.aiErrorKey.set(null);
+        this.aiResult.set(null);
 
         const lang = this.translate.getCurrentLang() || this.translate.getFallbackLang() || 'en_US';
-        this.aiService.analyzeTransaction(this.sanitizedPayload, mode, lang).subscribe({
+        this.aiService.analyzeTransaction(this.sanitizedPayload, mode, lang).pipe(
+            finalize(() => this.aiLoading.set(false))
+        ).subscribe({
             next: (res: TransactionAnalyzeResult) => {
-                this.aiResult = res;
-                this.aiLoading = false;
+                this.aiResult.set(res);
             },
             error: (err: any) => {
-                this.aiLoading = false;
                 const apiMsg = err?.error?.message;
                 if (apiMsg === 'AI_NOT_CONFIGURED' || err?.status === 503) {
-                    this.aiErrorKey = 'TRANSACTION.AI.NOT_CONFIGURED';
+                    this.aiErrorKey.set('TRANSACTION.AI.NOT_CONFIGURED');
                 } else {
-                    this.aiErrorKey = 'TRANSACTION.AI.ERROR';
+                    this.aiErrorKey.set('TRANSACTION.AI.ERROR');
                 }
             }
         });
@@ -163,8 +164,9 @@ export class ThreatDetectionDetailsDialogComponent {
     }
 
     copySecRule(): void {
-        if (!this.aiResult?.secrule) return;
-        this.clipboard.copy(this.aiResult.secrule);
+        const secrule = this.aiResult()?.secrule;
+        if (!secrule) return;
+        this.clipboard.copy(secrule);
         this.secRuleCopied = true;
         this.snackBar.open(this.translate.instant('TRANSACTION.AI.SECRULE_COPIED'), 'OK', {
             duration: 2500,

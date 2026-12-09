@@ -1,6 +1,7 @@
 import json
 import logging
 import os
+import time
 from typing import Any, Dict, List, Optional
 
 from jinja2 import Environment, FileSystemLoader
@@ -85,8 +86,40 @@ class AiService:
         self.model = str(resolved_model or "").strip() or DEFAULT_MODELS[self.provider]
         self.timeout = timeout
 
+    PREFERRED_MODELS = {
+        "gemini": [
+            "gemini-2.5-flash-lite",
+            "gemini-2.5-flash",
+            "gemini-2.0-flash-lite",
+            "gemini-2.0-flash",
+            "gemini-1.5-flash",
+            "gemini-2.5-pro",
+        ],
+        "groq": [
+            "llama-3.1-8b-instant",
+            "llama-3.3-70b-versatile",
+            "gemma2-9b-it",
+            "mixtral-8x7b-32768",
+        ],
+        "openai": [
+            "gpt-4.1-nano",
+            "gpt-4.1-mini",
+            "gpt-4o-mini",
+            "o4-mini",
+            "o3-mini",
+            "gpt-4.1",
+            "gpt-4o",
+        ],
+    }
+
+    @staticmethod
+    def _prioritize_models(models: List[str], preferred: List[str]) -> List[str]:
+        unique = sorted(set(models))
+        rank = {name: idx for idx, name in enumerate(preferred)}
+        return sorted(unique, key=lambda m: (rank.get(m, len(preferred)), m))
+
     def list_models(self) -> List[str]:
-        """List available chat/generation models for the configured AI provider."""
+        """List valid text/JSON-capable models, prioritizing lightweight fast ones."""
         if not self.api_key:
             raise AiConfigError("AI API key is not configured")
 
@@ -96,13 +129,26 @@ class AiService:
                 GEMINI_API_BASE,
                 headers={"x-goog-api-key": self.api_key},
             )
+            excluded = (
+                "image",
+                "tts",
+                "audio",
+                "robotics",
+                "computer-use",
+                "embedding",
+                "aqa",
+                "deep-research",
+                "customtools",
+            )
             models = [
                 str(m.get("name", "")).removeprefix("models/")
                 for m in body.get("models", [])
                 if "generateContent" in (m.get("supportedGenerationMethods") or [])
                 and m.get("name")
+                and str(m.get("name", "")).removeprefix("models/").startswith("gemini-")
+                and not any(tag in str(m.get("name", "")).lower() for tag in excluded)
             ]
-            return sorted(set(models))
+            return self._prioritize_models(models, self.PREFERRED_MODELS["gemini"])
 
         models_url = (
             "https://api.groq.com/openai/v1/models"
@@ -116,13 +162,17 @@ class AiService:
         )
         all_ids = [str(m.get("id", "")) for m in body.get("data", []) if m.get("id")]
         if self.provider == "openai":
+            excluded_openai = ("audio", "realtime", "transcribe", "tts", "search", "image", "instruct", "embedding")
             chat_ids = [
                 mid for mid in all_ids
                 if mid.startswith(("gpt-", "o1", "o3", "o4", "chatgpt-"))
+                and not any(tag in mid.lower() for tag in excluded_openai)
             ]
-            return sorted(set(chat_ids or all_ids))
-        text_ids = [mid for mid in all_ids if "whisper" not in mid.lower()]
-        return sorted(set(text_ids or all_ids))
+            return self._prioritize_models(chat_ids or all_ids, self.PREFERRED_MODELS["openai"])
+
+        excluded_groq = ("whisper", "tts", "guard", "safeguard")
+        text_ids = [mid for mid in all_ids if not any(tag in mid.lower() for tag in excluded_groq)]
+        return self._prioritize_models(text_ids or all_ids, self.PREFERRED_MODELS["groq"])
 
     def analyze_transaction(
         self,
@@ -201,33 +251,61 @@ class AiService:
             logger.error("Unexpected %s response structure", self.provider)
             raise AiUpstreamError(f"Invalid response from {self.provider} API") from exc
 
+    TRANSIENT_STATUS_CODES = (429, 502, 503, 504)
+
     def _request_json(
         self,
         method: str,
         url: str,
         headers: Dict[str, str],
         payload: Optional[Dict[str, Any]] = None,
+        max_retries: int = 2,
     ) -> Dict[str, Any]:
-        try:
-            response = requests.request(
-                method,
-                url,
-                headers=headers,
-                json=payload,
-                timeout=self.timeout,
+        last_status: Optional[int] = None
+        last_detail = ""
+        for attempt in range(max_retries + 1):
+            try:
+                response = requests.request(
+                    method,
+                    url,
+                    headers=headers,
+                    json=payload,
+                    timeout=self.timeout,
+                )
+            except requests.RequestException as exc:
+                logger.error("AI provider (%s) request failed: %s", self.provider, type(exc).__name__)
+                if attempt < max_retries:
+                    time.sleep(attempt + 1)
+                    continue
+                raise AiUpstreamError(f"Failed to reach {self.provider} API") from exc
+
+            if response.status_code < 400:
+                try:
+                    return response.json()
+                except ValueError as exc:
+                    raise AiUpstreamError(f"Invalid JSON from {self.provider} API") from exc
+
+            last_status = response.status_code
+            try:
+                err_body = response.json()
+                last_detail = str(err_body.get("error", {}).get("message") or "")[:200]
+            except ValueError:
+                last_detail = ""
+
+            logger.warning(
+                "AI provider (%s) returned HTTP %s (attempt %s/%s)",
+                self.provider,
+                last_status,
+                attempt + 1,
+                max_retries + 1,
             )
-        except requests.RequestException as exc:
-            logger.error("AI provider (%s) request failed: %s", self.provider, type(exc).__name__)
-            raise AiUpstreamError(f"Failed to reach {self.provider} API") from exc
+            if last_status in self.TRANSIENT_STATUS_CODES and attempt < max_retries:
+                time.sleep(attempt + 1)
+                continue
+            break
 
-        if response.status_code >= 400:
-            logger.error("AI provider (%s) returned HTTP %s", self.provider, response.status_code)
-            raise AiUpstreamError(f"{self.provider} API error (HTTP {response.status_code})")
-
-        try:
-            return response.json()
-        except ValueError as exc:
-            raise AiUpstreamError(f"Invalid JSON from {self.provider} API") from exc
+        suffix = f": {last_detail}" if last_detail else ""
+        raise AiUpstreamError(f"{self.provider} API error (HTTP {last_status}){suffix}")
 
     @staticmethod
     def _parse_json_content(text: str) -> Dict[str, Any]:

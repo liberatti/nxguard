@@ -39,7 +39,7 @@
     </div>
 
     <mat-dialog-content class="raw-dialog-content">
-        <mat-tab-group [(selectedIndex)]="selectedTabIndex" animationDuration="150ms" class="dialog-tabs">
+        <mat-tab-group [selectedIndex]="selectedTabIndex()" (selectedIndexChange)="selectedTabIndex.set($event)" animationDuration="150ms" class="dialog-tabs">
             <!-- Tab 1: Overview -->
             <mat-tab>
                 <ng-template mat-tab-label>
@@ -114,14 +114,14 @@
                 <div class="tab-pane">
                     <div class="ai-actions" id="threat-detection-ai-toolbar">
                         <button mat-stroked-button type="button" id="ai-explain-log-btn"
-                            [class.ai-btn-active]="activeAiMode === 'explain'"
-                            [disabled]="aiLoading" (click)="analyzeWithAi('explain')">
+                            [class.ai-btn-active]="activeAiMode() === 'explain'"
+                            [disabled]="aiLoading()" (click)="analyzeWithAi('explain')">
                             <mat-icon>psychology</mat-icon>
                             <span>{{ 'TRANSACTION.AI.EXPLAIN_BTN' | translate }}</span>
                         </button>
                         <button mat-stroked-button type="button" id="ai-suggest-block-btn"
-                            [class.ai-btn-active]="activeAiMode === 'suggest_block'"
-                            [disabled]="aiLoading" (click)="analyzeWithAi('suggest_block')">
+                            [class.ai-btn-active]="activeAiMode() === 'suggest_block'"
+                            [disabled]="aiLoading()" (click)="analyzeWithAi('suggest_block')">
                             <mat-icon>block</mat-icon>
                             <span>{{ 'TRANSACTION.AI.SUGGEST_BLOCK_BTN' | translate }}</span>
                             @if (!isBlockedTransaction) {
@@ -129,8 +129,8 @@
                             }
                         </button>
                         <button mat-stroked-button type="button" id="ai-suggest-allow-btn"
-                            [class.ai-btn-active]="activeAiMode === 'suggest_allow'"
-                            [disabled]="aiLoading" (click)="analyzeWithAi('suggest_allow')">
+                            [class.ai-btn-active]="activeAiMode() === 'suggest_allow'"
+                            [disabled]="aiLoading()" (click)="analyzeWithAi('suggest_allow')">
                             <mat-icon>verified_user</mat-icon>
                             <span>{{ 'TRANSACTION.AI.SUGGEST_ALLOW_BTN' | translate }}</span>
                             @if (isBlockedTransaction) {
@@ -139,28 +139,28 @@
                         </button>
                     </div>
 
-                    @if (aiLoading) {
+                    @if (aiLoading()) {
                         <div class="ai-loading-card" id="ai-loading-card" role="status">
                             <mat-spinner diameter="22"></mat-spinner>
                             <span>{{ 'TRANSACTION.AI.ANALYZING' | translate }}</span>
                         </div>
-                    } @else if (aiErrorKey) {
+                    } @else if (aiErrorKey(); as errKey) {
                         <div class="ai-error-banner" id="ai-error-banner" role="alert">
                             <mat-icon>error_outline</mat-icon>
-                            <span>{{ aiErrorKey | translate }}</span>
+                            <span>{{ errKey | translate }}</span>
                         </div>
-                    } @else if (aiResult) {
+                    } @else if (aiResult(); as result) {
                         <div class="ai-result-card" id="ai-result-card">
                             <div class="ai-result-header">
                                 <div class="ai-result-title">
                                     <mat-icon class="ai-spark-icon">auto_awesome</mat-icon>
-                                    <span>{{ ('TRANSACTION.AI.MODE_' + (aiResult.mode | uppercase)) | translate }}</span>
+                                    <span>{{ ('TRANSACTION.AI.MODE_' + (result.mode | uppercase)) | translate }}</span>
                                 </div>
-                                <span class="ai-model-badge">{{ aiResult.provider ? (aiResult.provider + ' · ') : '' }}{{ aiResult.model }}</span>
+                                <span class="ai-model-badge">{{ result.provider ? (result.provider + ' · ') : '' }}{{ result.model }}</span>
                             </div>
-                            <p class="ai-explanation-text">{{ aiResult.explanation }}</p>
+                            <p class="ai-explanation-text">{{ result.explanation }}</p>
 
-                            @if (aiResult.secrule) {
+                            @if (result.secrule) {
                                 <div class="ai-secrule-box">
                                     <div class="ai-secrule-header">
                                         <span>{{ 'TRANSACTION.AI.SUGGESTED_SECRULE' | translate }}</span>
@@ -169,7 +169,7 @@
                                             <span>{{ (secRuleCopied ? 'TRANSACTION.COPIED' : 'TRANSACTION.AI.COPY_SECRULE') | translate }}</span>
                                         </button>
                                     </div>
-                                    <pre class="ai-secrule-pre"><code id="ai-suggested-secrule">{{ aiResult.secrule }}</code></pre>
+                                    <pre class="ai-secrule-pre"><code id="ai-suggested-secrule">{{ result.secrule }}</code></pre>
                                 </div>
                             }
                         </div>

@@ -15,6 +15,7 @@ import { Clipboard } from '@angular/cdk/clipboard';
 
 import { ConfigDiffDialogComponent } from 'app/components/config-diff-dialog/config-diff-dialog.component';
 import { ConfirmDialogComponent } from 'app/components/confirm-dialog/confirm-dialog.component';
+import { ImportConfigDialogComponent } from 'app/components/import-config-dialog/import-config-dialog.component';
 import { ConfigAuditHistoryItem } from 'app/models/config';
 import { ConfigService } from 'app/services/config.service';
 import { NotificationService } from 'app/services/notification.service';
@@ -74,6 +75,19 @@ export class ConfigAuditComponent implements OnInit {
             error: (err: any) => {
                 this.isLoading.set(false);
                 this.notificationService.openErrorSnackBar(err?.error || err);
+            }
+        });
+    }
+
+    openImportDialog(): void {
+        const dialogRef = this.dialog.open(ImportConfigDialogComponent, {
+            width: '560px',
+            maxWidth: '95vw'
+        });
+
+        dialogRef.afterClosed().subscribe((restored: boolean) => {
+            if (restored) {
+                this.loadHistory();
             }
         });
     }

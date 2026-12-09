@@ -542,11 +542,17 @@
 }
 
 .connect-api-btn {
+    --mdc-outlined-button-container-height: 56px;
+    --mat-outlined-button-container-height: 56px;
     height: 56px;
+    min-height: 56px;
     flex-shrink: 0;
-    padding: 0 18px;
-    border-radius: 6px;
+    padding: 0 20px;
+    border-radius: 4px;
     font-weight: 600;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
 }
 
 @media (max-width: 640px) {
@@ -556,7 +562,10 @@
     }
 
     .connect-api-btn {
+        --mdc-outlined-button-container-height: 44px;
+        --mat-outlined-button-container-height: 44px;
         height: 44px;
+        min-height: 44px;
     }
 }
 

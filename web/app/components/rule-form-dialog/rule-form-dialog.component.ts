@@ -193,8 +193,8 @@ export class RuleFormDialogComponent implements OnInit {
             if (!trimmed || trimmed.startsWith('#')) {
                 continue;
             }
-            // Multiline action continuations (lines after the SecRule header ending with '\') must end with ',' before '\'
-            if (i > 0 && trimmed.endsWith('\\')) {
+            // Multiline action continuations ending with '\' inside quotes must have a trailing comma before '\'
+            if (trimmed.endsWith('\\') && !/^SecRule\b/i.test(trimmed)) {
                 const beforeSlash = trimmed.slice(0, -1).trim();
                 if (beforeSlash && !beforeSlash.endsWith(',') && !beforeSlash.endsWith('"')) {
                     return { invalidSecRuleSyntax: true };
@@ -202,9 +202,34 @@ export class RuleFormDialogComponent implements OnInit {
             }
         }
 
+        // Collapse line continuations while preserving separate SecRule directives (e.g. chained rules)
         const collapsed = raw.replace(/\\\s*\r?\n\s*/g, ' ').trim();
-        const validStructure = /^SecRule\s+[^\s"]+\s+"(?:\\.|[^"])*"\s+"(?:\\.|[^"])*"\s*$/i.test(collapsed);
-        return validStructure ? null : { invalidSecRuleSyntax: true };
+        const ruleLines = collapsed
+            .split(/\r?\n+/)
+            .map(l => l.trim())
+            .filter(l => l && !l.startsWith('#'));
+
+        if (ruleLines.length === 0) {
+            return { invalidSecRuleSyntax: true };
+        }
+
+        const rulePattern = /^SecRule\s+[^\s"]+\s+"(?:\\.|[^"])*"\s+"(?:\\.|[^"])*"\s*$/i;
+        for (let i = 0; i < ruleLines.length; i++) {
+            const match = ruleLines[i].match(rulePattern);
+            if (!match) {
+                return { invalidSecRuleSyntax: true };
+            }
+            const hasChain = /\bchain\b/i.test(ruleLines[i]);
+            const isLast = i === ruleLines.length - 1;
+            if (!isLast && !hasChain) {
+                return { invalidSecRuleSyntax: true };
+            }
+            if (isLast && hasChain) {
+                return { invalidSecRuleSyntax: true };
+            }
+        }
+
+        return null;
     }
 
     onEditModeChange(mode: 'basic' | 'advanced'): void {
