@@ -74,7 +74,8 @@ def post_fork(server, worker):
     is_main = os.environ.get("NXGUARD_ROLE") == "main"
     logger.info("NXGuard instance is main: %s", is_main)
     if is_main:
-        if not os.path.exists(f"{_config.DB_PATH}/app.duckdb"):
+        is_fresh_install = not os.path.exists(f"{_config.DB_PATH}/app.duckdb")
+        if is_fresh_install:
             install()
             init_path = (
                 _config.DB_PATH
@@ -82,7 +83,7 @@ def post_fork(server, worker):
                 else "engine"
             )
             c_builder.init_from_data(data_dir=init_path)
-        conf = c_builder.get_last_applied_config()
+        conf = c_builder.get_config() if is_fresh_install else c_builder.get_last_applied_config()
         val = c_admin.validate(conf) if conf else None
         if val and val.get("status") == "ok":
             c_admin.apply(val["scn"])

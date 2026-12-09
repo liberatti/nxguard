@@ -19,6 +19,7 @@ from api.tools.network_tool import NetworkTool
 from api.tools.ssl_tool import SSLTool
 from api.middleware.logging_manager import logger
 from api.repository.acme_repository import ChallengeDao
+from api.repository.seclang_repository import RuleCategoryDao, RuleDao
 
 
 def get_last_applied_config():
@@ -68,6 +69,13 @@ def get_config(dependents: bool = False):
 
     with SensorDao() as dao:
         c.update({"sensors": dao.get_all()["data"]})
+
+    with RuleCategoryDao() as dao:
+        cats = dao.get_all(order_by="seq")["data"]
+        with RuleDao() as rule_dao:
+            for cat in cats:
+                cat["rules"] = rule_dao.get_by_category(cat["_id"])
+        c.update({"categories": cats})
 
     c.update(
         {

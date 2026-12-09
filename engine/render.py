@@ -183,37 +183,54 @@ def _generate_sensors(
         )
         os.makedirs(f"{config.LUA_LIBS_PATH}/nxguard/sensors", exist_ok=True)
 
-        with RuleCategoryDao() as dao:
-            ordered_cats = dao.get_all(order_by="seq")
-            categories = []
+        sensor_cats = {
+            cat if isinstance(cat, str) else (cat.get("name") or cat.get("_id"))
+            for cat in sensor.get("categories", [])
+        }
+        categories = []
 
-            sensor_cats = {
-                cat if isinstance(cat, str) else (cat.get("name") or cat.get("_id"))
-                for cat in sensor.get("categories", [])
-            }
-            with RuleDao() as rule_dao:
-                for c in ordered_cats["data"]:
-                    if bool(c.get("system")) or c.get("name") in sensor_cats:
-                        rules = rule_dao.get_by_category(c["_id"])
-                        c.update(
-                            {
-                                "rules": "\n\n".join(
-                                    r["raw"].strip()
-                                    for r in rules
-                                    if r.get("raw") and r["raw"].strip()
-                                )
-                                + "\n"
-                            }
-                        )
-                        categories.append(c)
-
-            sensor.update({"categories": categories})
-            _render_template_to_file(
-                env,
-                "modsec/modsec_sensor.j2",
-                f"{output_dir}/modsec/coreruleset/{prefix}SENSOR-{sensor_name}.policy",
-                sensor,
+        snapshot_cats = data.get("categories")
+        if isinstance(snapshot_cats, list):
+            ordered_snapshot = sorted(
+                snapshot_cats,
+                key=lambda item: (item.get("seq") is None, item.get("seq") or 0),
             )
+            for c in ordered_snapshot:
+                if bool(c.get("system")) or c.get("name") in sensor_cats:
+                    c_copy = dict(c)
+                    rules = c_copy.get("rules") or []
+                    c_copy["rules"] = "\n\n".join(
+                        r["raw"].strip()
+                        for r in rules
+                        if isinstance(r, dict) and r.get("raw") and r["raw"].strip()
+                    ) + "\n"
+                    categories.append(c_copy)
+        else:
+            with RuleCategoryDao() as dao:
+                ordered_cats = dao.get_all(order_by="seq")
+                with RuleDao() as rule_dao:
+                    for c in ordered_cats["data"]:
+                        if bool(c.get("system")) or c.get("name") in sensor_cats:
+                            rules = rule_dao.get_by_category(c["_id"])
+                            c.update(
+                                {
+                                    "rules": "\n\n".join(
+                                        r["raw"].strip()
+                                        for r in rules
+                                        if r.get("raw") and r["raw"].strip()
+                                    )
+                                    + "\n"
+                                }
+                            )
+                            categories.append(c)
+
+        sensor.update({"categories": categories})
+        _render_template_to_file(
+            env,
+            "modsec/modsec_sensor.j2",
+            f"{output_dir}/modsec/coreruleset/{prefix}SENSOR-{sensor_name}.policy",
+            sensor,
+        )
 
 
 def _normalize_name_for_render(item: dict) -> str:

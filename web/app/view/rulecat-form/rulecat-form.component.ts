@@ -1,4 +1,4 @@
-import { Component, OnInit, ViewChild } from '@angular/core';
+import { ChangeDetectorRef, Component, OnInit, ViewChild } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormControl, FormGroup, FormsModule, ReactiveFormsModule, Validators } from '@angular/forms';
 import { ActivatedRoute, Router, RouterModule } from '@angular/router';
@@ -72,8 +72,20 @@ export class RuleCategoryFormComponent implements OnInit {
     ruleSearchQuery: string = '';
     pageSizeOptions: number[] = [10, 25, 50, 100];
 
-    @ViewChild(MatPaginator) paginator!: MatPaginator;
-    @ViewChild(MatSort) sort!: MatSort;
+    @ViewChild(MatPaginator) set matPaginator(paginator: MatPaginator) {
+        if (paginator) {
+            this.paginator = paginator;
+            this.ruleDS.paginator = paginator;
+        }
+    }
+    @ViewChild(MatSort) set matSort(sort: MatSort) {
+        if (sort) {
+            this.sort = sort;
+            this.ruleDS.sort = sort;
+        }
+    }
+    paginator!: MatPaginator;
+    sort!: MatSort;
 
     phases: PhaseOption[] = [
         { value: 1, labelKey: 'RULECAT.PHASES.1', scope: 'request' },
@@ -127,6 +139,7 @@ export class RuleCategoryFormComponent implements OnInit {
         private ruleCatService: RuleCategoryService,
         private notificationService: NotificationService,
         private dialog: MatDialog,
+        private cdr: ChangeDetectorRef,
         protected oauth: OAuthService
     ) {}
 
@@ -361,7 +374,9 @@ export class RuleCategoryFormComponent implements OnInit {
             if (result) {
                 this.rules = [this.normalizeRule(result), ...this.rules];
                 this.ruleDS.data = this.rules;
+                this.setupRuleFilterPredicate();
                 this.form.markAsDirty();
+                this.cdr.detectChanges();
             }
         });
     }
@@ -380,7 +395,7 @@ export class RuleCategoryFormComponent implements OnInit {
 
         dialogRef.afterClosed().subscribe(result => {
             if (result) {
-                const idx = this.rules.findIndex(r => (rule.code ? r.code === rule.code : (rule._id ? r._id === rule._id : r === rule)));
+                const idx = this.rules.indexOf(rule);
                 if (idx >= 0) {
                     this.rules[idx] = this.normalizeRule(result);
                 } else {
@@ -389,14 +404,22 @@ export class RuleCategoryFormComponent implements OnInit {
                 this.rules = [...this.rules];
                 this.ruleDS.data = this.rules;
                 this.form.markAsDirty();
+                this.cdr.detectChanges();
             }
         });
     }
 
     removeRule(rule: any): void {
-        this.rules = this.rules.filter(r => (rule.code ? r.code !== rule.code : (rule._id ? r._id !== rule._id : r !== rule)));
-        this.ruleDS.data = this.rules;
-        this.form.markAsDirty();
+        const idx = this.rules.indexOf(rule);
+        if (idx >= 0) {
+            this.rules = [
+                ...this.rules.slice(0, idx),
+                ...this.rules.slice(idx + 1)
+            ];
+            this.ruleDS.data = this.rules;
+            this.form.markAsDirty();
+            this.cdr.detectChanges();
+        }
     }
 
     getSeverityClass(severity?: string): string {
