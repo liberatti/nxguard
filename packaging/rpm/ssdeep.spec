@@ -14,7 +14,7 @@ ssdeep is a fuzzy hashing API and tool.
 %build
 cd %{_builddir}/ssdeep-release-%{version}
 ./bootstrap
-./configure --prefix=/usr
+./configure --prefix=/usr --libdir=%{_libdir}
 make %{?_smp_mflags}
 
 %install
@@ -22,7 +22,7 @@ rm -rf %{buildroot}
 cd ssdeep-release-%{version}
 
 make install DESTDIR=%{buildroot}
-rm -f %{buildroot}%{_libdir}/*.la
+rm -f %{buildroot}/usr/lib*/*.la
 
 %files
 /usr/bin/ssdeep

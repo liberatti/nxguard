@@ -1,10 +1,8 @@
 import { Component, inject } from '@angular/core';
 import { CommonModule } from '@angular/common';
-import { MatToolbarModule } from '@angular/material/toolbar';
 import { MatButtonModule } from '@angular/material/button';
 import { MatIconModule } from '@angular/material/icon';
 import { MatCardModule } from '@angular/material/card';
-import { MatChipsModule } from '@angular/material/chips';
 import { MatTabsModule } from '@angular/material/tabs';
 import { MatDividerModule } from '@angular/material/divider';
 import { MatTooltipModule } from '@angular/material/tooltip';
@@ -21,6 +19,8 @@ interface FeatureItem {
 
 interface ScreenshotItem {
   id: string;
+  icon: string;
+  routePath: string;
   titleKey: string;
   subtitleKey: string;
   image: string;
@@ -28,6 +28,7 @@ interface ScreenshotItem {
 }
 
 interface MetricItem {
+  icon: string;
   labelKey: string;
   valueKey: string;
   captionKey: string;
@@ -36,7 +37,6 @@ interface MetricItem {
 interface LanguageOption {
   code: string;
   labelKey: string;
-  flag: string;
   short: string;
 }
 
@@ -45,11 +45,9 @@ interface LanguageOption {
   standalone: true,
   imports: [
     CommonModule,
-    MatToolbarModule,
     MatButtonModule,
     MatIconModule,
     MatCardModule,
-    MatChipsModule,
     MatTabsModule,
     MatDividerModule,
     MatTooltipModule,
@@ -65,10 +63,11 @@ export class AppComponent {
 
   readonly title = 'NXGuard';
   readonly version = `${packageJson.version}`;
+  readonly currentYear = new Date().getFullYear();
 
   readonly supportedLanguages: LanguageOption[] = [
-    { code: 'en_US', labelKey: 'PAGES.NAV.LANG_EN', flag: '🇺🇸', short: 'EN' },
-    { code: 'pt_BR', labelKey: 'PAGES.NAV.LANG_PT', flag: '🇧🇷', short: 'PT' }
+    { code: 'en_US', labelKey: 'PAGES.NAV.LANG_EN', short: 'EN' },
+    { code: 'pt_BR', labelKey: 'PAGES.NAV.LANG_PT', short: 'PT' }
   ];
 
   get currentLang(): string {
@@ -86,23 +85,29 @@ export class AppComponent {
     }
   }
 
+  readonly heroChips: string[] = [
+    'PAGES.HERO.CHIP_LICENSE',
+    'PAGES.HERO.CHIP_DOCKER',
+    'PAGES.HERO.CHIP_RPM',
+    'PAGES.HERO.CHIP_OWASP',
+    'PAGES.HERO.CHIP_AI'
+  ];
+
   readonly metrics: MetricItem[] = [
     {
-      labelKey: 'PAGES.METRICS.LATENCY.LABEL',
-      valueKey: 'PAGES.METRICS.LATENCY.VALUE',
-      captionKey: 'PAGES.METRICS.LATENCY.CAPTION'
-    },
-    {
+      icon: 'policy',
       labelKey: 'PAGES.METRICS.CRS.LABEL',
       valueKey: 'PAGES.METRICS.CRS.VALUE',
       captionKey: 'PAGES.METRICS.CRS.CAPTION'
     },
     {
+      icon: 'memory',
       labelKey: 'PAGES.METRICS.ENGINE.LABEL',
       valueKey: 'PAGES.METRICS.ENGINE.VALUE',
       captionKey: 'PAGES.METRICS.ENGINE.CAPTION'
     },
     {
+      icon: 'database',
       labelKey: 'PAGES.METRICS.ANALYTICS.LABEL',
       valueKey: 'PAGES.METRICS.ANALYTICS.VALUE',
       captionKey: 'PAGES.METRICS.ANALYTICS.CAPTION'
@@ -129,19 +134,31 @@ export class AppComponent {
       descriptionKey: 'PAGES.FEATURES.IPXA.DESCRIPTION'
     },
     {
+      icon: 'auto_awesome',
+      titleKey: 'PAGES.FEATURES.AI.TITLE',
+      badgeKey: 'PAGES.FEATURES.AI.BADGE',
+      descriptionKey: 'PAGES.FEATURES.AI.DESCRIPTION'
+    },
+    {
+      icon: 'history',
+      titleKey: 'PAGES.FEATURES.AUDIT.TITLE',
+      badgeKey: 'PAGES.FEATURES.AUDIT.BADGE',
+      descriptionKey: 'PAGES.FEATURES.AUDIT.DESCRIPTION'
+    },
+    {
       icon: 'analytics',
       titleKey: 'PAGES.FEATURES.DUCKDB.TITLE',
       badgeKey: 'PAGES.FEATURES.DUCKDB.BADGE',
       descriptionKey: 'PAGES.FEATURES.DUCKDB.DESCRIPTION'
     },
     {
-      icon: 'storage',
+      icon: 'cloud_sync',
       titleKey: 'PAGES.FEATURES.ELASTICSEARCH.TITLE',
       badgeKey: 'PAGES.FEATURES.ELASTICSEARCH.BADGE',
       descriptionKey: 'PAGES.FEATURES.ELASTICSEARCH.DESCRIPTION'
     },
     {
-      icon: 'vpn_key',
+      icon: 'verified_user',
       titleKey: 'PAGES.FEATURES.ACME.TITLE',
       badgeKey: 'PAGES.FEATURES.ACME.BADGE',
       descriptionKey: 'PAGES.FEATURES.ACME.DESCRIPTION'
@@ -157,6 +174,8 @@ export class AppComponent {
   readonly screenshots: ScreenshotItem[] = [
     {
       id: 'dashboard',
+      icon: 'space_dashboard',
+      routePath: '/nxg/dashboard',
       titleKey: 'PAGES.SCREENSHOTS.DASHBOARD.TITLE',
       subtitleKey: 'PAGES.SCREENSHOTS.DASHBOARD.SUBTITLE',
       image: 'assets/dashboard.png',
@@ -164,6 +183,8 @@ export class AppComponent {
     },
     {
       id: 'transactions',
+      icon: 'receipt_long',
+      routePath: '/nxg/transaction',
       titleKey: 'PAGES.SCREENSHOTS.TRANSACTIONS.TITLE',
       subtitleKey: 'PAGES.SCREENSHOTS.TRANSACTIONS.SUBTITLE',
       image: 'assets/transactions.png',
@@ -171,6 +192,8 @@ export class AppComponent {
     },
     {
       id: 'raw-inspection',
+      icon: 'data_object',
+      routePath: '/nxg/transaction/inspect/raw',
       titleKey: 'PAGES.SCREENSHOTS.RAW_INSPECTION.TITLE',
       subtitleKey: 'PAGES.SCREENSHOTS.RAW_INSPECTION.SUBTITLE',
       image: 'assets/transaction-raw.png',
@@ -178,6 +201,8 @@ export class AppComponent {
     },
     {
       id: 'rule-details',
+      icon: 'gpp_maybe',
+      routePath: '/nxg/transaction/inspect/rules',
       titleKey: 'PAGES.SCREENSHOTS.RULE_DETAILS.TITLE',
       subtitleKey: 'PAGES.SCREENSHOTS.RULE_DETAILS.SUBTITLE',
       image: 'assets/transaction-rule-raw.png',
@@ -186,53 +211,46 @@ export class AppComponent {
   ];
 
   readonly composeCode = `services:
-  main:
+  nxguard:
     image: liberatti/nxguard:latest
+    restart: unless-stopped
+    depends_on:
+      - ipxa
     environment:
       NXGUARD_ROLE: "main"
-      SERVERID: "nxguard-main"
+      JWT_SECRET_KEY: "replace-with-a-strong-random-secret"
+      TZ: "UTC"
     ports:
-      - "8000:5000"     # Management Dashboard
-      - "8001:80"       # HTTP Ingress
-      - "8443:443"      # HTTPS Ingress
-    deploy:
-      resources:
-        limits:
-          memory: 256M
-    restart: unless-stopped
+      - "5000:5000"     # Management Console & API
+      - "80:80"         # HTTP Gateway
+      - "443:443"       # HTTPS Gateway
     volumes:
       - nxguard_data:/data
-    extra_hosts:
-      - "host.docker.internal:host-gateway"
 
   ipxa:
     image: liberatti/ipxa:latest
-    environment:
-      - API_KEY=xxxxxxxx
-      - IPINFO_TOKEN=xxxxxxxx
-      - LOGLEVEL=INFO
-      - IBLOCKLIST_USERNAME=xxxxxxxx
-      - IBLOCKLIST_PASSWORD=xxxxxxxx
-      - MAXMIND_ACCOUNT_ID=xxxxxxxx
-      - MAXMIND_LICENSE_KEY=xxxxxxxx
-    volumes:
-      - ipxa_data:/opt/ipxa/data
-    deploy:
-      resources:
-        limits:
-          memory: 128M
     restart: unless-stopped
+    environment:
+      LOGLEVEL: "INFO"
+      TZ: "UTC"
+    volumes:
+      - ipxa_data:/data
 
 volumes:
-  ipxa_data:
-  nxguard_data:`;
+  nxguard_data:
+  ipxa_data:`;
 
   readonly gotestwafCode = `docker run --rm \\
   --shm-size=2g \\
   --add-host nxguard.local:host-gateway \\
-  -v \${PWD}/.github/pages/src/assets/reports:/app/reports \\
-  wallarm/gotestwaf --url=http://nxguard.local:8080/nxg/ \\
-  --blockStatusCodes=403,404,400 --reportFormat=html --noEmailReport`;
+  -v "\${PWD}/.github/pages/src/assets/reports:/app/reports" \\
+  wallarm/gotestwaf \\
+  --addDebugHeader \\
+  --url=https://localhost:8443/ipxa/ \\
+  --blockStatusCodes=403 \\
+  --reportFormat=html \\
+  --noEmailReport \\
+  --nonBlockedAsPassed`;
 
   copiedCompose = false;
   copiedGotestwaf = false;

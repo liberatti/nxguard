@@ -1,166 +1,177 @@
 {
   "PAGES": {
     "NAV": {
-      "FEATURES": "Features",
-      "SCREENSHOTS": "Screenshots",
+      "BRAND_SUBTITLE": "Enterprise Security Gateway",
+      "FEATURES": "Capabilities",
+      "SCREENSHOTS": "Console",
       "ARCHITECTURE": "Architecture",
       "BENCHMARKS": "Benchmarks",
       "QUICKSTART": "Quick Start",
       "SPONSOR": "Sponsor",
       "GITHUB": "GitHub",
-      "LANGUAGE": "Language",
+      "LANGUAGE": "Select language",
       "LANG_EN": "English",
       "LANG_PT": "Português"
     },
     "HERO": {
-      "BADGE": "High-Performance API Gateway & Security Reverse Proxy",
+      "BADGE": "Enterprise API Gateway & Web Application Firewall",
       "TITLE_LINE_1": "Next-Generation Layer 7 Defense with",
-      "TITLE_GRADIENT": "NGINX & ModSecurity v3",
-      "SUBTITLE_1": "NXGuard provides sub-millisecond request inspection via LuaJIT on Rocky Linux 10, live threat intelligence synchronized with",
-      "SUBTITLE_2": ", embedded",
-      "SUBTITLE_3": "telemetry analytics, and zero-touch ACME SSL automation.",
+      "TITLE_GRADIENT": "NGINX, LuaJIT & ModSecurity v3",
+      "SUBTITLE_1": "NXGuard combines sub-millisecond edge inspection, live threat intelligence synchronized with",
+      "SUBTITLE_2": ", zero-dependency",
+      "SUBTITLE_3": "or Elasticsearch telemetry, AI-assisted SecLang rules, and automated ACME PKI.",
       "CHIP_LICENSE": "Apache 2.0",
-      "CHIP_DOCKER": "Docker & Rocky Linux 10",
-      "CHIP_LATENCY": "Sub-0.4ms Latency",
+      "CHIP_DOCKER": "Docker amd64 | arm64",
+      "CHIP_RPM": "RPM EL9 | EL10",
       "CHIP_OWASP": "OWASP CRS 4.25+",
-      "CTA_QUICKSTART": "Quick Start",
-      "CTA_PREVIEW": "View UI Preview",
-      "CTA_GITHUB": "Star on GitHub"
+      "CHIP_AI": "AI SecLang Assistant",
+      "CTA_QUICKSTART": "Deploy Stack",
+      "CTA_PREVIEW": "Explore Console",
+      "CTA_GITHUB": "View on GitHub"
     },
     "METRICS": {
-      "LATENCY": {
-        "LABEL": "Latency Overhead",
-        "VALUE": "< 0.4ms",
-        "CAPTION": "Sub-millisecond Layer 7 inspection"
-      },
       "CRS": {
-        "LABEL": "Core Rule Set",
+        "LABEL": "OWASP Rule Set",
         "VALUE": "CRS 4.25+",
-        "CAPTION": "Latest OWASP threat rules"
+        "CAPTION": "Anomaly scoring & custom SecLang rules"
       },
       "ENGINE": {
-        "LABEL": "Engine Stack",
-        "VALUE": "Nginx + LuaJIT",
-        "CAPTION": "High-concurrency NGINX core on Rocky Linux 10"
+        "LABEL": "Gateway Core",
+        "VALUE": "NGINX + LuaJIT",
+        "CAPTION": "NGINX 1.31 + ModSecurity v3.0.14"
       },
       "ANALYTICS": {
-        "LABEL": "Analytics DB",
-        "VALUE": "DuckDB",
-        "CAPTION": "Embedded zero-overhead SQL telemetry"
+        "LABEL": "Dual Observability",
+        "VALUE": "DuckDB & ES",
+        "CAPTION": "Embedded SQL or real-time SIEM streaming"
       }
     },
     "SCREENSHOTS": {
-      "BADGE": "UI & Observability",
-      "TITLE": "Intuitive Management & Inspection Interface",
-      "SUBTITLE": "Clean, enterprise-grade dashboard designed for complete visibility and rapid policy management.",
+      "BADGE": "Host Client Console",
+      "TITLE": "Unified Management & Threat Inspection UI",
+      "SUBTITLE": "Clean enterprise interface built for real-time visibility, rapid incident triage, and safe policy rollouts.",
       "DASHBOARD": {
-        "TITLE": "Executive Security Dashboard",
-        "SUBTITLE": "Real-time overview of threats, blocked requests, and system health",
-        "DESCRIPTION": "Intuitive management interface with live metrics, transaction counts, WAF alerts, and operational controls."
+        "TITLE": "Security Overview",
+        "SUBTITLE": "Live traffic metrics, blocked threats, and upstream health",
+        "DESCRIPTION": "Monitor request throughput, top attacked services, geographic origins, and WAF enforcement in real time."
       },
       "TRANSACTIONS": {
-        "TITLE": "Transaction Stream & Monitoring",
-        "SUBTITLE": "Live transaction logging and traffic inspection",
-        "DESCRIPTION": "Search, filter, and inspect incoming requests by service, status, IP, country, and threat score."
+        "TITLE": "Threat Detection Log",
+        "SUBTITLE": "Real-time transaction stream and multi-criteria filtering",
+        "DESCRIPTION": "Filter and investigate incoming requests by service, HTTP status, client IP, country, and anomaly score."
       },
       "RAW_INSPECTION": {
-        "TITLE": "Raw Request & Payload Inspection",
-        "SUBTITLE": "Deep dive into headers, query parameters, and body payloads",
-        "DESCRIPTION": "Complete inspection of raw HTTP transactions to investigate attacks and debug traffic anomalies."
+        "TITLE": "Raw HTTP Payloads",
+        "SUBTITLE": "Complete request and response wire-level inspection",
+        "DESCRIPTION": "Inspect raw headers, query strings, and request bodies to analyze exploit attempts and debug traffic."
       },
       "RULE_DETAILS": {
-        "TITLE": "ModSecurity Rule Match Details",
-        "SUBTITLE": "Granular rule triggers and matched patterns",
-        "DESCRIPTION": "Detailed analysis of matched ModSecurity rule IDs, tags, severity levels, and matched string segments."
+        "TITLE": "Rule Match Evidence",
+        "SUBTITLE": "Granular ModSecurity triggers and AI-assisted rule tuning",
+        "DESCRIPTION": "Examine matched rule IDs, severity scores, and trigger payloads, or invoke AI to generate SecLang exceptions."
       }
     },
     "ARCHITECTURE": {
       "BADGE": "Architecture",
       "TITLE": "Processing Pipeline & Security Flow",
-      "SUBTITLE": "Modular pipeline linking network ingress, policy evaluation, and telemetry storage.",
-      "DIAGRAM_TITLE": "Pipeline Diagram",
-      "DIAGRAM_SUBTITLE": "Ingress, Inspection, and Telemetry Flow",
-      "STEP_1_TITLE": "Ingress & LuaJIT Pre-flight",
-      "STEP_1_DESC": "Traffic arrives on NGINX worker threads. Custom Lua sensors perform rapid dynamic bypass, geo-filtering, and initial validation before invoking inspection.",
-      "STEP_2_TITLE": "ModSecurity v3 & CRS Rules",
-      "STEP_2_DESC": "Comprehensive payload parsing and regex evaluation against OWASP Core Rule Set 4.25+. Granular per-route sensor policies enable dynamic rule tailoring without reloads.",
-      "STEP_3_TITLE": "IPXA Feeds & DuckDB / Elasticsearch Telemetry",
-      "STEP_3_DESC": "Continuous threat intelligence synchronized with IPXA. Audit logs and transactions are merged for local analytics via DuckDB or streamed in bulk to Elasticsearch/Kibana clusters with automated index templates."
+      "SUBTITLE": "Modular data-plane and control-plane pipeline linking edge ingress, policy enforcement, and telemetry.",
+      "DIAGRAM_TITLE": "System Architecture",
+      "DIAGRAM_SUBTITLE": "Data Plane, Control Plane & Threat Intel Flow",
+      "STEP_1_TITLE": "Ingress & LuaJIT Edge Pre-Flight",
+      "STEP_1_DESC": "Traffic lands on NGINX worker threads where LuaJIT modules evaluate IPXA GeoIP/RBL reputation, rate limits, and trusted IP bypasses in microseconds.",
+      "STEP_2_TITLE": "ModSecurity v3 & OWASP CRS Evaluation",
+      "STEP_2_DESC": "Deep payload inspection runs against OWASP CRS 4.25+ and custom SecLang categories (11000–11999) with per-route enforcement modes.",
+      "STEP_3_TITLE": "Versioned Control Plane & Dual Telemetry",
+      "STEP_3_DESC": "Audit logs are indexed locally in embedded DuckDB or streamed to Elasticsearch/Kibana, while configuration snapshots are signed with RFC 8785 hashes."
     },
     "FEATURES": {
       "BADGE": "Capabilities",
-      "TITLE": "Core Engine Features",
-      "SUBTITLE": "Engineered for high-throughput APIs and enterprise compliance standards.",
+      "TITLE": "Enterprise Gateway & WAF Stack",
+      "SUBTITLE": "Engineered for high-throughput APIs, operational simplicity, and defense-in-depth.",
       "MODSECURITY": {
-        "TITLE": "Advanced ModSecurity v3 WAF",
-        "BADGE": "Layer 7 Defense",
-        "DESCRIPTION": "Native ModSecurity v3 and OWASP Core Rule Set 4.25+ integration defending against SQLi, XSS, RCE, LFI/RFI, and zero-day exploits."
+        "TITLE": "ModSecurity v3 & OWASP CRS",
+        "BADGE": "Layer 7 WAF",
+        "DESCRIPTION": "Native ModSecurity v3.0.14 with OWASP CRS 4.25+ defending against SQLi, XSS, RCE, SSRF, LFI/RFI, and protocol evasions."
       },
       "LUAJIT": {
-        "TITLE": "High-Performance LuaJIT Core",
+        "TITLE": "NGINX 1.31 & LuaJIT Core",
         "BADGE": "Sub-Millisecond",
-        "DESCRIPTION": "Custom Lua sensors running directly inside NGINX worker threads for rapid request filtering, header sanitization, and rate-limiting."
+        "DESCRIPTION": "High-concurrency NGINX core augmented with OpenResty LuaJIT modules for dynamic policy routing, rate limiting, and AJP/HTTP/HTTPS proxying."
       },
       "IPXA": {
         "TITLE": "IPXA Threat Intelligence",
-        "BADGE": "Feed Sync",
-        "DESCRIPTION": "Continuous synchronization with IPXA for dynamic IP reputation, real-time threat feed integration, geo-blocking, and smart bypass rules."
+        "BADGE": "GeoIP & 15+ RBLs",
+        "DESCRIPTION": "Real-time IP reputation lookups, country-level GeoIP blocking, and 15+ Real-time Blackhole Lists with granular block and bypass profiles."
+      },
+      "AI": {
+        "TITLE": "AI Security Assistant",
+        "BADGE": "Gemini • Groq • OpenAI",
+        "DESCRIPTION": "Explain blocked WAF transactions in plain language and automatically draft SecLang block or false-positive allow rules."
+      },
+      "AUDIT": {
+        "TITLE": "Config Audit & Instant Rollback",
+        "BADGE": "RFC 8785 & DeepDiff",
+        "DESCRIPTION": "Every configuration change creates an immutable RFC 8785 hashed snapshot with visual DeepDiff comparison, JSON export/import, and 1-click restore."
       },
       "DUCKDB": {
         "TITLE": "DuckDB Embedded Analytics",
         "BADGE": "Zero External DB",
-        "DESCRIPTION": "Columnar storage engine embedded directly in the admin backend for rapid real-time transaction query, aggregation, and auditing."
+        "DESCRIPTION": "Embedded columnar SQL engine delivering fast local transaction queries, dashboard aggregations, and automated retention purging."
       },
       "ELASTICSEARCH": {
-        "TITLE": "Elasticsearch & SIEM Integration",
-        "BADGE": "Index Templates & Bulk",
-        "DESCRIPTION": "Continuous WAF transaction and audit log streaming via Bulk API, with automatic provisioning of typed mappings and index templates (nxguard_trn*)."
+        "TITLE": "Elasticsearch & Kibana SIEM",
+        "BADGE": "Real-Time Streaming",
+        "DESCRIPTION": "Stream WAF transactions and security audit logs to remote Elasticsearch/OpenSearch clusters with automated index templates."
       },
       "ACME": {
-        "TITLE": "ACME & SSL Automation",
-        "BADGE": "Automated TLS",
-        "DESCRIPTION": "Automated certificate issuance and renewal via Let's Encrypt / ACME with HTTP-01 challenges and seamless Nginx reload."
+        "TITLE": "Automated ACME, TLS & mTLS",
+        "BADGE": "Internal CA & PKI",
+        "DESCRIPTION": "Zero-touch Let's Encrypt / ACME certificate issuance, custom PEM management, and an Internal CA for client mTLS verification."
       },
       "ROUTING": {
-        "TITLE": "Smart Reverse Proxy & Routing",
-        "BADGE": "Traffic Control",
-        "DESCRIPTION": "Upstream health checks, session stickiness, HTTP method filtering, allowed content-type validation, and route-specific security policies."
+        "TITLE": "Smart Upstreams & Healthchecks",
+        "BADGE": "High Availability",
+        "DESCRIPTION": "Load balancing with active upstream healthchecks, sticky sessions, SSL upgrade enforcement, and response compression."
       }
     },
     "BENCHMARKS": {
-      "BADGE": "Security Testing",
-      "TITLE": "Security Validation with GoTestWAF",
-      "SUBTITLE": "Continuous automated verification against modern attack payloads and OWASP categories.",
-      "REPORT_TITLE": "GoTestWAF Evaluation",
-      "REPORT_SUBTITLE": "Verification of Block & Alerting Efficacy",
-      "RUNNER_TITLE": "Run Security Validation",
-      "RUNNER_SUBTITLE": "Validate your local instance",
-      "RUNNER_DESC": "Execute the official GoTestWAF container to simulate multi-vector exploits against your ruleset:",
-      "COPY_BTN": "Copy GoTestWAF Command",
+      "BADGE": "Security Validation",
+      "TITLE": "Verified Against GoTestWAF",
+      "SUBTITLE": "Continuously tested against multi-vector attack payloads and false-positive suites.",
+      "REPORT_TITLE": "GoTestWAF Evaluation Report",
+      "REPORT_SUBTITLE": "Attack Detection & False-Positive Verification",
+      "RUNNER_TITLE": "Reproduce Locally",
+      "RUNNER_SUBTITLE": "Run GoTestWAF against your gateway",
+      "RUNNER_DESC": "Execute the official GoTestWAF suite via Docker to benchmark detection efficacy against your active sensor policies:",
+      "COPY_BTN": "Copy GoTestWAF command",
+      "COPY_SHORT": "Copy",
       "COPIED_BTN": "Copied"
     },
     "QUICKSTART": {
       "BADGE": "Deployment",
-      "TITLE": "Quick Start with Docker Compose",
-      "SUBTITLE": "Deploy the full stack (NXGuard + IPXA Threat Feed) in seconds.",
-      "COMPOSE_TITLE": "docker-compose.yml",
-      "COMPOSE_SUBTITLE": "Full stack service definition",
+      "TITLE": "Deploy in Seconds",
+      "SUBTITLE": "Launch NXGuard with IPXA via Docker Compose or install native Enterprise Linux RPM packages.",
+      "COMPOSE_TITLE": "Docker Compose Stack",
+      "COMPOSE_SUBTITLE": "Production-ready NXGuard + IPXA definition",
       "COPY_COMPOSE_BTN": "Copy docker-compose.yml",
       "COPIED_BTN": "Copied",
-      "CREDS_TITLE": "Default Credentials",
-      "DASHBOARD_URL": "Dashboard URL",
-      "USERNAME": "Username",
-      "PASSWORD": "Password",
-      "INGRESS_PORTS": "Ingress Ports",
-      "PRIVACY_TITLE": "Telemetry & Privacy",
-      "PRIVACY_DESC": "NXGuard collects anonymous, aggregated traffic statistics over 24-hour cycles to optimize threat detection models.",
-      "PRIVACY_STRONG": "No sensitive, personal, or request-specific payloads are ever collected."
+      "CREDS_TITLE": "Console Access",
+      "CREDS_SUBTITLE": "Initial management endpoints & login",
+      "DASHBOARD_URL": "Console URL",
+      "USERNAME": "Administrator",
+      "PASSWORD": "Initial Password",
+      "INGRESS_PORTS": "Gateway Ports",
+      "PLATFORMS_TITLE": "Supported Distributions",
+      "PLATFORMS_SUBTITLE": "Multi-arch containers & native RPM suites",
+      "PLATFORMS_DESC": "Official container images and native RPM packages (nxguard-engine, nxguard-crs, nxguard-admin) are built for x86_64 and ARM64.",
+      "RELEASES_LINK": "Download EL9 & EL10 RPMs on GitHub Releases"
     },
     "FOOTER": {
-      "DESC": "High-performance API Gateway & Web Application Firewall. Licensed under Apache 2.0.",
+      "DESC": "Enterprise API Gateway, Reverse Proxy & Web Application Firewall. Open-source under the Apache 2.0 License.",
       "DEVELOPED_WITH": "Developed with",
       "BY": "by",
       "GITHUB": "GitHub",
+      "RELEASES": "Releases & RPMs",
       "IPXA": "IPXA",
       "SPONSOR": "Sponsor"
     }
