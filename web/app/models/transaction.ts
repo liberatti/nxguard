@@ -7,8 +7,18 @@ export interface TransactionSecMatch {
     server_id: string;
     match: string;
     rule_code: string;
+    ruleId?: string;
+    message?: string;
+    reference?: string;
     data: string;
     severity: string;
+    file?: string;
+    lineNumber?: string;
+    tags?: string[];
+    ver?: string;
+    rev?: string;
+    maturity?: string;
+    accuracy?: string;
 }
 
 export interface TransactionProducer {
@@ -65,6 +75,13 @@ export interface TransactionAudit {
     components?: string[];
     rulesets?: string[];
     messages?: TransactionSecMatch[] | any[];
+    stopwatch?: Record<string, number>;
+    is_interrupted?: boolean;
+    matched_rules?: any[];
+    error_messages?: any[];
+    handler?: string;
+    server?: string;
+    files?: Array<TransactionUploadedFile>;
 }
 
 export interface TransactionRequest {
@@ -85,6 +102,8 @@ export interface TransactionResponse {
 
 export interface TransactionDestination {
     ip: string;
+    port?: number;
+    host?: string;
 }
 
 export interface TransactionSource {

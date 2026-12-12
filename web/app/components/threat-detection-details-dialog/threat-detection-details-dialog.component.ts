@@ -33,6 +33,15 @@ export interface MatchedRuleSummary {
     message: string;
     severity: string;
     data: string;
+    match: string;
+    file: string;
+    lineNumber: string;
+    tags: string[];
+    ver: string;
+    rev: string;
+    maturity: string;
+    accuracy: string;
+    reference: string;
 }
 
 @Component({
@@ -107,11 +116,82 @@ export class ThreatDetectionDetailsDialogComponent {
             const rawSeverity = String(m?.severity ?? '').trim();
             return {
                 ruleId: String(m?.ruleId || m?.rule_code || '-'),
-                message: String(m?.message || m?.match || ''),
+                message: String(m?.message || m?.text || m?.match || ''),
                 severity: ThreatDetectionDetailsDialogComponent.SEVERITY_LABELS[rawSeverity] || rawSeverity.toUpperCase(),
                 data: String(m?.data || ''),
+                match: String(m?.match || ''),
+                file: String(m?.file || ''),
+                lineNumber: String(m?.lineNumber || ''),
+                tags: Array.isArray(m?.tags) ? m.tags : [],
+                ver: String(m?.ver || ''),
+                rev: String(m?.rev || ''),
+                maturity: String(m?.maturity || ''),
+                accuracy: String(m?.accuracy || ''),
+                reference: String(m?.reference || ''),
             };
         });
+    }
+
+    get requestHeaders(): { name: string; value: string }[] {
+        const headers = this.data?.http?.request?.headers;
+        if (!Array.isArray(headers)) return [];
+        return headers.map((h: any) => ({
+            name: String(h?.name || ''),
+            value: String(h?.content ?? h?.value ?? ''),
+        }));
+    }
+
+    get responseHeaders(): { name: string; value: string }[] {
+        const headers = this.data?.http?.response?.headers;
+        if (!Array.isArray(headers)) return [];
+        return headers.map((h: any) => ({
+            name: String(h?.name || ''),
+            value: String(h?.content ?? h?.value ?? ''),
+        }));
+    }
+
+    get requestBody(): string {
+        const body = this.data?.http?.request?.body;
+        if (body === undefined || body === null || body === '') return '';
+        return typeof body === 'string' ? body : JSON.stringify(body, null, 2);
+    }
+
+    get responseBody(): string {
+        const body = this.data?.http?.response?.body;
+        if (body === undefined || body === null || body === '') return '';
+        return typeof body === 'string' ? body : JSON.stringify(body, null, 2);
+    }
+
+    get uploadedFiles(): any[] {
+        const files = this.data?.http?.request?.files || this.data?.audit?.files;
+        return Array.isArray(files) ? files : [];
+    }
+
+    get stopwatchEntries(): { key: string; value: any }[] {
+        const sw = this.data?.audit?.stopwatch;
+        if (!sw || typeof sw !== 'object') return [];
+        return Object.entries(sw).map(([key, value]) => ({ key, value }));
+    }
+
+    get hasAuditMetadata(): boolean {
+        const a = this.data?.audit;
+        return !!(
+            a?.engine ||
+            a?.connector ||
+            a?.mode ||
+            (Array.isArray(a?.components) && a.components.length > 0) ||
+            this.stopwatchEntries.length > 0
+        );
+    }
+
+    get hasHttpDetails(): boolean {
+        return !!(
+            this.requestHeaders.length > 0 ||
+            this.requestBody ||
+            this.uploadedFiles.length > 0 ||
+            this.responseHeaders.length > 0 ||
+            this.responseBody
+        );
     }
 
     get isBlockedTransaction(): boolean {

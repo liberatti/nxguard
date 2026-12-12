@@ -347,6 +347,23 @@ class LogParserTool:
                         for m in messages
                     )
 
+            # Part H/J/K additional fields from ModSecurity JSON audit log
+            if "stopwatch" in trn and isinstance(trn["stopwatch"], dict):
+                audit["stopwatch"] = trn.pop("stopwatch")
+
+            if "is_interrupted" in trn:
+                audit["is_interrupted"] = bool(trn.pop("is_interrupted"))
+
+            for extra_audit_key in ("matched_rules", "error_messages", "handler", "server"):
+                if extra_audit_key in trn and trn[extra_audit_key] is not None:
+                    audit[extra_audit_key] = trn.pop(extra_audit_key)
+
+            if "files" in trn and trn["files"] is not None:
+                top_files = trn.pop("files")
+                if "request" in http and not http["request"].get("files"):
+                    http["request"]["files"] = top_files
+                else:
+                    audit["files"] = top_files
 
             record.update({"audit": audit})
             return record
@@ -652,6 +669,8 @@ class LogParserTool:
         if not aud_http:
             return
         acc_http = merged.setdefault("http", {})
+        if aud_http.get("version") and not acc_http.get("version"):
+            acc_http["version"] = aud_http["version"]
         aud_req = aud_http.get("request") or {}
         if aud_req:
             acc_req = acc_http.setdefault("request", {})

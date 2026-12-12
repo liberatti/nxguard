@@ -225,6 +225,9 @@
     },
     "http": {
       "properties": {
+        "version": {
+          "type": "keyword"
+        },
         "duration": {
           "type": "float"
         },
@@ -338,6 +341,42 @@
         },
         "rulesets": {
           "type": "keyword"
+        },
+        "is_interrupted": {
+          "type": "boolean"
+        },
+        "handler": {
+          "type": "keyword"
+        },
+        "server": {
+          "type": "keyword"
+        },
+        "stopwatch": {
+          "properties": {
+            "p1": { "type": "long" },
+            "p2": { "type": "long" },
+            "p3": { "type": "long" },
+            "p4": { "type": "long" },
+            "p5": { "type": "long" },
+            "sr": { "type": "long" },
+            "sw": { "type": "long" },
+            "l": { "type": "long" },
+            "gc": { "type": "long" }
+          }
+        },
+        "matched_rules": {
+          "type": "keyword"
+        },
+        "error_messages": {
+          "type": "text"
+        },
+        "files": {
+          "type": "nested",
+          "properties": {
+            "name": { "type": "keyword" },
+            "size": { "type": "long" },
+            "filename": { "type": "keyword" }
+          }
         },
         "messages": {
           "properties": {

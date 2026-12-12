@@ -57,11 +57,33 @@
                         <div class="overview-item">
                             <dt>{{ 'TRANSACTION.OVERVIEW.CLIENT' | translate }}</dt>
                             <dd class="mono">
-                                {{ data.source?.ip || '-' }}
+                                {{ data.source?.ip || '-' }}@if (data.source?.port) {:{{ data.source.port }}}
                                 @if (data.source?.geo?.country) {
                                 <span class="overview-muted">({{ data.source.geo.country }})</span>
                                 }
                             </dd>
+                        </div>
+                        <div class="overview-item">
+                            <dt>{{ 'TRANSACTION.OVERVIEW.DESTINATION' | translate }}</dt>
+                            <dd class="mono">
+                                {{ data.destination?.host || data.destination?.ip || '-' }}@if (data.destination?.port) {:{{ data.destination.port }}}
+                                @if (data.destination?.host && data.destination?.ip) {
+                                <span class="overview-muted">({{ data.destination.ip }})</span>
+                                }
+                            </dd>
+                        </div>
+                        <div class="overview-item">
+                            <dt>{{ 'TRANSACTION.OVERVIEW.PROTOCOL' | translate }}</dt>
+                            <dd class="mono">
+                                HTTP/{{ data.http?.version || '-' }}
+                                @if (data.http?.duration !== undefined && data.http?.duration !== null) {
+                                <span class="overview-muted">· {{ data.http.duration }}s</span>
+                                }
+                            </dd>
+                        </div>
+                        <div class="overview-item">
+                            <dt>{{ 'TRANSACTION.OVERVIEW.SERVER_ID' | translate }}</dt>
+                            <dd class="mono">{{ data.server_id || '-' }}</dd>
                         </div>
                         <div class="overview-item">
                             <dt>{{ 'TRANSACTION.OVERVIEW.ROUTE' | translate }}</dt>
@@ -76,6 +98,51 @@
                             <dd>{{ data.score ?? '-' }}</dd>
                         </div>
                     </dl>
+
+                    @if (hasAuditMetadata) {
+                    <div class="matched-rules-section">
+                        <h3 class="section-title">
+                            <mat-icon class="section-icon">speed</mat-icon>
+                            <span>{{ 'TRANSACTION.OVERVIEW.WAF_ENGINE' | translate }}</span>
+                        </h3>
+                        <dl class="overview-grid">
+                            @if (data.audit?.engine) {
+                            <div class="overview-item">
+                                <dt>{{ 'TRANSACTION.OVERVIEW.ENGINE' | translate }}</dt>
+                                <dd class="mono">{{ data.audit?.engine }}</dd>
+                            </div>
+                            }
+                            @if (data.audit?.connector) {
+                            <div class="overview-item">
+                                <dt>{{ 'TRANSACTION.OVERVIEW.CONNECTOR' | translate }}</dt>
+                                <dd class="mono">{{ data.audit?.connector }}</dd>
+                            </div>
+                            }
+                            @if (data.audit?.mode) {
+                            <div class="overview-item">
+                                <dt>{{ 'TRANSACTION.OVERVIEW.MODE' | translate }}</dt>
+                                <dd>{{ data.audit?.mode }}</dd>
+                            </div>
+                            }
+                            @if (data.audit?.components?.length) {
+                            <div class="overview-item">
+                                <dt>{{ 'TRANSACTION.OVERVIEW.COMPONENTS' | translate }}</dt>
+                                <dd class="mono">{{ data.audit?.components?.join(', ') }}</dd>
+                            </div>
+                            }
+                            @if (stopwatchEntries.length) {
+                            <div class="overview-item span-2">
+                                <dt>{{ 'TRANSACTION.OVERVIEW.STOPWATCH' | translate }}</dt>
+                                <dd class="stopwatch-row">
+                                    @for (sw of stopwatchEntries; track sw.key) {
+                                    <span class="rule-meta-pill">{{ sw.key }}: {{ sw.value }}</span>
+                                    }
+                                </dd>
+                            </div>
+                            }
+                        </dl>
+                    </div>
+                    }
 
                     <div class="matched-rules-section">
                         <h3 class="section-title">
@@ -99,6 +166,38 @@
                                 </div>
                                 @if (rule.data) {
                                 <code class="rule-data">{{ rule.data }}</code>
+                                }
+                                @if (rule.match) {
+                                <div class="rule-extra-line">
+                                    <strong>{{ 'TRANSACTION.OVERVIEW.MATCH' | translate }}:</strong>
+                                    <span class="mono">{{ rule.match }}</span>
+                                </div>
+                                }
+                                @if (rule.file || rule.ver || rule.rev || rule.maturity || rule.accuracy) {
+                                <div class="rule-meta-row">
+                                    @if (rule.file) {
+                                    <span class="rule-meta-pill">{{ 'TRANSACTION.OVERVIEW.FILE' | translate }}: {{ rule.file }}@if (rule.lineNumber) {:{{ rule.lineNumber }}}</span>
+                                    }
+                                    @if (rule.ver) {
+                                    <span class="rule-meta-pill">ver: {{ rule.ver }}</span>
+                                    }
+                                    @if (rule.rev) {
+                                    <span class="rule-meta-pill">rev: {{ rule.rev }}</span>
+                                    }
+                                    @if (rule.maturity) {
+                                    <span class="rule-meta-pill">maturity: {{ rule.maturity }}</span>
+                                    }
+                                    @if (rule.accuracy) {
+                                    <span class="rule-meta-pill">accuracy: {{ rule.accuracy }}</span>
+                                    }
+                                </div>
+                                }
+                                @if (rule.tags.length) {
+                                <div class="rule-meta-row">
+                                    @for (tag of rule.tags; track $index) {
+                                    <span class="rule-tag-pill">{{ tag }}</span>
+                                    }
+                                </div>
                                 }
                             </li>
                             }
@@ -189,7 +288,98 @@
                 </div>
             </mat-tab>
 
-            <!-- Tab 3: Raw JSON -->
+            <!-- Tab 3: HTTP & Payload (Parts B, C, E, F, J) -->
+            <mat-tab>
+                <ng-template mat-tab-label>
+                    <mat-icon class="tab-icon">http</mat-icon>
+                    <span>{{ 'TRANSACTION.HTTP.TAB' | translate }}</span>
+                </ng-template>
+                <div class="tab-pane">
+                    @if (!hasHttpDetails) {
+                    <p class="overview-muted">{{ 'TRANSACTION.HTTP.NO_DATA' | translate }}</p>
+                    } @else {
+                    @if (requestHeaders.length) {
+                    <div class="http-section">
+                        <h3 class="section-title">
+                            <mat-icon class="section-icon">call_made</mat-icon>
+                            <span>{{ 'TRANSACTION.HTTP.REQUEST_HEADERS' | translate }}</span>
+                            <span class="count-pill">{{ requestHeaders.length }}</span>
+                        </h3>
+                        <div class="headers-table">
+                            @for (h of requestHeaders; track $index) {
+                            <div class="header-row">
+                                <span class="header-name">{{ h.name }}</span>
+                                <span class="header-value">{{ h.value }}</span>
+                            </div>
+                            }
+                        </div>
+                    </div>
+                    }
+
+                    @if (requestBody) {
+                    <div class="http-section">
+                        <h3 class="section-title">
+                            <mat-icon class="section-icon">upload</mat-icon>
+                            <span>{{ 'TRANSACTION.HTTP.REQUEST_BODY' | translate }}</span>
+                        </h3>
+                        <div class="code-wrapper">
+                            <pre><code>{{ requestBody }}</code></pre>
+                        </div>
+                    </div>
+                    }
+
+                    @if (uploadedFiles.length) {
+                    <div class="http-section">
+                        <h3 class="section-title">
+                            <mat-icon class="section-icon">attach_file</mat-icon>
+                            <span>{{ 'TRANSACTION.HTTP.UPLOADED_FILES' | translate }}</span>
+                            <span class="count-pill">{{ uploadedFiles.length }}</span>
+                        </h3>
+                        <div class="headers-table">
+                            @for (f of uploadedFiles; track $index) {
+                            <div class="header-row">
+                                <span class="header-name">{{ f.name || f.filename || ('#' + ($index + 1)) }}</span>
+                                <span class="header-value">{{ f.filename || '' }} @if (f.size !== undefined) {({{ f.size }} B)}</span>
+                            </div>
+                            }
+                        </div>
+                    </div>
+                    }
+
+                    @if (responseHeaders.length) {
+                    <div class="http-section">
+                        <h3 class="section-title">
+                            <mat-icon class="section-icon">call_received</mat-icon>
+                            <span>{{ 'TRANSACTION.HTTP.RESPONSE_HEADERS' | translate }}</span>
+                            <span class="count-pill">{{ responseHeaders.length }}</span>
+                        </h3>
+                        <div class="headers-table">
+                            @for (h of responseHeaders; track $index) {
+                            <div class="header-row">
+                                <span class="header-name">{{ h.name }}</span>
+                                <span class="header-value">{{ h.value }}</span>
+                            </div>
+                            }
+                        </div>
+                    </div>
+                    }
+
+                    @if (responseBody) {
+                    <div class="http-section">
+                        <h3 class="section-title">
+                            <mat-icon class="section-icon">download</mat-icon>
+                            <span>{{ 'TRANSACTION.HTTP.RESPONSE_BODY' | translate }}</span>
+                        </h3>
+                        <div class="code-wrapper">
+                            <pre><code>{{ responseBody }}</code></pre>
+                        </div>
+                    </div>
+                    }
+                    }
+                </div>
+            </mat-tab>
+
+            <!-- Tab 4: Raw JSON -->
             <mat-tab>
                 <ng-template mat-tab-label>
                     <mat-icon class="tab-icon">code</mat-icon>

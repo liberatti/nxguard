@@ -329,6 +329,82 @@
     word-break: break-all;
 }
 
+.rule-extra-line {
+    font-size: 0.78rem;
+    color: #334155;
+    word-break: break-word;
+}
+
+.rule-extra-line .mono {
+    font-family: 'JetBrains Mono', 'Fira Code', Consolas, Monaco, monospace;
+    margin-left: 4px;
+}
+
+.rule-meta-row,
+.stopwatch-row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+}
+
+.rule-meta-pill,
+.rule-tag-pill {
+    font-family: 'JetBrains Mono', 'Fira Code', Consolas, Monaco, monospace;
+    font-size: 0.7rem;
+    padding: 2px 7px;
+    border-radius: 4px;
+    background: #ffffff;
+    border: 1px solid #e2e8f0;
+    color: #475569;
+}
+
+.rule-tag-pill {
+    background: #eff6ff;
+    border-color: #bfdbfe;
+    color: #1d4ed8;
+}
+
+.http-section {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+}
+
+.headers-table {
+    display: flex;
+    flex-direction: column;
+    border: 1px solid #e2e8f0;
+    border-radius: 8px;
+    overflow: hidden;
+    background: #f8fafc;
+}
+
+.header-row {
+    display: grid;
+    grid-template-columns: minmax(140px, 220px) minmax(0, 1fr);
+    gap: 12px;
+    padding: 7px 12px;
+    border-bottom: 1px solid #e2e8f0;
+    font-size: 0.8rem;
+}
+
+.header-row:last-child {
+    border-bottom: none;
+}
+
+.header-name {
+    font-family: 'JetBrains Mono', 'Fira Code', Consolas, Monaco, monospace;
+    font-weight: 600;
+    color: #0369a1;
+    word-break: break-word;
+}
+
+.header-value {
+    font-family: 'JetBrains Mono', 'Fira Code', Consolas, Monaco, monospace;
+    color: #0f172a;
+    word-break: break-all;
+}
+
 .ai-actions {
     display: flex;
     flex-wrap: wrap;
