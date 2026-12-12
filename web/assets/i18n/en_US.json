@@ -669,6 +669,8 @@
       "CUSTOM_RANGE": "Custom Date & Time",
       "START_DATE": "Start Date & Time",
       "END_DATE": "End Date & Time",
+      "SELECTED_RANGE": "Selected Window",
+      "INVALID_RANGE": "Start date & time must be before or equal to end date & time.",
       "APPLY": "Apply Range",
       "CANCEL": "Cancel"
     }

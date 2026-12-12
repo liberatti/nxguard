@@ -222,6 +222,7 @@ export class SecurityInsightsComponent implements OnInit, OnDestroy {
             data: {
                 start: this.startDate,
                 end: this.endDate,
+                useUtc: true,
             },
         });
 

@@ -669,6 +669,8 @@
       "CUSTOM_RANGE": "Data e Hora Personalizadas",
       "START_DATE": "Data e Hora Inicial",
       "END_DATE": "Data e Hora Final",
+      "SELECTED_RANGE": "Janela Selecionada",
+      "INVALID_RANGE": "A data e hora inicial devem ser anteriores ou iguais à final.",
       "APPLY": "Aplicar Intervalo",
       "CANCEL": "Cancelar"
     }

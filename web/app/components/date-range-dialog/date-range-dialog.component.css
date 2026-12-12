@@ -9,8 +9,8 @@
     display: flex;
     align-items: center;
     gap: 12px;
-    margin-bottom: 4px;
-    padding: 0 8px;
+    padding: 16px 20px 14px;
+    border-bottom: 1px solid var(--border-dim, #e2e8f0);
 }
 
 .header-icon-box {
@@ -102,10 +102,12 @@
     transition: all 0.2s ease-in-out !important;
 }
 
-.preset-btn:hover {
-    background: rgba(37, 99, 235, 0.08) !important;
+.preset-btn:hover,
+.preset-btn.active {
+    background: rgba(37, 99, 235, 0.1) !important;
     border-color: var(--primary, #2563eb) !important;
     color: var(--primary, #2563eb) !important;
+    font-weight: 600 !important;
 }
 
 .preset-icon {
@@ -217,9 +219,68 @@
     margin-bottom: 2px;
 }
 
+.range-preview-banner,
+.range-error-banner {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 8px;
+    padding: 10px 14px;
+    border-radius: 8px;
+    font-size: 0.82rem;
+}
+
+.range-preview-banner {
+    background: #f8fafc;
+    border: 1px solid var(--border-dim, #e2e8f0);
+    color: var(--text-main, #0f172a);
+}
+
+.range-preview-banner mat-icon {
+    font-size: 18px;
+    width: 18px;
+    height: 18px;
+    color: var(--primary, #2563eb);
+}
+
+.preview-label {
+    font-weight: 600;
+    color: var(--text-dim, #475569);
+}
+
+.preview-value {
+    font-family: var(--font-mono, monospace);
+    font-weight: 600;
+}
+
+.preview-duration {
+    margin-left: auto;
+    padding: 2px 8px;
+    border-radius: 999px;
+    background: rgba(37, 99, 235, 0.1);
+    color: var(--primary, #2563eb);
+    font-family: var(--font-mono, monospace);
+    font-size: 0.75rem;
+    font-weight: 700;
+}
+
+.range-error-banner {
+    background: #fef2f2;
+    border: 1px solid #fecaca;
+    color: #b91c1c;
+    font-weight: 500;
+}
+
+.range-error-banner mat-icon {
+    font-size: 18px;
+    width: 18px;
+    height: 18px;
+}
+
 /* Actions */
 .dialog-actions {
-    padding: 12px 16px 8px;
+    padding: 14px 20px !important;
+    border-top: 1px solid var(--border-dim, #e2e8f0);
     gap: 10px;
     display: flex !important;
     justify-content: flex-end !important;

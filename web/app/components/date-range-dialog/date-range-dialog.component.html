@@ -1,6 +1,6 @@
 <div class="date-range-dialog-container">
     <!-- Header -->
-    <div mat-dialog-title class="dialog-header">
+    <div class="dialog-header">
         <div class="header-icon-box">
             <mat-icon>calendar_month</mat-icon>
         </div>
@@ -8,7 +8,7 @@
             <h2 class="dialog-title">{{ 'TRANSACTION.DATE_RANGE.TITLE' | translate }}</h2>
             <p class="dialog-subtitle">{{ 'TRANSACTION.DATE_RANGE.SUBTITLE' | translate }}</p>
         </div>
-        <button mat-icon-button (click)="onCancel()" class="close-btn" [matTooltip]="'ACTIONS.CLOSE' | translate">
+        <button mat-icon-button type="button" (click)="onCancel()" class="close-btn" [matTooltip]="'ACTIONS.CLOSE' | translate">
             <mat-icon>close</mat-icon>
         </button>
     </div>
@@ -21,6 +21,7 @@
                 <div class="presets-grid">
                     @for (preset of presets; track preset.labelKey) {
                     <button type="button" mat-stroked-button class="preset-btn"
+                        [class.active]="activePresetKey === preset.labelKey"
                         (click)="applyPreset(preset)">
                         <mat-icon class="preset-icon">{{ preset.icon }}</mat-icon>
                         <span>{{ preset.labelKey | translate }}</span>
@@ -109,16 +110,30 @@
                     </div>
                 </div>
             </div>
+
+            @if (rangeForm.hasError('invalidRange')) {
+            <div class="range-error-banner" role="alert" id="date-range-error-banner">
+                <mat-icon>error_outline</mat-icon>
+                <span>{{ 'TRANSACTION.DATE_RANGE.INVALID_RANGE' | translate }}</span>
+            </div>
+            } @else if (rangePreview; as preview) {
+            <div class="range-preview-banner" id="date-range-preview-banner">
+                <mat-icon>schedule</mat-icon>
+                <span class="preview-label">{{ 'TRANSACTION.DATE_RANGE.SELECTED_RANGE' | translate }}:</span>
+                <span class="preview-value">{{ preview.label }}</span>
+                <span class="preview-duration">{{ preview.duration }}</span>
+            </div>
+            }
         </form>
     </mat-dialog-content>
 
     <!-- Dialog Actions -->
     <mat-dialog-actions align="end" class="dialog-actions">
-        <button mat-stroked-button (click)="onCancel()" class="action-btn">
+        <button mat-stroked-button type="button" (click)="onCancel()" class="action-btn">
             <mat-icon>keyboard_return</mat-icon>
             {{ 'TRANSACTION.DATE_RANGE.CANCEL' | translate }}
         </button>
-        <button mat-flat-button color="primary" (click)="onApply()" [disabled]="rangeForm.invalid" class="action-btn">
+        <button mat-flat-button color="primary" type="button" (click)="onApply()" [disabled]="rangeForm.invalid" class="action-btn">
             <mat-icon>check</mat-icon>
             {{ 'TRANSACTION.DATE_RANGE.APPLY' | translate }}
         </button>
