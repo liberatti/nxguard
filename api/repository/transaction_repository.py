@@ -626,27 +626,51 @@ class TransactionDao(DuckDAO):
                     merged[k]["blocked"] += int(r.get("blocked") or 0)
             return sorted(merged.values(), key=lambda x: x["count"], reverse=True)
 
+        dur_expr = "TRY_CAST(json_extract_string(CAST(http_json AS JSON), '$.duration') AS DOUBLE)"
+        urt_expr = "TRY_CAST(json_extract_string(CAST(http_json AS JSON), '$.urt') AS DOUBLE)"
         summary_sql = f"""
             SELECT
                 COUNT(*) AS total_events,
+                SUM(CASE WHEN LOWER(COALESCE(NULLIF(TRIM(action), ''), 'unknown')) NOT IN ('unknown', 'none', 'null', '-', '--') THEN 1 ELSE 0 END) AS known_decisions,
                 AVG(CAST(score AS DOUBLE)) AS avg_score,
                 MAX(score) AS max_score,
-                AVG(TRY_CAST(json_extract_string(CAST(http_json AS JSON), '$.duration') AS DOUBLE)) AS avg_duration_s,
+                AVG({dur_expr}) AS avg_duration_s,
+                AVG(CASE WHEN {dur_expr} IS NOT NULL AND {urt_expr} IS NOT NULL AND {dur_expr} >= 0 AND {urt_expr} >= 0 AND {dur_expr} >= {urt_expr} THEN ({dur_expr} - {urt_expr}) * 1000.0 ELSE NULL END) AS est_non_upstream_ms,
                 SUM(TRY_CAST(json_extract_string(CAST(http_json AS JSON), '$.request.bytes') AS UBIGINT)) AS bytes_in,
-                SUM(TRY_CAST(json_extract_string(CAST(http_json AS JSON), '$.response.bytes') AS UBIGINT)) AS bytes_out
+                SUM(TRY_CAST(json_extract_string(CAST(http_json AS JSON), '$.response.bytes') AS UBIGINT)) AS bytes_out,
+                SUM(CASE WHEN NULLIF(TRIM(COALESCE(ipxa, '')), '') IS NOT NULL AND LOWER(TRIM(ipxa)) NOT IN ('none', 'null', '-', '--') THEN 1 ELSE 0 END) AS ipxa_present,
+                SUM(CASE WHEN LOWER(TRIM(COALESCE(ipxa, ''))) = 'cached' THEN 1 ELSE 0 END) AS ipxa_cached,
+                SUM(CASE WHEN NULLIF(TRIM(COALESCE(json_extract_string(CAST(reputation_json AS JSON), '$.action'), '')), '') IS NOT NULL THEN 1 ELSE 0 END) AS reputation_present,
+                SUM(CASE WHEN LOWER(TRIM(COALESCE(json_extract_string(CAST(reputation_json AS JSON), '$.action'), ''))) = 'blocked' THEN 1 ELSE 0 END) AS reputation_blocks,
+                SUM(CASE WHEN NULLIF(TRIM(COALESCE(json_extract_string(CAST(geoip_json AS JSON), '$.action'), '')), '') IS NOT NULL THEN 1 ELSE 0 END) AS geoip_present,
+                SUM(CASE WHEN LOWER(TRIM(COALESCE(json_extract_string(CAST(geoip_json AS JSON), '$.action'), ''))) = 'blocked' THEN 1 ELSE 0 END) AS geoip_blocks,
+                SUM(CASE WHEN NULLIF(TRIM(COALESCE(json_extract_string(CAST(rate_limit_json AS JSON), '$.action'), '')), '') IS NOT NULL THEN 1 ELSE 0 END) AS rate_limit_present,
+                SUM(CASE WHEN LOWER(TRIM(COALESCE(json_extract_string(CAST(rate_limit_json AS JSON), '$.action'), ''))) = 'blocked' THEN 1 ELSE 0 END) AS rate_limit_blocks,
+                SUM(CASE WHEN LOWER(COALESCE(json_extract_string(CAST(mtls_json AS JSON), '$.verified'), '')) IN ('true', 'false') THEN 1 ELSE 0 END) AS mtls_present,
+                SUM(CASE WHEN LOWER(COALESCE(json_extract_string(CAST(mtls_json AS JSON), '$.verified'), '')) = 'false' THEN 1 ELSE 0 END) AS mtls_failures
             FROM {self.table_name}{where_sql}
         """
         summary_rows = self._query(summary_sql, all_params, fetch=True) or [{}]
         summary = summary_rows[0] if summary_rows else {}
         total_events = int(summary.get("total_events") or 0)
+        known_decisions = int(summary.get("known_decisions") or 0)
+        ipxa_present = int(summary.get("ipxa_present") or 0)
+        ipxa_cached = int(summary.get("ipxa_cached") or 0)
 
         avg_dur_s = summary.get("avg_duration_s")
+        est_non_up = summary.get("est_non_upstream_ms")
         metrics = {
             "avg_score": round(float(summary["avg_score"]), 2) if summary.get("avg_score") is not None else None,
             "max_score": int(summary["max_score"]) if summary.get("max_score") is not None else None,
             "avg_duration_ms": round(float(avg_dur_s) * 1000.0, 2) if avg_dur_s is not None else None,
+            "estimated_non_upstream_latency_ms": round(float(est_non_up), 2) if est_non_up is not None else None,
             "bytes_in": int(summary["bytes_in"]) if summary.get("bytes_in") is not None else None,
             "bytes_out": int(summary["bytes_out"]) if summary.get("bytes_out") is not None else None,
+        }
+        ipxa_cache = {
+            "cached": ipxa_cached,
+            "present": ipxa_present,
+            "hit_rate": round((ipxa_cached / ipxa_present) * 100.0, 1) if ipxa_present > 0 else None,
         }
 
         timeline_sql = f"""
@@ -686,9 +710,10 @@ class TransactionDao(DuckDAO):
             t_map[b]["bytes_in"] += int(r.get("bytes_in") or 0)
             t_map[b]["bytes_out"] += int(r.get("bytes_out") or 0)
 
-        # Top triggered WAF rules from audit_json.messages
+        # Top triggered WAF rules & observed ModSecurity messages segmented by audit.mode
         rules_sql = f"SELECT audit_json FROM {self.table_name}{where_sql}"
         rule_counts: Dict[str, Dict[str, Any]] = {}
+        mode_msg_counts: Dict[str, Dict[str, Any]] = {}
         for r in self._query(rules_sql, all_params, fetch=True) or []:
             raw_audit = r.get("audit_json")
             if not raw_audit:
@@ -697,7 +722,16 @@ class TransactionDao(DuckDAO):
                 audit_obj = json.loads(raw_audit) if isinstance(raw_audit, str) else raw_audit
             except Exception:
                 continue
-            for m in (audit_obj.get("messages") or []) if isinstance(audit_obj, dict) else []:
+            if not isinstance(audit_obj, dict):
+                continue
+            mode_key = self._clean_dim_value(audit_obj.get("mode"))
+            msgs = audit_obj.get("messages") or []
+            if msgs:
+                if mode_key not in mode_msg_counts:
+                    mode_msg_counts[mode_key] = {"mode": mode_key, "event_count": 0, "message_count": 0}
+                mode_msg_counts[mode_key]["event_count"] += 1
+                mode_msg_counts[mode_key]["message_count"] += len(msgs)
+            for m in msgs:
                 if not isinstance(m, dict):
                     continue
                 code = str(m.get("rule_code") or m.get("ruleId") or "").strip() or "unknown"
@@ -710,6 +744,7 @@ class TransactionDao(DuckDAO):
                     }
                 rule_counts[code]["count"] += 1
         top_rules = sorted(rule_counts.values(), key=lambda x: x["count"], reverse=True)[:10]
+        modsec_messages_by_mode = sorted(mode_msg_counts.values(), key=lambda x: x["message_count"], reverse=True)
 
         # Distinct filter options within the selected time range
         def distinct_opts(expr: str) -> List[str]:
@@ -728,7 +763,20 @@ class TransactionDao(DuckDAO):
 
         return {
             "total_events": total_events,
+            "known_decisions": known_decisions,
             "granularity": granularity,
+            "ipxa_cache": ipxa_cache,
+            "layer_signals": {
+                "reputation_blocks": int(summary.get("reputation_blocks") or 0),
+                "reputation_present": int(summary.get("reputation_present") or 0),
+                "geoip_blocks": int(summary.get("geoip_blocks") or 0),
+                "geoip_present": int(summary.get("geoip_present") or 0),
+                "rate_limit_blocks": int(summary.get("rate_limit_blocks") or 0),
+                "rate_limit_present": int(summary.get("rate_limit_present") or 0),
+                "mtls_failures": int(summary.get("mtls_failures") or 0),
+                "mtls_present": int(summary.get("mtls_present") or 0),
+                "modsec_messages_by_mode": modsec_messages_by_mode,
+            },
             "decisions": run_group("LOWER(action)"),
             "timeline": list(t_map.values()),
             "top_services": run_group(service_expr, limit=10, with_blocked=True),

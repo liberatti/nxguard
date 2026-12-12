@@ -165,10 +165,10 @@ export class SecurityInsightsComponent implements OnInit, OnDestroy {
     }
 
     get blockedRateLabel(): string {
-        if (!this.insights || !this.insights.total_events || this.blockedCount === null) {
+        if (!this.insights || !this.insights.known_decisions || this.blockedCount === null) {
             return '—';
         }
-        return `${((this.blockedCount / this.insights.total_events) * 100).toFixed(1)}%`;
+        return `${((this.blockedCount / this.insights.known_decisions) * 100).toFixed(1)}%`;
     }
 
     get allowedRateLabel(): string {
@@ -410,9 +410,9 @@ export class SecurityInsightsComponent implements OnInit, OnDestroy {
                     labels,
                     datasets: [
                         {
-                            label: this.translate.instant('SECURITY_INSIGHTS.DECISIONS.ALLOWED'),
-                            data: points.map((p) => p.allowed),
-                            backgroundColor: '#10b981',
+                            label: this.translate.instant('SECURITY_INSIGHTS.PANELS.TOTAL_REQUESTS'),
+                            data: points.map((p) => p.total),
+                            backgroundColor: '#3b82f6',
                             borderRadius: 3,
                         },
                         {
@@ -421,26 +421,14 @@ export class SecurityInsightsComponent implements OnInit, OnDestroy {
                             backgroundColor: '#ef4444',
                             borderRadius: 3,
                         },
-                        {
-                            label: this.translate.instant('SECURITY_INSIGHTS.DECISIONS.WARN'),
-                            data: points.map((p) => p.warn),
-                            backgroundColor: '#f59e0b',
-                            borderRadius: 3,
-                        },
-                        {
-                            label: this.translate.instant('SECURITY_INSIGHTS.DECISIONS.UNKNOWN'),
-                            data: points.map((p) => p.unknown),
-                            backgroundColor: '#94a3b8',
-                            borderRadius: 3,
-                        },
                     ],
                 },
                 options: {
                     responsive: true,
                     maintainAspectRatio: false,
                     scales: {
-                        x: { stacked: true, grid: { display: false } },
-                        y: { stacked: true, beginAtZero: true },
+                        x: { grid: { display: false } },
+                        y: { beginAtZero: true },
                     },
                     plugins: {
                         legend: { position: 'bottom' },

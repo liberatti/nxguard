@@ -192,9 +192,32 @@ export interface InsightRuleItem {
     count: number;
 }
 
+export interface ModsecModeSignal {
+    mode: string;
+    event_count: number;
+    message_count: number;
+}
+
 export interface SecurityInsightsResponse {
     total_events: number;
+    known_decisions: number;
     granularity: 'minute' | 'hour' | 'day';
+    ipxa_cache: {
+        cached: number;
+        present: number;
+        hit_rate: number | null;
+    };
+    layer_signals: {
+        reputation_blocks: number;
+        reputation_present: number;
+        geoip_blocks: number;
+        geoip_present: number;
+        rate_limit_blocks: number;
+        rate_limit_present: number;
+        mtls_failures: number;
+        mtls_present: number;
+        modsec_messages_by_mode: ModsecModeSignal[];
+    };
     decisions: InsightBucket[];
     timeline: InsightTimelinePoint[];
     top_services: InsightBucket[];
@@ -214,6 +237,7 @@ export interface SecurityInsightsResponse {
         avg_score: number | null;
         max_score: number | null;
         avg_duration_ms: number | null;
+        estimated_non_upstream_latency_ms: number | null;
         bytes_in: number | null;
         bytes_out: number | null;
     };

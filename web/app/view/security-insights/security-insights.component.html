@@ -163,13 +163,39 @@
         <mat-card class="kpi-card kpi-blocked">
             <div class="kpi-label">{{ 'SECURITY_INSIGHTS.KPI.BLOCKED' | translate }}</div>
             <div class="kpi-value">{{ blockedCount !== null ? (blockedCount | number) : ('SECURITY_INSIGHTS.UNAVAILABLE' | translate) }}</div>
-            <div class="kpi-sub">{{ blockedRateLabel }}</div>
+            <div class="kpi-sub">
+                {{ blockedRateLabel }} · {{ 'SECURITY_INSIGHTS.KPI.KNOWN_DECISIONS' | translate:{ count: (insights.known_decisions | number) } }}
+            </div>
         </mat-card>
 
         <mat-card class="kpi-card kpi-allowed">
-            <div class="kpi-label">{{ 'SECURITY_INSIGHTS.KPI.ALLOWED' | translate }}</div>
-            <div class="kpi-value">{{ allowedCount !== null ? (allowedCount | number) : ('SECURITY_INSIGHTS.UNAVAILABLE' | translate) }}</div>
-            <div class="kpi-sub">{{ allowedRateLabel }}</div>
+            <div class="kpi-label">{{ 'SECURITY_INSIGHTS.KPI.IPXA_CACHE_HIT' | translate }}</div>
+            <div class="kpi-value">
+                @if (insights.ipxa_cache.hit_rate !== null) {
+                {{ insights.ipxa_cache.hit_rate }}%
+                } @else {
+                <span class="unavailable-text">{{ 'SECURITY_INSIGHTS.UNAVAILABLE' | translate }}</span>
+                }
+            </div>
+            <div class="kpi-sub">
+                @if (insights.ipxa_cache.present > 0) {
+                {{ 'SECURITY_INSIGHTS.KPI.IPXA_CACHE_SUB' | translate:{ cached: (insights.ipxa_cache.cached | number), present: (insights.ipxa_cache.present | number) } }}
+                } @else {
+                {{ 'SECURITY_INSIGHTS.UNAVAILABLE' | translate }}
+                }
+            </div>
+        </mat-card>
+
+        <mat-card class="kpi-card">
+            <div class="kpi-label">{{ 'SECURITY_INSIGHTS.KPI.EST_NON_UPSTREAM_LATENCY' | translate }}</div>
+            <div class="kpi-value">
+                @if (insights.metrics.estimated_non_upstream_latency_ms !== null) {
+                {{ insights.metrics.estimated_non_upstream_latency_ms }} ms
+                } @else {
+                <span class="unavailable-text">{{ 'SECURITY_INSIGHTS.UNAVAILABLE' | translate }}</span>
+                }
+            </div>
+            <div class="kpi-sub">{{ 'SECURITY_INSIGHTS.KPI.EST_LATENCY_NOTE' | translate }}</div>
         </mat-card>
 
         <mat-card class="kpi-card">
@@ -186,25 +212,62 @@
                 {{ insights.metrics.max_score !== null ? insights.metrics.max_score : ('SECURITY_INSIGHTS.UNAVAILABLE' | translate) }}
             </div>
         </mat-card>
-
-        <mat-card class="kpi-card">
-            <div class="kpi-label">{{ 'SECURITY_INSIGHTS.KPI.AVG_DURATION' | translate }}</div>
-            <div class="kpi-value">
-                @if (insights.metrics.avg_duration_ms !== null) {
-                {{ insights.metrics.avg_duration_ms }} ms
-                } @else {
-                <span class="unavailable-text">{{ 'SECURITY_INSIGHTS.UNAVAILABLE' | translate }}</span>
-                }
-            </div>
-            <div class="kpi-sub">{{ 'SECURITY_INSIGHTS.KPI.TRAFFIC_IN_OUT' | translate }}:
-                @if (insights.metrics.bytes_in !== null && insights.metrics.bytes_out !== null) {
-                {{ insights.metrics.bytes_in | byteFormat }} / {{ insights.metrics.bytes_out | byteFormat }}
-                } @else {
-                {{ 'SECURITY_INSIGHTS.UNAVAILABLE' | translate }}
-                }
-            </div>
-        </mat-card>
     </div>
+
+    <!-- Per-Layer Security Signals -->
+    <mat-card class="panel-card" id="insights-layer-signals">
+        <mat-card-header>
+            <mat-card-title>{{ 'SECURITY_INSIGHTS.PANELS.LAYER_SIGNALS' | translate }}</mat-card-title>
+            <mat-card-subtitle>{{ 'SECURITY_INSIGHTS.PANELS.LAYER_OVERLAP_NOTICE' | translate }}</mat-card-subtitle>
+        </mat-card-header>
+        <mat-card-content>
+            <div class="layer-signals-grid">
+                <div class="layer-signal-tile">
+                    <span class="layer-label">{{ 'SECURITY_INSIGHTS.PANELS.REPUTATION_BLOCKS' | translate }}</span>
+                    <span class="layer-value">
+                        {{ insights.layer_signals.reputation_present > 0 ? (insights.layer_signals.reputation_blocks | number) : ('SECURITY_INSIGHTS.UNAVAILABLE' | translate) }}
+                    </span>
+                </div>
+                <div class="layer-signal-tile">
+                    <span class="layer-label">{{ 'SECURITY_INSIGHTS.PANELS.GEOIP_BLOCKS' | translate }}</span>
+                    <span class="layer-value">
+                        {{ insights.layer_signals.geoip_present > 0 ? (insights.layer_signals.geoip_blocks | number) : ('SECURITY_INSIGHTS.UNAVAILABLE' | translate) }}
+                    </span>
+                </div>
+                <div class="layer-signal-tile">
+                    <span class="layer-label">{{ 'SECURITY_INSIGHTS.PANELS.RATE_LIMIT_BLOCKS' | translate }}</span>
+                    <span class="layer-value">
+                        {{ insights.layer_signals.rate_limit_present > 0 ? (insights.layer_signals.rate_limit_blocks | number) : ('SECURITY_INSIGHTS.UNAVAILABLE' | translate) }}
+                    </span>
+                </div>
+                <div class="layer-signal-tile">
+                    <span class="layer-label">{{ 'SECURITY_INSIGHTS.PANELS.MTLS_FAILURES' | translate }}</span>
+                    <span class="layer-value">
+                        {{ insights.layer_signals.mtls_present > 0 ? (insights.layer_signals.mtls_failures | number) : ('SECURITY_INSIGHTS.UNAVAILABLE' | translate) }}
+                    </span>
+                    <span class="layer-note">{{ 'SECURITY_INSIGHTS.PANELS.MTLS_NOTE' | translate }}</span>
+                </div>
+            </div>
+
+            <div class="modsec-mode-section">
+                <div class="modsec-mode-header">
+                    <h4 class="sub-heading">{{ 'SECURITY_INSIGHTS.PANELS.MODSEC_BY_MODE' | translate }}</h4>
+                    <span class="layer-note">{{ 'SECURITY_INSIGHTS.PANELS.DETECTION_ONLY_NOTE' | translate }}</span>
+                </div>
+                @if (!insights.layer_signals.modsec_messages_by_mode.length) {
+                <p class="panel-empty">{{ 'SECURITY_INSIGHTS.NO_TRIGGERED_RULES' | translate }}</p>
+                } @else {
+                <div class="chip-grid">
+                    @for (m of insights.layer_signals.modsec_messages_by_mode; track m.mode) {
+                    <span class="dim-pill" [class.unknown-key]="m.mode === 'unknown'">
+                        <strong>{{ m.mode }}</strong>: {{ m.event_count | number }} {{ 'SECURITY_INSIGHTS.PANELS.EVENTS_COUNT' | translate }} · {{ m.message_count | number }} {{ 'SECURITY_INSIGHTS.PANELS.MESSAGES_COUNT' | translate }}
+                    </span>
+                    }
+                </div>
+                }
+            </div>
+        </mat-card-content>
+    </mat-card>
 
     <!-- Charts Row -->
     <div class="charts-grid">

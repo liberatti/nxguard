@@ -686,7 +686,20 @@ class ElasticsearchService:
         interval, granularity = self._es_bucket_interval(dt_start, dt_end)
         empty_response = {
             "total_events": 0,
+            "known_decisions": 0,
             "granularity": granularity,
+            "ipxa_cache": {"cached": 0, "present": 0, "hit_rate": None},
+            "layer_signals": {
+                "reputation_blocks": 0,
+                "reputation_present": 0,
+                "geoip_blocks": 0,
+                "geoip_present": 0,
+                "rate_limit_blocks": 0,
+                "rate_limit_present": 0,
+                "mtls_failures": 0,
+                "mtls_present": 0,
+                "modsec_messages_by_mode": [],
+            },
             "decisions": [],
             "timeline": [],
             "top_services": [],
@@ -780,8 +793,44 @@ class ElasticsearchService:
                 "avg_score": {"avg": {"field": "score"}},
                 "max_score": {"max": {"field": "score"}},
                 "avg_duration": {"avg": {"field": "http.duration"}},
+                "est_non_upstream": {
+                    "avg": {
+                        "script": {
+                            "lang": "painless",
+                            "source": "if (!doc['http.duration'].empty && !doc['http.urt'].empty) { double d = doc['http.duration'].value; double u = doc['http.urt'].value; if (d >= 0 && u >= 0 && d >= u) { return (d - u) * 1000.0; } } return null;"
+                        }
+                    }
+                },
                 "bytes_in": {"sum": {"field": "http.request.bytes"}},
                 "bytes_out": {"sum": {"field": "http.response.bytes"}},
+                "ipxa_present": {"exists": {"field": "ipxa"}},
+                "ipxa_cached": {"filter": {"term": {"ipxa": "cached"}}},
+                "reputation_present": {"exists": {"field": "reputation.action"}},
+                "reputation_blocks": {"filter": {"term": {"reputation.action": "blocked"}}},
+                "geoip_present": {"exists": {"field": "geoip.action"}},
+                "geoip_blocks": {"filter": {"term": {"geoip.action": "blocked"}}},
+                "rate_limit_present": {"exists": {"field": "rate_limit.action"}},
+                "rate_limit_blocks": {"filter": {"term": {"rate_limit.action": "blocked"}}},
+                "mtls_present": {"exists": {"field": "mtls.verified"}},
+                "mtls_failures": {"filter": {"term": {"mtls.verified": False}}},
+                "modsec_by_mode": {
+                    "filter": {"exists": {"field": "audit.messages.rule_code"}},
+                    "aggs": {
+                        "modes": {
+                            "terms": {"field": "audit.mode", "size": 20, "missing": "unknown"},
+                            "aggs": {
+                                "msg_count": {
+                                    "sum": {
+                                        "script": {
+                                            "lang": "painless",
+                                            "source": "return doc['audit.messages.rule_code'].size();"
+                                        }
+                                    }
+                                }
+                            },
+                        }
+                    },
+                },
                 "all_time": {
                     "global": {},
                     "aggs": {
@@ -883,8 +932,23 @@ class ElasticsearchService:
             avg_score_val = aggs.get("avg_score", {}).get("value")
             max_score_val = aggs.get("max_score", {}).get("value")
             avg_dur_val = aggs.get("avg_duration", {}).get("value")
+            est_non_up_val = aggs.get("est_non_upstream", {}).get("value")
             bytes_in_val = aggs.get("bytes_in", {}).get("value")
             bytes_out_val = aggs.get("bytes_out", {}).get("value")
+
+            decisions_list = parse_buckets("decisions", transform=lambda k: self._clean_dim_value(k).lower())
+            known_decisions = sum(d["count"] for d in decisions_list if d["key"] != "unknown")
+            ipxa_present = int(aggs.get("ipxa_present", {}).get("doc_count") or 0)
+            ipxa_cached = int(aggs.get("ipxa_cached", {}).get("doc_count") or 0)
+
+            modsec_messages_by_mode = [
+                {
+                    "mode": self._clean_dim_value(mb.get("key")),
+                    "event_count": int(mb.get("doc_count") or 0),
+                    "message_count": int(mb.get("msg_count", {}).get("value") or mb.get("doc_count") or 0),
+                }
+                for mb in aggs.get("modsec_by_mode", {}).get("modes", {}).get("buckets", [])
+            ]
 
             in_range = aggs.get("all_time", {}).get("in_range", {})
             def extract_opts(opt_name: str) -> List[str]:
@@ -897,8 +961,25 @@ class ElasticsearchService:
 
             return {
                 "total_events": total_events,
+                "known_decisions": known_decisions,
                 "granularity": granularity,
-                "decisions": parse_buckets("decisions", transform=lambda k: self._clean_dim_value(k).lower()),
+                "ipxa_cache": {
+                    "cached": ipxa_cached,
+                    "present": ipxa_present,
+                    "hit_rate": round((ipxa_cached / ipxa_present) * 100.0, 1) if ipxa_present > 0 else None,
+                },
+                "layer_signals": {
+                    "reputation_blocks": int(aggs.get("reputation_blocks", {}).get("doc_count") or 0),
+                    "reputation_present": int(aggs.get("reputation_present", {}).get("doc_count") or 0),
+                    "geoip_blocks": int(aggs.get("geoip_blocks", {}).get("doc_count") or 0),
+                    "geoip_present": int(aggs.get("geoip_present", {}).get("doc_count") or 0),
+                    "rate_limit_blocks": int(aggs.get("rate_limit_blocks", {}).get("doc_count") or 0),
+                    "rate_limit_present": int(aggs.get("rate_limit_present", {}).get("doc_count") or 0),
+                    "mtls_failures": int(aggs.get("mtls_failures", {}).get("doc_count") or 0),
+                    "mtls_present": int(aggs.get("mtls_present", {}).get("doc_count") or 0),
+                    "modsec_messages_by_mode": modsec_messages_by_mode,
+                },
+                "decisions": decisions_list,
                 "timeline": timeline,
                 "top_services": parse_buckets("top_services", with_blocked=True),
                 "top_routes": parse_buckets("top_routes", with_blocked=True),
@@ -917,6 +998,7 @@ class ElasticsearchService:
                     "avg_score": round(float(avg_score_val), 2) if avg_score_val is not None else None,
                     "max_score": int(max_score_val) if max_score_val is not None else None,
                     "avg_duration_ms": round(float(avg_dur_val) * 1000.0, 2) if avg_dur_val is not None else None,
+                    "estimated_non_upstream_latency_ms": round(float(est_non_up_val), 2) if est_non_up_val is not None else None,
                     "bytes_in": int(bytes_in_val) if bytes_in_val is not None and total_events > 0 else None,
                     "bytes_out": int(bytes_out_val) if bytes_out_val is not None and total_events > 0 else None,
                 },
