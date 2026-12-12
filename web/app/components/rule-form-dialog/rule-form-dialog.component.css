@@ -293,6 +293,94 @@
     border-radius: 4px;
 }
 
+.code-wrapper {
+    position: relative;
+    background: #f8fafc;
+    border-radius: 8px;
+    border: 1px solid var(--border-color, #e2e8f0);
+    overflow: hidden;
+}
+
+.code-copy-btn {
+    position: absolute;
+    top: 8px;
+    right: 8px;
+    z-index: 1;
+    color: var(--text-muted, #64748b);
+    background-color: rgba(248, 250, 252, 0.85);
+    transition: color 0.15s ease, background-color 0.15s ease;
+}
+
+.code-copy-btn:hover {
+    color: var(--text-default, #0f172a);
+    background-color: #e2e8f0;
+}
+
+.code-wrapper pre {
+    margin: 0;
+    padding: 16px 48px 16px 16px;
+    font-family: var(--font-mono, 'SFMono-Regular', Consolas, monospace);
+    font-size: 0.8125rem;
+    line-height: 1.55;
+    color: #0f172a;
+    tab-size: 4;
+    background: #f8fafc;
+    white-space: pre-wrap;
+    word-break: break-word;
+    overflow-x: auto;
+}
+
+.code-wrapper pre code {
+    background: transparent;
+    padding: 0;
+    color: inherit;
+}
+
+.raw-code-wrapper {
+    background: #0f172a;
+    border-color: #1e293b;
+}
+
+.raw-code-wrapper .code-copy-btn {
+    color: #cbd5e1;
+    background-color: rgba(15, 23, 42, 0.85);
+}
+
+.raw-code-wrapper .code-copy-btn:hover {
+    color: #ffffff;
+    background-color: #334155;
+}
+
+.raw-code-wrapper pre {
+    background: #0f172a;
+    color: #e2e8f0;
+}
+
+:host ::ng-deep .code-wrapper .hljs-attr {
+    color: #0369a1 !important;
+    font-weight: 700 !important;
+}
+
+:host ::ng-deep .code-wrapper .hljs-string {
+    color: #15803d !important;
+}
+
+:host ::ng-deep .code-wrapper .hljs-number {
+    color: #d97706 !important;
+    font-weight: 600 !important;
+}
+
+:host ::ng-deep .code-wrapper .hljs-literal,
+:host ::ng-deep .code-wrapper .hljs-keyword,
+:host ::ng-deep .code-wrapper .hljs-boolean {
+    color: #7c3aed !important;
+    font-weight: 700 !important;
+}
+
+:host ::ng-deep .code-wrapper .hljs-punctuation {
+    color: #64748b !important;
+}
+
 .rule-dialog-actions {
     padding: 16px 24px !important;
     border-top: 1px solid var(--border-color, #e2e8f0);

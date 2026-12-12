@@ -24,7 +24,7 @@ import { RuleCategoryService, SensorService } from 'app/services/sensor.service'
 import { CommonModule } from '@angular/common';
 import { MatStepperModule } from '@angular/material/stepper';
 import { MatExpansionModule } from '@angular/material/expansion';
-import { RuleDetailsDialogComponent } from 'app/components/rule-details-dialog/rule-details-dialog.component';
+import { RuleFormDialogComponent } from 'app/components/rule-form-dialog/rule-form-dialog.component';
 import { SensorGeoipDialogComponent } from 'app/components/sensor-geoip-dialog/sensor-geoip-dialog.component';
 import { SensorRblDialogComponent } from 'app/components/sensor-rbl-dialog/sensor-rbl-dialog.component';
 import { SensorBypassDialogComponent } from 'app/components/sensor-bypass-dialog/sensor-bypass-dialog.component';
@@ -580,8 +580,11 @@ export class SensorFormComponent implements OnInit, AfterViewInit {
     }
 
     openRuleDetails(rule: SecRule): void {
-        this.dialog.open(RuleDetailsDialogComponent, {
-            data: rule,
+        this.dialog.open(RuleFormDialogComponent, {
+            data: {
+                rule,
+                mode: 'view'
+            },
             width: '820px',
             maxWidth: '92vw'
         });

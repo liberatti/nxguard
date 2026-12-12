@@ -24,7 +24,6 @@ import { RuleCategory } from '../../models/sensor';
 import { RuleCategoryService } from '../../services/sensor.service';
 import { NotificationService } from '../../services/notification.service';
 import { OAuthService } from '../../services/oauth.service';
-import { RuleDetailsDialogComponent } from '../../components/rule-details-dialog/rule-details-dialog.component';
 import { RuleFormDialogComponent } from '../../components/rule-form-dialog/rule-form-dialog.component';
 
 export interface PhaseOption {
@@ -349,12 +348,13 @@ export class RuleCategoryFormComponent implements OnInit {
     }
 
     openRawRule(rule: any): void {
-        this.dialog.open(RuleDetailsDialogComponent, {
+        this.dialog.open(RuleFormDialogComponent, {
             data: {
-                ...rule,
-                initialTab: 'raw'
+                rule: { ...rule },
+                mode: 'view',
+                initialTab: rule?.raw ? 'advanced' : 'json'
             },
-            width: '860px',
+            width: '820px',
             maxWidth: '94vw'
         });
     }

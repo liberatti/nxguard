@@ -43,7 +43,7 @@ import {TimeFormatPipe} from 'app/pipes/format_time.pipe';
 import {ThreatDetectionDetailsDialogComponent} from 'app/components/threat-detection-details-dialog/threat-detection-details-dialog.component';
 import {TransactionFilterDialogComponent} from 'app/components/transaction-filter-dialog/transaction-filter-dialog.component';
 import {MatRipple} from "@angular/material/core";
-import {RuleDetailsDialogComponent} from "../../components/rule-details-dialog/rule-details-dialog.component";
+import {RuleFormDialogComponent} from "../../components/rule-form-dialog/rule-form-dialog.component";
 import {RuleService} from "../../services/sensor.service";
 import {MatSnackBar} from '@angular/material/snack-bar';
 import {MatSnackBarModule} from '@angular/material/snack-bar';
@@ -644,10 +644,13 @@ export class TransactionListComponent implements OnInit {
 
     onShowRuleDetails(rule_code: number) {
         this.ruleService.get_by_code(rule_code).subscribe(data => {
-            this.confirmDialog.open(RuleDetailsDialogComponent, {
-                data: data,
-                width: '780px',
-                maxWidth: '90vw',
+            this.confirmDialog.open(RuleFormDialogComponent, {
+                data: {
+                    rule: data,
+                    mode: 'view'
+                },
+                width: '820px',
+                maxWidth: '92vw',
             });
         });
     }

@@ -6,11 +6,11 @@
         </div>
         <div class="header-title-box">
             <h2 class="dialog-title">
-                {{ (isEdit ? 'RULECAT.RULE_DIALOG.EDIT_TITLE' : 'RULECAT.RULE_DIALOG.CREATE_TITLE') | translate }}
+                {{ (isView ? 'RULECAT.RULE_DIALOG.VIEW_TITLE' : (isEdit ? 'RULECAT.RULE_DIALOG.EDIT_TITLE' : 'RULECAT.RULE_DIALOG.CREATE_TITLE')) | translate }}
             </h2>
-            <p class="dialog-subtitle">{{ 'RULECAT.RULE_DIALOG.SUBTITLE' | translate }}</p>
+            <p class="dialog-subtitle">{{ (isView ? 'RULECAT.RULE_DIALOG.VIEW_SUBTITLE' : 'RULECAT.RULE_DIALOG.SUBTITLE') | translate }}</p>
         </div>
-        <button mat-icon-button type="button" class="btn-close" (click)="onCancel()" [attr.aria-label]="'ACTIONS.CANCEL' | translate">
+        <button mat-icon-button type="button" class="btn-close" (click)="onCancel()" [attr.aria-label]="(isView ? 'ACTIONS.CLOSE' : 'ACTIONS.CANCEL') | translate">
             <mat-icon>close</mat-icon>
         </button>
     </div>
@@ -28,6 +28,12 @@
                     <mat-icon class="mode-icon">terminal</mat-icon>
                     <span>{{ 'RULECAT.RULE_DIALOG.MODE_ADVANCED' | translate }}</span>
                 </mat-button-toggle>
+                @if (isView) {
+                <mat-button-toggle value="json" id="rule-mode-json-btn">
+                    <mat-icon class="mode-icon">data_object</mat-icon>
+                    <span>{{ 'RULECAT.RULE_DIALOG.MODE_JSON' | translate }}</span>
+                </mat-button-toggle>
+                }
             </mat-button-toggle-group>
         </div>
 
@@ -46,7 +52,9 @@
                         <input matInput type="number" min="11000" max="11999" formControlName="code" id="rule-dialog-code-input"
                             [placeholder]="'RULECAT.RULE_DIALOG.CODE_HINT' | translate" required>
                         <mat-icon matSuffix class="input-icon">tag</mat-icon>
+                        @if (!isView) {
                         <mat-hint>{{ 'RULECAT.RULE_DIALOG.CODE_HINT' | translate }}</mat-hint>
+                        }
                         @if (form.get('code')?.hasError('required')) {
                         <mat-error>{{ 'RULECAT.FIELDS.REQUIRED' | translate }}</mat-error>
                         } @else if (form.get('code')?.hasError('min') || form.get('code')?.hasError('max')) {
@@ -110,6 +118,7 @@
                         </mat-form-field>
 
                         <!-- Scope Suggestions -->
+                        @if (!isView) {
                         <div class="scope-suggestions-box">
                             <span class="suggestion-label">{{ 'RULECAT.FIELDS.SCOPE' | translate }}:</span>
                             <div class="suggestion-chips">
@@ -123,6 +132,7 @@
                                 }
                             </div>
                         </div>
+                        }
                     </div>
 
                     <mat-form-field appearance="outline" class="span-4" subscriptSizing="dynamic">
@@ -143,7 +153,7 @@
                 </div>
             </div>
         </form>
-        } @else {
+        } @else if (editMode === 'advanced') {
         <div class="raw-tab-pane">
             @if (parsedRawSummary; as parsed) {
             <div class="parsed-summary-card" id="rule-dialog-parsed-summary">
@@ -152,7 +162,7 @@
                     <span>{{ 'RULECAT.RULE_DIALOG.PARSED_SUMMARY' | translate }}</span>
                 </div>
                 <div class="parsed-chips-row">
-                    <span class="parsed-chip" [class.parsed-chip-error]="parsed.code !== null && !parsed.isValidIdRange">
+                    <span class="parsed-chip" [class.parsed-chip-error]="!isView && parsed.code !== null && !parsed.isValidIdRange">
                         <strong>ID:</strong> {{ parsed.code ?? '-' }}
                     </span>
                     <span class="parsed-chip">
@@ -185,6 +195,18 @@
             </div>
             }
 
+            @if (isView) {
+            <div class="code-wrapper raw-code-wrapper">
+                <button mat-icon-button type="button" class="code-copy-btn"
+                    (click)="copyToClipboard()"
+                    [matTooltip]="(copied ? 'TRANSACTION.COPIED' : 'RULECAT.RULE_DIALOG.COPY_SECRULE') | translate"
+                    [attr.aria-label]="(copied ? 'TRANSACTION.COPIED' : 'RULECAT.RULE_DIALOG.COPY_SECRULE') | translate"
+                    id="rule-dialog-copy-raw-btn">
+                    <mat-icon>{{ copied ? 'check' : 'content_copy' }}</mat-icon>
+                </button>
+                <pre class="raw-pre"><code class="raw-code" id="rule-dialog-raw-code">{{ form.controls.raw.value || '-' }}</code></pre>
+            </div>
+            } @else {
             <mat-form-field appearance="outline" class="full-width raw-field">
                 <mat-label>{{ 'RULECAT.RULE_DIALOG.RAW' | translate }}</mat-label>
                 <textarea matInput [formControl]="form.controls.raw" rows="8"
@@ -199,12 +221,31 @@
                 <mat-error>{{ 'RULECAT.RULE_DIALOG.CODE_RANGE_ERROR' | translate }}</mat-error>
                 }
             </mat-form-field>
+            }
+        </div>
+        } @else {
+        <div class="raw-tab-pane">
+            <div class="code-wrapper">
+                <button mat-icon-button type="button" class="code-copy-btn"
+                    (click)="copyToClipboard()"
+                    [matTooltip]="(copied ? 'TRANSACTION.COPIED' : 'RULECAT.RULE_DIALOG.COPY_JSON') | translate"
+                    [attr.aria-label]="(copied ? 'TRANSACTION.COPIED' : 'RULECAT.RULE_DIALOG.COPY_JSON') | translate"
+                    id="rule-dialog-copy-json-btn">
+                    <mat-icon>{{ copied ? 'check' : 'content_copy' }}</mat-icon>
+                </button>
+                <pre><code [highlight]="jsonData" language="json" id="rule-dialog-json-code"></code></pre>
+            </div>
         </div>
         }
     </mat-dialog-content>
 
     <!-- Dialog Actions -->
     <mat-dialog-actions align="end" class="rule-dialog-actions">
+        @if (isView) {
+        <button mat-flat-button color="primary" type="button" (click)="onCancel()" id="rule-dialog-close-btn">
+            {{ 'ACTIONS.CLOSE' | translate }}
+        </button>
+        } @else {
         <button mat-stroked-button type="button" (click)="onCancel()" id="rule-dialog-cancel-btn">
             {{ 'ACTIONS.CANCEL' | translate }}
         </button>
@@ -212,6 +253,7 @@
             <mat-icon>check</mat-icon>
             {{ (isEdit ? 'RULECAT.RULE_DIALOG.SAVE_BUTTON' : 'RULECAT.RULE_DIALOG.ADD_BUTTON') | translate }}
         </button>
+        }
     </mat-dialog-actions>
 </div>
 

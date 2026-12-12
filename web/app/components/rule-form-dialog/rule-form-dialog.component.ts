@@ -10,10 +10,15 @@ import { MatIconModule } from '@angular/material/icon';
 import { MatButtonToggleModule } from '@angular/material/button-toggle';
 import { MatTooltipModule } from '@angular/material/tooltip';
 import { MatChipsModule } from '@angular/material/chips';
-import { TranslatePipe } from '@ngx-translate/core';
+import { MatSnackBar, MatSnackBarModule } from '@angular/material/snack-bar';
+import { Clipboard, ClipboardModule } from '@angular/cdk/clipboard';
+import { HighlightModule } from 'ngx-highlightjs';
+import { TranslatePipe, TranslateService } from '@ngx-translate/core';
 
 export interface RuleDialogData {
     rule?: any;
+    mode?: 'create' | 'edit' | 'view';
+    initialTab?: 'basic' | 'advanced' | 'raw' | 'json';
     categoryPhase?: number;
     categoryScope?: string;
     existingCodes?: number[];
@@ -47,6 +52,9 @@ export interface ParsedRawSummary {
         MatButtonToggleModule,
         MatTooltipModule,
         MatChipsModule,
+        MatSnackBarModule,
+        ClipboardModule,
+        HighlightModule,
         TranslatePipe
     ],
     templateUrl: './rule-form-dialog.component.html',
@@ -54,7 +62,9 @@ export interface ParsedRawSummary {
 })
 export class RuleFormDialogComponent implements OnInit {
     isEdit = false;
-    editMode: 'basic' | 'advanced' = 'basic';
+    isView = false;
+    copied = false;
+    editMode: 'basic' | 'advanced' | 'json' = 'basic';
 
     commonScopes: string[] = [
         'REQUEST_URI',
@@ -126,25 +136,38 @@ export class RuleFormDialogComponent implements OnInit {
 
     constructor(
         public dialogRef: MatDialogRef<RuleFormDialogComponent>,
-        @Inject(MAT_DIALOG_DATA) public data: RuleDialogData
+        @Inject(MAT_DIALOG_DATA) public data: RuleDialogData,
+        private clipboard: Clipboard,
+        private snackBar: MatSnackBar,
+        private translate: TranslateService
     ) {}
 
     ngOnInit(): void {
+        this.isView = this.data?.mode === 'view';
         const defaultPhase = this.data?.categoryPhase || 2;
         this.form.patchValue({ phase: defaultPhase });
 
         if (this.data?.rule) {
-            this.isEdit = true;
+            this.isEdit = !this.isView;
             const r = this.data.rule;
             const scopeStr = Array.isArray(r.scope) ? r.scope.join(', ') : (r.scope || 'REQUEST_URI');
             const tagsStr = Array.isArray(r.tags) ? r.tags.join(', ') : (r.tags || '');
+            const actionVal = (r.action || 'block').toLowerCase();
+            const severityVal = (r.severity || 'CRITICAL').toUpperCase();
+
+            if (actionVal && !this.actionOptions.includes(actionVal)) {
+                this.actionOptions = [...this.actionOptions, actionVal];
+            }
+            if (severityVal && !this.severityOptions.includes(severityVal)) {
+                this.severityOptions = [...this.severityOptions, severityVal];
+            }
 
             this.form.patchValue({
                 code: r.code || (r._id ? Number(r._id) : null),
-                action: (r.action || 'block').toLowerCase(),
+                action: actionVal,
                 phase: r.phase !== undefined ? Number(r.phase) : defaultPhase,
-                severity: (r.severity || 'CRITICAL').toUpperCase(),
-                msg: r.msg || '',
+                severity: severityVal,
+                msg: r.msg || r.comment || '',
                 scope: scopeStr,
                 tags: tagsStr,
                 comment: r.comment || '',
@@ -165,6 +188,18 @@ export class RuleFormDialogComponent implements OnInit {
                 this.form.patchValue({ code: 11000 });
             }
             this.updateAutoRaw();
+        }
+
+        if (this.isView) {
+            if (this.data?.initialTab === 'json') {
+                this.editMode = 'json';
+            } else if (this.data?.initialTab === 'raw' || this.data?.initialTab === 'advanced' || (!this.data?.initialTab && this.data?.rule?.raw)) {
+                this.editMode = 'advanced';
+            } else {
+                this.editMode = 'basic';
+            }
+            this.form.disable({ emitEvent: false });
+            return;
         }
 
         // Keep only the edited attribute in sync with raw when editing in Basic mode
@@ -232,8 +267,11 @@ export class RuleFormDialogComponent implements OnInit {
         return null;
     }
 
-    onEditModeChange(mode: 'basic' | 'advanced'): void {
+    onEditModeChange(mode: 'basic' | 'advanced' | 'json'): void {
         this.editMode = mode;
+        if (this.isView || mode === 'json') {
+            return;
+        }
         if (mode === 'advanced') {
             if (!(this.form.controls.raw.value || '').trim()) {
                 this.updateAutoRaw();
@@ -245,6 +283,30 @@ export class RuleFormDialogComponent implements OnInit {
                 this.syncFieldsFromRaw(rawVal);
             }
         }
+    }
+
+    get jsonData(): string {
+        const rule = this.data?.rule || this.form.getRawValue();
+        return JSON.stringify(rule, null, 4);
+    }
+
+    copyToClipboard(): void {
+        const isJsonMode = this.editMode === 'json' || !this.form.controls.raw.value;
+        const textToCopy = isJsonMode ? this.jsonData : (this.form.controls.raw.value || '');
+        if (!textToCopy) {
+            return;
+        }
+        this.clipboard.copy(textToCopy);
+        this.copied = true;
+        const msgKey = isJsonMode ? 'RULECAT.RULE_DIALOG.JSON_COPIED' : 'RULECAT.RULE_DIALOG.SECRULE_COPIED';
+        this.snackBar.open(this.translate.instant(msgKey), 'OK', {
+            duration: 2500,
+            horizontalPosition: 'center',
+            verticalPosition: 'bottom',
+        });
+        setTimeout(() => {
+            this.copied = false;
+        }, 2000);
     }
 
     get parsedRawSummary(): ParsedRawSummary {
@@ -278,6 +340,9 @@ export class RuleFormDialogComponent implements OnInit {
         // Simple regex check: SecRule SCOPE "OPERATOR PATTERN" "..."
         const match = normalized.match(/SecRule\s+([^\s"]+)\s+"(@[a-zA-Z0-9_]+)(?:\s+([^"]*))?"/i);
         if (match) {
+            if (match[2] && !this.operatorOptions.includes(match[2])) {
+                this.operatorOptions = [...this.operatorOptions, match[2]];
+            }
             this.form.patchValue({
                 scope: match[1],
                 operator: match[2],
