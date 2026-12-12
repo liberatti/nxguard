@@ -1,8 +1,8 @@
 [
   {
-    "label": "VIEW.DASHBOARD.LINK",
-    "route": "/dashboard",
-    "icon": "space_dashboard"
+    "label": "VIEW.SECURITY_INSIGHTS.LINK",
+    "route": "/security-insights",
+    "icon": "insights"
   },
   {
     "label": "VIEW.TRANSACTION.LINK",

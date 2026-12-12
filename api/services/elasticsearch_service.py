@@ -354,6 +354,7 @@ class ElasticsearchService:
         "reputation.score": "reputation.score",
         "geoip_status": "geoip.action",
         "geoip.action": "geoip.action",
+        "audit.mode": "audit.mode",
         "ipxa": "ipxa",
         "route_name": "route_name",
         "route": "route_name",
@@ -656,3 +657,276 @@ class ElasticsearchService:
             logger.error(f"Error querying Elasticsearch TPM stats: {e}")
 
         return []
+
+    @staticmethod
+    def _clean_dim_value(val: Any) -> str:
+        if val is None:
+            return "unknown"
+        s = str(val).strip()
+        if not s or s.lower() in ("none", "null", "--", "-"):
+            return "unknown"
+        return s
+
+    @staticmethod
+    def _es_bucket_interval(dt_start, dt_end) -> tuple[str, str]:
+        if dt_start and dt_end:
+            span_seconds = max(0, (dt_end - dt_start).total_seconds())
+        else:
+            span_seconds = 86400
+        if span_seconds <= 7200:
+            return "1m", "minute"
+        if span_seconds <= 172800:
+            return "1h", "hour"
+        return "1d", "day"
+
+    def get_security_insights(
+        self, dt_start=None, dt_end=None, filters=None
+    ) -> Dict[str, Any]:
+        """Aggregates security insights metrics from Elasticsearch."""
+        interval, granularity = self._es_bucket_interval(dt_start, dt_end)
+        empty_response = {
+            "total_events": 0,
+            "granularity": granularity,
+            "decisions": [],
+            "timeline": [],
+            "top_services": [],
+            "top_routes": [],
+            "top_sensors": [],
+            "audit_modes": [],
+            "blocked_by": [],
+            "top_rules": [],
+            "http_methods": [],
+            "status_codes": [],
+            "geo_countries": [],
+            "reputation_actions": [],
+            "ipxa_statuses": [],
+            "rate_limit_actions": [],
+            "mtls_statuses": [],
+            "metrics": {
+                "avg_score": None,
+                "max_score": None,
+                "avg_duration_ms": None,
+                "bytes_in": None,
+                "bytes_out": None,
+            },
+            "filter_options": {
+                "services": [],
+                "routes": [],
+                "sensors": [],
+                "audit_modes": [],
+            },
+        }
+
+        if not self.is_configured():
+            return empty_response
+        url = self._get_index_url()
+        if not url:
+            return empty_response
+
+        search_index = self.get_search_index_pattern()
+        time_query = self._build_query_dsl(dt_start=dt_start, dt_end=dt_end, filters=None)
+        filtered_query = self._build_query_dsl(dt_start=dt_start, dt_end=dt_end, filters=filters)
+
+        def terms_agg(field: str, size: int = 10, with_blocked: bool = False) -> Dict[str, Any]:
+            agg: Dict[str, Any] = {
+                "terms": {"field": field, "size": size, "missing": "unknown"}
+            }
+            if with_blocked:
+                agg["aggs"] = {
+                    "blocked": {"filter": {"term": {"action": "blocked"}}}
+                }
+            return agg
+
+        payload = {
+            "size": 0,
+            "query": filtered_query,
+            "aggs": {
+                "decisions": terms_agg("action", size=10),
+                "timeline": {
+                    "date_histogram": {
+                        "field": "logtime",
+                        "fixed_interval": interval,
+                        "min_doc_count": 1,
+                    },
+                    "aggs": {
+                        "by_action": terms_agg("action", size=10),
+                        "bytes_in": {"sum": {"field": "http.request.bytes"}},
+                        "bytes_out": {"sum": {"field": "http.response.bytes"}},
+                    },
+                },
+                "top_services": terms_agg("service.name", size=10, with_blocked=True),
+                "top_routes": terms_agg("route_name", size=10, with_blocked=True),
+                "top_sensors": terms_agg("sensor.name", size=10, with_blocked=True),
+                "audit_modes": terms_agg("audit.mode", size=10),
+                "blocked_by": terms_agg("blocked_by", size=10),
+                "top_rules": {
+                    "terms": {"field": "audit.messages.rule_code", "size": 10},
+                    "aggs": {
+                        "sample": {
+                            "top_hits": {
+                                "size": 1,
+                                "_source": ["audit.messages.rule_code", "audit.messages.ruleId", "audit.messages.message", "audit.messages.severity"],
+                            }
+                        }
+                    },
+                },
+                "http_methods": terms_agg("http.request.method", size=10),
+                "status_codes": terms_agg("http.response.status_code", size=10),
+                "geo_countries": terms_agg("geoip.country_code", size=10),
+                "reputation_actions": terms_agg("reputation.action", size=10),
+                "ipxa_statuses": terms_agg("ipxa", size=10),
+                "rate_limit_actions": terms_agg("rate_limit.action", size=10),
+                "mtls_statuses": terms_agg("mtls.verified", size=5),
+                "avg_score": {"avg": {"field": "score"}},
+                "max_score": {"max": {"field": "score"}},
+                "avg_duration": {"avg": {"field": "http.duration"}},
+                "bytes_in": {"sum": {"field": "http.request.bytes"}},
+                "bytes_out": {"sum": {"field": "http.response.bytes"}},
+                "all_time": {
+                    "global": {},
+                    "aggs": {
+                        "in_range": {
+                            "filter": time_query,
+                            "aggs": {
+                                "services": {"terms": {"field": "service.name", "size": 100}},
+                                "routes": {"terms": {"field": "route_name", "size": 100}},
+                                "sensors": {"terms": {"field": "sensor.name", "size": 100}},
+                                "audit_modes": {"terms": {"field": "audit.mode", "size": 20}},
+                            },
+                        }
+                    },
+                },
+            },
+        }
+
+        try:
+            res = requests.post(
+                f"{url}/{search_index}/_search",
+                json=payload,
+                headers={"Content-Type": "application/json"},
+                auth=self._get_auth(),
+                timeout=10,
+                verify=config.ELASTICSEARCH_SSL_VERIFY,
+            )
+            if res.status_code != 200:
+                logger.error(f"Elasticsearch insights returned status {res.status_code}: {res.text}")
+                return empty_response
+
+            body = res.json()
+            total_obj = body.get("hits", {}).get("total", {})
+            total_events = int(total_obj.get("value", 0) if isinstance(total_obj, dict) else (total_obj or 0))
+            aggs = body.get("aggregations", {})
+
+            def parse_buckets(name: str, with_blocked: bool = False, transform=None) -> List[Dict[str, Any]]:
+                merged: Dict[str, Dict[str, Any]] = {}
+                for b in aggs.get(name, {}).get("buckets", []):
+                    raw_key = b.get("key_as_string", b.get("key"))
+                    key = transform(raw_key) if transform else self._clean_dim_value(raw_key)
+                    if key not in merged:
+                        merged[key] = {"key": key, "count": 0}
+                        if with_blocked:
+                            merged[key]["blocked"] = 0
+                    merged[key]["count"] += int(b.get("doc_count") or 0)
+                    if with_blocked:
+                        merged[key]["blocked"] += int(b.get("blocked", {}).get("doc_count") or 0)
+                return sorted(merged.values(), key=lambda x: x["count"], reverse=True)
+
+            def mtls_transform(val: Any) -> str:
+                if val in (True, "true", 1):
+                    return "verified"
+                if val in (False, "false", 0):
+                    return "unverified"
+                return "unknown"
+
+            timeline: List[Dict[str, Any]] = []
+            for b in aggs.get("timeline", {}).get("buckets", []):
+                bucket_str = str(b.get("key_as_string") or "").replace("T", " ").split(".")[0].rstrip("Z")
+                if not bucket_str:
+                    continue
+                entry = {
+                    "bucket": bucket_str,
+                    "allowed": 0,
+                    "blocked": 0,
+                    "warn": 0,
+                    "unknown": 0,
+                    "total": int(b.get("doc_count") or 0),
+                    "bytes_in": int(b.get("bytes_in", {}).get("value") or 0),
+                    "bytes_out": int(b.get("bytes_out", {}).get("value") or 0),
+                }
+                for ab in b.get("by_action", {}).get("buckets", []):
+                    dec = self._clean_dim_value(ab.get("key")).lower()
+                    if dec not in ("allowed", "blocked", "warn"):
+                        dec = "unknown"
+                    entry[dec] += int(ab.get("doc_count") or 0)
+                timeline.append(entry)
+
+            top_rules: List[Dict[str, Any]] = []
+            for rb in aggs.get("top_rules", {}).get("buckets", []):
+                code = str(rb.get("key") or "unknown")
+                msg_text = ""
+                sev = "unknown"
+                hits = rb.get("sample", {}).get("hits", {}).get("hits", [])
+                if hits:
+                    msgs = hits[0].get("_source", {}).get("audit", {}).get("messages", []) or []
+                    for m in msgs:
+                        if str(m.get("rule_code") or m.get("ruleId") or "") == code:
+                            msg_text = str(m.get("message") or "")
+                            sev = self._clean_dim_value(m.get("severity"))
+                            break
+                top_rules.append({
+                    "rule_code": code,
+                    "message": msg_text,
+                    "severity": sev,
+                    "count": int(rb.get("doc_count") or 0),
+                })
+
+            avg_score_val = aggs.get("avg_score", {}).get("value")
+            max_score_val = aggs.get("max_score", {}).get("value")
+            avg_dur_val = aggs.get("avg_duration", {}).get("value")
+            bytes_in_val = aggs.get("bytes_in", {}).get("value")
+            bytes_out_val = aggs.get("bytes_out", {}).get("value")
+
+            in_range = aggs.get("all_time", {}).get("in_range", {})
+            def extract_opts(opt_name: str) -> List[str]:
+                vals = set()
+                for b in in_range.get(opt_name, {}).get("buckets", []):
+                    c = self._clean_dim_value(b.get("key"))
+                    if c != "unknown":
+                        vals.add(c)
+                return sorted(vals)
+
+            return {
+                "total_events": total_events,
+                "granularity": granularity,
+                "decisions": parse_buckets("decisions", transform=lambda k: self._clean_dim_value(k).lower()),
+                "timeline": timeline,
+                "top_services": parse_buckets("top_services", with_blocked=True),
+                "top_routes": parse_buckets("top_routes", with_blocked=True),
+                "top_sensors": parse_buckets("top_sensors", with_blocked=True),
+                "audit_modes": parse_buckets("audit_modes"),
+                "blocked_by": parse_buckets("blocked_by"),
+                "top_rules": top_rules,
+                "http_methods": parse_buckets("http_methods", transform=lambda k: self._clean_dim_value(k).upper()),
+                "status_codes": parse_buckets("status_codes"),
+                "geo_countries": parse_buckets("geo_countries"),
+                "reputation_actions": parse_buckets("reputation_actions"),
+                "ipxa_statuses": parse_buckets("ipxa_statuses"),
+                "rate_limit_actions": parse_buckets("rate_limit_actions"),
+                "mtls_statuses": parse_buckets("mtls_statuses", transform=mtls_transform),
+                "metrics": {
+                    "avg_score": round(float(avg_score_val), 2) if avg_score_val is not None else None,
+                    "max_score": int(max_score_val) if max_score_val is not None else None,
+                    "avg_duration_ms": round(float(avg_dur_val) * 1000.0, 2) if avg_dur_val is not None else None,
+                    "bytes_in": int(bytes_in_val) if bytes_in_val is not None and total_events > 0 else None,
+                    "bytes_out": int(bytes_out_val) if bytes_out_val is not None and total_events > 0 else None,
+                },
+                "filter_options": {
+                    "services": extract_opts("services"),
+                    "routes": extract_opts("routes"),
+                    "sensors": extract_opts("sensors"),
+                    "audit_modes": extract_opts("audit_modes"),
+                },
+            }
+        except Exception as e:
+            logger.error(f"Error querying Elasticsearch security insights: {e}")
+            return empty_response

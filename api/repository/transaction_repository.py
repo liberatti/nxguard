@@ -180,6 +180,7 @@ class TransactionDao(DuckDAO):
         "user_agent.family": "json_extract_string(CAST(user_agent_json AS JSON), '$.family')",
         "mtls_verified": "TRY_CAST(json_extract_string(CAST(mtls_json AS JSON), '$.verified') AS BOOLEAN)",
         "mtls.verified": "TRY_CAST(json_extract_string(CAST(mtls_json AS JSON), '$.verified') AS BOOLEAN)",
+        "audit.mode": "json_extract_string(CAST(audit_json AS JSON), '$.mode')",
     }
 
     _LIKE_FIELD_MAP = {
@@ -553,3 +554,201 @@ class TransactionDao(DuckDAO):
         except Exception as e:
             logger.error(f"Error purging transactions: {e}")
             raise
+
+    @staticmethod
+    def _clean_dim_value(val: Any) -> str:
+        if val is None:
+            return "unknown"
+        s = str(val).strip()
+        if not s or s.lower() in ("none", "null", "--", "-"):
+            return "unknown"
+        return s
+
+    @staticmethod
+    def _bucket_expression(dt_start, dt_end) -> Tuple[str, str]:
+        if dt_start and dt_end:
+            span_seconds = max(0, (dt_end - dt_start).total_seconds())
+        else:
+            span_seconds = 86400
+        if span_seconds <= 7200:
+            return "strftime(TRY_CAST(logtime AS TIMESTAMP), '%Y-%m-%d %H:%M:00')", "minute"
+        if span_seconds <= 172800:
+            return "strftime(TRY_CAST(logtime AS TIMESTAMP), '%Y-%m-%d %H:00:00')", "hour"
+        return "strftime(TRY_CAST(logtime AS TIMESTAMP), '%Y-%m-%d 00:00:00')", "day"
+
+    def get_security_insights(
+        self, dt_start=None, dt_end=None, filters=None
+    ) -> Dict[str, Any]:
+        """Aggregates security insights metrics from consolidated transaction events."""
+        start_str = dt_start.strftime(config.DATETIME_FMT) if dt_start else None
+        end_str = dt_end.strftime(config.DATETIME_FMT) if dt_end else None
+
+        time_clauses: List[str] = []
+        time_params: List[Any] = []
+        if start_str:
+            time_clauses.append("logtime >= ?")
+            time_params.append(start_str)
+        if end_str:
+            time_clauses.append("logtime <= ?")
+            time_params.append(end_str)
+
+        f_clauses, f_params = self._build_filter_clauses(filters)
+        all_clauses = time_clauses + f_clauses
+        all_params = time_params + f_params
+
+        where_sql = f" WHERE {' AND '.join(all_clauses)}" if all_clauses else ""
+        time_where_sql = f" WHERE {' AND '.join(time_clauses)}" if time_clauses else ""
+
+        bucket_expr, granularity = self._bucket_expression(dt_start, dt_end)
+
+        def run_group(expr: str, limit: Optional[int] = None, with_blocked: bool = False) -> List[Dict[str, Any]]:
+            blocked_col = (
+                ", SUM(CASE WHEN LOWER(COALESCE(action, '')) = 'blocked' THEN 1 ELSE 0 END) AS blocked"
+                if with_blocked
+                else ""
+            )
+            limit_sql = f" LIMIT {int(limit)}" if limit else ""
+            sql = (
+                f"SELECT {expr} AS key, COUNT(*) AS count{blocked_col} "
+                f"FROM {self.table_name}{where_sql} "
+                f"GROUP BY key ORDER BY count DESC{limit_sql}"
+            )
+            rows = self._query(sql, all_params, fetch=True) or []
+            merged: Dict[str, Dict[str, Any]] = {}
+            for r in rows:
+                k = self._clean_dim_value(r.get("key"))
+                if k not in merged:
+                    merged[k] = {"key": k, "count": 0}
+                    if with_blocked:
+                        merged[k]["blocked"] = 0
+                merged[k]["count"] += int(r.get("count") or 0)
+                if with_blocked:
+                    merged[k]["blocked"] += int(r.get("blocked") or 0)
+            return sorted(merged.values(), key=lambda x: x["count"], reverse=True)
+
+        summary_sql = f"""
+            SELECT
+                COUNT(*) AS total_events,
+                AVG(CAST(score AS DOUBLE)) AS avg_score,
+                MAX(score) AS max_score,
+                AVG(TRY_CAST(json_extract_string(CAST(http_json AS JSON), '$.duration') AS DOUBLE)) AS avg_duration_s,
+                SUM(TRY_CAST(json_extract_string(CAST(http_json AS JSON), '$.request.bytes') AS UBIGINT)) AS bytes_in,
+                SUM(TRY_CAST(json_extract_string(CAST(http_json AS JSON), '$.response.bytes') AS UBIGINT)) AS bytes_out
+            FROM {self.table_name}{where_sql}
+        """
+        summary_rows = self._query(summary_sql, all_params, fetch=True) or [{}]
+        summary = summary_rows[0] if summary_rows else {}
+        total_events = int(summary.get("total_events") or 0)
+
+        avg_dur_s = summary.get("avg_duration_s")
+        metrics = {
+            "avg_score": round(float(summary["avg_score"]), 2) if summary.get("avg_score") is not None else None,
+            "max_score": int(summary["max_score"]) if summary.get("max_score") is not None else None,
+            "avg_duration_ms": round(float(avg_dur_s) * 1000.0, 2) if avg_dur_s is not None else None,
+            "bytes_in": int(summary["bytes_in"]) if summary.get("bytes_in") is not None else None,
+            "bytes_out": int(summary["bytes_out"]) if summary.get("bytes_out") is not None else None,
+        }
+
+        timeline_sql = f"""
+            SELECT
+                {bucket_expr} AS bucket,
+                LOWER(COALESCE(NULLIF(TRIM(action), ''), 'unknown')) AS decision,
+                COUNT(*) AS count,
+                SUM(TRY_CAST(json_extract_string(CAST(http_json AS JSON), '$.request.bytes') AS UBIGINT)) AS bytes_in,
+                SUM(TRY_CAST(json_extract_string(CAST(http_json AS JSON), '$.response.bytes') AS UBIGINT)) AS bytes_out
+            FROM {self.table_name}{where_sql}
+            GROUP BY bucket, decision
+            ORDER BY bucket ASC
+        """
+        t_rows = self._query(timeline_sql, all_params, fetch=True) or []
+        t_map: Dict[str, Dict[str, Any]] = {}
+        for r in t_rows:
+            b = r.get("bucket")
+            if not b:
+                continue
+            if b not in t_map:
+                t_map[b] = {
+                    "bucket": b,
+                    "allowed": 0,
+                    "blocked": 0,
+                    "warn": 0,
+                    "unknown": 0,
+                    "total": 0,
+                    "bytes_in": 0,
+                    "bytes_out": 0,
+                }
+            dec = str(r.get("decision") or "unknown").lower()
+            if dec not in ("allowed", "blocked", "warn"):
+                dec = "unknown"
+            cnt = int(r.get("count") or 0)
+            t_map[b][dec] += cnt
+            t_map[b]["total"] += cnt
+            t_map[b]["bytes_in"] += int(r.get("bytes_in") or 0)
+            t_map[b]["bytes_out"] += int(r.get("bytes_out") or 0)
+
+        # Top triggered WAF rules from audit_json.messages
+        rules_sql = f"SELECT audit_json FROM {self.table_name}{where_sql}"
+        rule_counts: Dict[str, Dict[str, Any]] = {}
+        for r in self._query(rules_sql, all_params, fetch=True) or []:
+            raw_audit = r.get("audit_json")
+            if not raw_audit:
+                continue
+            try:
+                audit_obj = json.loads(raw_audit) if isinstance(raw_audit, str) else raw_audit
+            except Exception:
+                continue
+            for m in (audit_obj.get("messages") or []) if isinstance(audit_obj, dict) else []:
+                if not isinstance(m, dict):
+                    continue
+                code = str(m.get("rule_code") or m.get("ruleId") or "").strip() or "unknown"
+                if code not in rule_counts:
+                    rule_counts[code] = {
+                        "rule_code": code,
+                        "message": str(m.get("message") or m.get("text") or ""),
+                        "severity": self._clean_dim_value(m.get("severity")),
+                        "count": 0,
+                    }
+                rule_counts[code]["count"] += 1
+        top_rules = sorted(rule_counts.values(), key=lambda x: x["count"], reverse=True)[:10]
+
+        # Distinct filter options within the selected time range
+        def distinct_opts(expr: str) -> List[str]:
+            sql = f"SELECT DISTINCT {expr} AS val FROM {self.table_name}{time_where_sql}"
+            vals = set()
+            for row in self._query(sql, time_params, fetch=True) or []:
+                cleaned = self._clean_dim_value(row.get("val"))
+                if cleaned != "unknown":
+                    vals.add(cleaned)
+            return sorted(vals)
+
+        service_expr = "COALESCE(json_extract_string(CAST(service_json AS JSON), '$.name'), json_extract_string(CAST(service_json AS JSON), '$._id'), service_id)"
+        sensor_expr = "COALESCE(json_extract_string(CAST(sensor_json AS JSON), '$.name'), json_extract_string(CAST(sensor_json AS JSON), '$._id'))"
+        audit_mode_expr = "json_extract_string(CAST(audit_json AS JSON), '$.mode')"
+        mtls_expr = "CASE WHEN json_extract_string(CAST(mtls_json AS JSON), '$.verified') = 'true' THEN 'verified' WHEN json_extract_string(CAST(mtls_json AS JSON), '$.verified') = 'false' THEN 'unverified' ELSE 'unknown' END"
+
+        return {
+            "total_events": total_events,
+            "granularity": granularity,
+            "decisions": run_group("LOWER(action)"),
+            "timeline": list(t_map.values()),
+            "top_services": run_group(service_expr, limit=10, with_blocked=True),
+            "top_routes": run_group("route_name", limit=10, with_blocked=True),
+            "top_sensors": run_group(sensor_expr, limit=10, with_blocked=True),
+            "audit_modes": run_group(audit_mode_expr),
+            "blocked_by": run_group("blocked_by", limit=10),
+            "top_rules": top_rules,
+            "http_methods": run_group("UPPER(json_extract_string(CAST(http_json AS JSON), '$.request.method'))", limit=10),
+            "status_codes": run_group("json_extract_string(CAST(http_json AS JSON), '$.response.status_code')", limit=10),
+            "geo_countries": run_group("json_extract_string(CAST(geoip_json AS JSON), '$.country_code')", limit=10),
+            "reputation_actions": run_group("json_extract_string(CAST(reputation_json AS JSON), '$.action')"),
+            "ipxa_statuses": run_group("ipxa"),
+            "rate_limit_actions": run_group("json_extract_string(CAST(rate_limit_json AS JSON), '$.action')"),
+            "mtls_statuses": run_group(mtls_expr),
+            "metrics": metrics,
+            "filter_options": {
+                "services": distinct_opts(service_expr),
+                "routes": distinct_opts("route_name"),
+                "sensors": distinct_opts(sensor_expr),
+                "audit_modes": distinct_opts(audit_mode_expr),
+            },
+        }

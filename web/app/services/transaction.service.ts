@@ -2,7 +2,7 @@ import {Injectable, Injector} from '@angular/core';
 import {HttpParams} from '@angular/common/http';
 import {Observable} from 'rxjs';
 import {PageMeta} from '../models/shared';
-import {TransactionFilter, TransactionLog} from '../models/transaction';
+import {SecurityInsightsFilter, SecurityInsightsResponse, TransactionFilter, TransactionLog} from '../models/transaction';
 import {APIService} from './api.service';
 import {LocalStorageService} from './localstorage.service';
 import moment from 'moment';
@@ -69,5 +69,18 @@ export class TransactionService extends APIService<TransactionLog, number> {
             options.params = options.params.append("size", pagination.per_page);
         }
         return this.httpClient.post<any>(this.END_POINT, f, options);
+    }
+
+    getSecurityInsights(filter: SecurityInsightsFilter): Observable<SecurityInsightsResponse> {
+        const body: Record<string, any> = {
+            logtime_start: moment(filter.start).utc().format(this._API_DATA_FORMAT),
+            logtime_end: moment(filter.end).utc().format(this._API_DATA_FORMAT),
+        };
+        if (filter.service) body['service'] = filter.service;
+        if (filter.route_name) body['route_name'] = filter.route_name;
+        if (filter.sensor) body['sensor'] = filter.sensor;
+        if (filter.audit_mode) body['audit_mode'] = filter.audit_mode;
+        if (filter.decision && filter.decision !== 'all') body['decision'] = filter.decision;
+        return this.httpClient.post<SecurityInsightsResponse>(`${this.END_POINT}/stats/insights`, body);
     }
 }

@@ -78,6 +78,36 @@ def st_tpm():
         return response_data([])
 
 
+@routes.route("/stats/insights", methods=["POST"])
+@has_any_authority(authorities=["viewer", "superuser"])
+def st_insights():
+    req = request.json or {}
+    st_val = req.get("logtime_start")
+    ed_val = req.get("logtime_end")
+    st_date = parse_date(st_val, datetime.now(env_config.TZ))
+    ed_date = parse_date(ed_val, datetime.now(env_config.TZ))
+
+    filters = {}
+    if req.get("service"):
+        filters["service.name"] = req["service"]
+    if req.get("route_name"):
+        filters["route_name"] = req["route_name"]
+    if req.get("sensor"):
+        filters["sensor.name"] = req["sensor"]
+    if req.get("audit_mode"):
+        filters["audit.mode"] = req["audit_mode"]
+    if req.get("decision") and str(req["decision"]).lower() != "all":
+        filters["action"] = str(req["decision"]).lower()
+
+    with get_transaction_storage() as dao:
+        insights = dao.get_security_insights(
+            dt_start=st_date,
+            dt_end=ed_date,
+            filters=filters or None,
+        )
+        return response_data(insights)
+
+
 @routes.route("/<trn_id>", methods=["GET"])
 @has_any_authority(authorities=["viewer", "superuser"])
 def get(trn_id):

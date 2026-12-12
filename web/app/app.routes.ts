@@ -12,8 +12,8 @@ import {ServiceListComponent} from './view/service-list/service-list.component';
 import {ServiceFormComponent} from './view/service-form/service-form.component';
 import {AccountComponent} from './view/account-form/account-form.component';
 import {TransactionListComponent} from './view/transaction-list/transaction-list.component';
+import {SecurityInsightsComponent} from './view/security-insights/security-insights.component';
 import {ConfigFormComponent} from './view/config-form/config-form.component';
-import {DashboardHomeComponent} from "./view/dashboard-home/dashboard-home.component";
 import {UserListComponent} from "./view/user-list/user-list.component";
 import {UserFormComponent} from "./view/user-form/user-form.component";
 import {RuleCategoryListComponent} from "./view/rulecat-list/rulecat-list.component";
@@ -32,8 +32,8 @@ export const routes: Routes = [
         path: '',
         component: AdminLayoutComponent,
         children: [
-            {path: '', redirectTo: 'dashboard', pathMatch: 'full'},
-            {path: 'dashboard', component: DashboardHomeComponent},
+            {path: '', redirectTo: 'security-insights', pathMatch: 'full'},
+            {path: 'security-insights', component: SecurityInsightsComponent},
             {path: 'trn', component: TransactionListComponent},
             {
                 path: 'service',
@@ -90,7 +90,7 @@ export const routes: Routes = [
     },
     {
         path: '**',
-        redirectTo: 'dashboard',
+        redirectTo: 'security-insights',
         pathMatch: 'full'
     }
 ];

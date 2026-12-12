@@ -58,13 +58,13 @@
     "LOGOUT": "Log Out"
   },
   "VIEW": {
-    "DASHBOARD": {
-      "LINK": "Security Overview"
-    },
     "TRANSACTION": {
       "LINK": "Threat Detection Log",
       "TITLE": "Threat Detection Log",
       "SUBTITLE": "List all transaction logs in parsed and raw format"
+    },
+    "SECURITY_INSIGHTS": {
+      "LINK": "Security Insights"
     },
     "SERVICE": {
       "LINK": "Services",
@@ -536,56 +536,6 @@
     "VALUE_BEFORE": "Before",
     "VALUE_AFTER": "After"
   },
-  "DASHBOARD_PAGE": {
-    "TITLE": "Security Overview",
-    "SUBTITLE": "Real-time threat monitoring, traffic throughput, and system health status",
-    "REFRESH_LABEL": "Refresh",
-    "REFRESH_5S": "Refresh: 5s",
-    "REFRESH_10S": "Refresh: 10s",
-    "REFRESH_15S": "Refresh: 15s",
-    "REFRESH_30S": "Refresh: 30s",
-    "REFRESH_60S": "Refresh: 60s",
-    "REFRESH_OFF": "Refresh: Off",
-    "TOTAL_UPSTREAMS": "Total Upstreams",
-    "CONFIGURED_BACKENDS": "Configured Backends",
-    "TOTAL_REQUESTS": "Total Requests",
-    "BLOCKED": "Blocked",
-    "WARN": "Warn",
-    "PROTECTED_ASSETS": "Protected Assets",
-    "ACTIVE_ROUTES": "Active Routes",
-    "SYSTEM_HEALTH": "System Health",
-    "HEALTHY": "HEALTHY",
-    "DEGRADED": "DEGRADED",
-    "ACTIVE_NODES": "{{count}} Active Nodes",
-    "IPXA_TITLE": "IPXA Intelligence",
-    "IPXA_ONLINE": "ONLINE",
-    "IPXA_OFFLINE": "OFFLINE",
-    "IPXA_UNAVAILABLE": "Service Unavailable",
-    "IPXA_GEOIP_LABEL": "GeoIP Database",
-    "IPXA_RBL_LABEL": "RBL Threat Rules",
-    "IPXA_FEEDS_LABEL": "Threat Feeds",
-    "IPXA_DETAILS_TOOLTIP": "GeoIP: {{geoip}} entries | RBL: {{rbl}} rules | Feeds: {{bypass}} bypass, {{rep}} reputation | Cache: {{cache}} entries",
-    "BANDWIDTH_TITLE": "Bandwidth Throughput",
-    "BANDWIDTH_DESC": "Data volume transferred (Bytes In vs Bytes Out)",
-    "BYTES_IN": "BYTES IN",
-    "BYTES_OUT": "BYTES OUT",
-    "LAST_24H": "Last 24h",
-    "REQUESTS_TITLE": "Request Volume",
-    "REQUESTS_DESC": "Transaction rate over time (req/min)",
-    "PEAK": "PEAK",
-    "AVG": "AVG",
-    "REQ_PER_MIN": "req/m",
-    "THREAT_LOGS_TITLE": "Threat Detection Log",
-    "THREAT_LOGS_DESC": "Recent inspected transactions",
-    "VIEW_ALL_TRANSACTIONS": "View all transactions",
-    "TH_TIMESTAMP": "TIMESTAMP",
-    "TH_EVENT_ROUTE": "EVENT / ROUTE",
-    "TH_CLIENT_IP": "CLIENT IP",
-    "TH_STATUS": "STATUS",
-    "NO_LOGS": "No threat logs recorded yet",
-    "HTTP_REQUEST": "HTTP Request",
-    "SERVICE": "Service"
-  },
   "TRANSACTION": {
     "VIEW_RAW_JSON": "View Details",
     "DETAILS_TITLE": "Threat Detection Details",
@@ -883,6 +833,77 @@
       "EXPORT_ERROR": "Failed to export rule category",
       "IMPORTED": "SecLang archive imported successfully",
       "IMPORT_ERROR": "Failed to import SecLang archive"
+    }
+  },
+  "SECURITY_INSIGHTS": {
+    "TITLE": "Security Insights",
+    "SUBTITLE": "Aggregated security analytics across consolidated NXGuard events (UTC)",
+    "CUSTOM_RANGE": "Custom",
+    "RESET_FILTERS": "Reset Filters",
+    "UNAVAILABLE": "Unavailable",
+    "UNKNOWN": "Unknown",
+    "NO_TRIGGERED_RULES": "No WAF rules triggered for the selected filters.",
+    "ERROR_TITLE": "Unable to load Security Insights",
+    "ERROR_DESC": "An error occurred while aggregating transaction events.",
+    "RETRY": "Retry",
+    "EMPTY_TITLE": "No events in selected window",
+    "EMPTY_DESC": "No consolidated events matched the current UTC time range and filters.",
+    "REFRESH": {
+      "LABEL": "Refresh",
+      "5S": "Refresh: 5s",
+      "10S": "Refresh: 10s",
+      "15S": "Refresh: 15s",
+      "30S": "Refresh: 30s",
+      "60S": "Refresh: 60s",
+      "OFF": "Refresh: Off"
+    },
+    "FILTERS": {
+      "ALL": "All",
+      "SERVICE": "Service",
+      "ROUTE": "Route",
+      "SENSOR": "Sensor",
+      "AUDIT_MODE": "Audit Mode",
+      "DECISION": "Decision"
+    },
+    "DECISIONS": {
+      "ALLOWED": "Allowed",
+      "BLOCKED": "Blocked",
+      "WARN": "Warn",
+      "UNKNOWN": "Unknown"
+    },
+    "KPI": {
+      "TOTAL_EVENTS": "Total Events",
+      "BLOCKED": "Blocked",
+      "ALLOWED": "Allowed",
+      "ANOMALY_SCORE": "Avg Anomaly Score",
+      "MAX_SCORE": "Max",
+      "AVG_DURATION": "Avg Duration",
+      "TRAFFIC_IN_OUT": "In / Out"
+    },
+    "PANELS": {
+      "TIMELINE": "Event Timeline (UTC)",
+      "TIMELINE_SUB": "Consolidated decisions over the selected UTC range",
+      "DECISIONS": "Decision Distribution",
+      "DECISIONS_SUB": "Share of allowed, blocked, warn, and unknown events",
+      "BANDWIDTH_TITLE": "Bandwidth Throughput",
+      "BANDWIDTH_DESC": "Data volume transferred (Bytes In vs Bytes Out)",
+      "BYTES_IN": "BYTES IN",
+      "BYTES_OUT": "BYTES OUT",
+      "TOP_SERVICES": "Top Services",
+      "TOP_ROUTES": "Top Routes",
+      "TOP_SENSORS": "Top Sensors",
+      "TOP_RULES": "Top Triggered WAF Rules",
+      "WAF_ENFORCEMENT": "WAF Enforcement & Sources",
+      "AUDIT_MODES": "Audit Modes",
+      "BLOCKED_BY": "Blocked By",
+      "HTTP_PROFILE": "HTTP Profile",
+      "METHODS": "HTTP Methods",
+      "STATUS_CODES": "Response Status Codes",
+      "EDGE_INTEL": "Edge Controls & Threat Intelligence",
+      "REPUTATION": "Reputation",
+      "GEOIP": "GeoIP Countries",
+      "RATE_LIMIT": "Rate Limit",
+      "MTLS": "mTLS Verification"
     }
   }
 }

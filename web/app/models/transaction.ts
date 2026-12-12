@@ -154,3 +154,73 @@ export interface TransactionLog {
     score: number;
     audit?: TransactionAudit;
 }
+
+export type SecurityInsightsTimeRange = '15m' | '1h' | '24h' | '7d' | 'custom';
+export type SecurityInsightsDecision = 'all' | 'blocked' | 'allowed';
+
+export interface SecurityInsightsFilter {
+    start: Date;
+    end: Date;
+    service?: string;
+    route_name?: string;
+    sensor?: string;
+    audit_mode?: string;
+    decision?: SecurityInsightsDecision;
+}
+
+export interface InsightBucket {
+    key: string;
+    count: number;
+    blocked?: number;
+}
+
+export interface InsightTimelinePoint {
+    bucket: string;
+    allowed: number;
+    blocked: number;
+    warn: number;
+    unknown: number;
+    total: number;
+    bytes_in?: number | null;
+    bytes_out?: number | null;
+}
+
+export interface InsightRuleItem {
+    rule_code: string;
+    message: string;
+    severity: string;
+    count: number;
+}
+
+export interface SecurityInsightsResponse {
+    total_events: number;
+    granularity: 'minute' | 'hour' | 'day';
+    decisions: InsightBucket[];
+    timeline: InsightTimelinePoint[];
+    top_services: InsightBucket[];
+    top_routes: InsightBucket[];
+    top_sensors: InsightBucket[];
+    audit_modes: InsightBucket[];
+    blocked_by: InsightBucket[];
+    top_rules: InsightRuleItem[];
+    http_methods: InsightBucket[];
+    status_codes: InsightBucket[];
+    geo_countries: InsightBucket[];
+    reputation_actions: InsightBucket[];
+    ipxa_statuses: InsightBucket[];
+    rate_limit_actions: InsightBucket[];
+    mtls_statuses: InsightBucket[];
+    metrics: {
+        avg_score: number | null;
+        max_score: number | null;
+        avg_duration_ms: number | null;
+        bytes_in: number | null;
+        bytes_out: number | null;
+    };
+    filter_options: {
+        services: string[];
+        routes: string[];
+        sensors: string[];
+        audit_modes: string[];
+    };
+}

@@ -249,7 +249,7 @@ volumes:
   readonly gotestwafCode = `docker run --rm \\
   --shm-size=2g \\
   --add-host localhost:host-gateway \\
-  -v "\${PWD}/.github/pages/src/assets/reports:/app/reports" \\
+  -v "\${PWD}:/app/reports" \\
   wallarm/gotestwaf \\
   --addDebugHeader \\
   --url=http://localhost:8080/ipxa/ \\
