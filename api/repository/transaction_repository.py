@@ -228,9 +228,14 @@ class TransactionDao(DuckDAO):
                 continue
 
             if isinstance(val, list):
-                placeholders = ", ".join(["?"] * len(val))
-                where_clauses.append(f"{expr} IN ({placeholders})")
-                params.extend(val)
+                if is_like:
+                    like_parts = [f"{expr} LIKE ?" for _ in val]
+                    where_clauses.append(f"({' OR '.join(like_parts)})")
+                    params.extend(f"%{v}%" for v in val)
+                else:
+                    placeholders = ", ".join(["?"] * len(val))
+                    where_clauses.append(f"{expr} IN ({placeholders})")
+                    params.extend(val)
             elif isinstance(val, dict):
                 cls._append_dict_condition(expr, val, where_clauses, params)
             elif is_like:
@@ -578,7 +583,7 @@ class TransactionDao(DuckDAO):
         return "strftime(TRY_CAST(logtime AS TIMESTAMP), '%Y-%m-%d 00:00:00')", "day"
 
     def get_security_insights(
-        self, dt_start=None, dt_end=None, filters=None
+        self, dt_start=None, dt_end=None, filters=None, rule_cat_map: Optional[Dict[str, Dict[str, Any]]] = None
     ) -> Dict[str, Any]:
         """Aggregates security insights metrics from consolidated transaction events."""
         start_str = dt_start.strftime(config.DATETIME_FMT) if dt_start else None
@@ -711,11 +716,12 @@ class TransactionDao(DuckDAO):
             t_map[b]["bytes_in"] += int(r.get("bytes_in") or 0)
             t_map[b]["bytes_out"] += int(r.get("bytes_out") or 0)
 
-        # Top triggered WAF rules, OWASP_CRS/ & capec/ tag categories, and observed ModSecurity messages by audit.mode
+        # Top triggered WAF rules, NXGuard Rule Categories, and observed ModSecurity messages by audit.mode
         rules_sql = f"SELECT audit_json FROM {self.table_name}{where_sql}"
         rule_counts: Dict[str, Dict[str, Any]] = {}
         mode_msg_counts: Dict[str, Dict[str, Any]] = {}
-        tag_stats: Dict[str, Dict[str, Any]] = {}
+        cat_stats: Dict[str, Dict[str, Any]] = {}
+        cat_lookup = rule_cat_map or {}
         for r in self._query(rules_sql, all_params, fetch=True) or []:
             raw_audit = r.get("audit_json")
             if not raw_audit:
@@ -733,7 +739,7 @@ class TransactionDao(DuckDAO):
                     mode_msg_counts[mode_key] = {"mode": mode_key, "event_count": 0, "message_count": 0}
                 mode_msg_counts[mode_key]["event_count"] += 1
                 mode_msg_counts[mode_key]["message_count"] += len(msgs)
-            seen_tags_in_tx = set()
+            seen_cats_in_tx = set()
             for m in msgs:
                 if not isinstance(m, dict):
                     continue
@@ -746,61 +752,54 @@ class TransactionDao(DuckDAO):
                         "count": 0,
                     }
                 rule_counts[code]["count"] += 1
-                for raw_tag in m.get("tags") or []:
-                    tag_str = str(raw_tag or "").strip()
-                    lower_tag = tag_str.lower()
-                    if (
-                        lower_tag.startswith("owasp_crs/")
-                        or lower_tag.startswith("capec/")
-                        or lower_tag.startswith("attack-")
-                        or (
-                            "/" in lower_tag
-                            and not lower_tag.startswith(("paranoia-level/", "pci/", "ver/"))
-                        )
-                    ):
-                        if lower_tag.startswith("owasp_crs/"):
-                            prefix = "OWASP_CRS"
-                        elif lower_tag.startswith("capec/"):
-                            prefix = "capec"
-                        elif lower_tag.startswith("attack-"):
-                            prefix = "attack"
-                        else:
-                            prefix = tag_str.split("/", 1)[0]
-                        if tag_str not in tag_stats:
-                            tag_stats[tag_str] = {
-                                "tag": tag_str,
-                                "prefix": prefix,
-                                "occurrences": 0,
-                                "unique_transactions": 0,
-                                "rules": {},
-                            }
-                        tag_stats[tag_str]["occurrences"] += 1
-                        if tag_str not in seen_tags_in_tx:
-                            seen_tags_in_tx.add(tag_str)
-                            tag_stats[tag_str]["unique_transactions"] += 1
-                        tag_rules = tag_stats[tag_str]["rules"]
-                        if code not in tag_rules:
-                            tag_rules[code] = {
-                                "rule_code": code,
-                                "message": str(m.get("message") or m.get("text") or ""),
-                                "severity": self._clean_dim_value(m.get("severity")),
-                                "count": 0,
-                            }
-                        tag_rules[code]["count"] += 1
+
+                cat_meta = cat_lookup.get(code)
+                cat_id = cat_meta["category_id"] if cat_meta else "unknown"
+                cat_name = cat_meta["category_name"] if cat_meta else "unknown"
+                cat_phase = cat_meta.get("phase") if cat_meta else None
+                cat_provider = cat_meta.get("provider", "unknown") if cat_meta else "unknown"
+
+                if cat_id not in cat_stats:
+                    cat_stats[cat_id] = {
+                        "category_id": cat_id,
+                        "category_name": cat_name,
+                        "phase": cat_phase,
+                        "provider": cat_provider,
+                        "occurrences": 0,
+                        "unique_transactions": 0,
+                        "rules": {},
+                    }
+                cat_stats[cat_id]["occurrences"] += 1
+                if cat_id not in seen_cats_in_tx:
+                    seen_cats_in_tx.add(cat_id)
+                    cat_stats[cat_id]["unique_transactions"] += 1
+
+                cat_rules = cat_stats[cat_id]["rules"]
+                if code not in cat_rules:
+                    cat_rules[code] = {
+                        "rule_code": code,
+                        "message": str(m.get("message") or m.get("text") or ""),
+                        "severity": self._clean_dim_value(m.get("severity")),
+                        "count": 0,
+                    }
+                cat_rules[code]["count"] += 1
+
         top_rules = sorted(rule_counts.values(), key=lambda x: x["count"], reverse=True)[:10]
         modsec_messages_by_mode = sorted(mode_msg_counts.values(), key=lambda x: x["message_count"], reverse=True)
-        tag_categories = []
-        for ts in sorted(
-            tag_stats.values(),
+        inspection_categories = []
+        for cs in sorted(
+            cat_stats.values(),
             key=lambda x: (x["unique_transactions"], x["occurrences"]),
             reverse=True,
-        )[:15]:
-            tag_categories.append({
-                "tag": ts["tag"],
-                "prefix": ts["prefix"],
-                "occurrences": ts["occurrences"],
-                "unique_transactions": ts["unique_transactions"],
-                "top_rules": sorted(ts["rules"].values(), key=lambda x: x["count"], reverse=True)[:10],
+        )[:20]:
+            inspection_categories.append({
+                "category_id": cs["category_id"],
+                "category_name": cs["category_name"],
+                "phase": cs["phase"],
+                "provider": cs["provider"],
+                "occurrences": cs["occurrences"],
+                "unique_transactions": cs["unique_transactions"],
+                "top_rules": sorted(cs["rules"].values(), key=lambda x: x["count"], reverse=True)[:10],
             })
 
         # Sources grouped by source.ip and geoip.country_code with reputation, blocked count, and highest score
@@ -1048,7 +1047,7 @@ class TransactionDao(DuckDAO):
             "audit_modes": run_group(audit_mode_expr),
             "blocked_by": run_group("blocked_by", limit=10),
             "top_rules": top_rules,
-            "tag_categories": tag_categories,
+            "inspection_categories": inspection_categories,
             "top_sources": top_sources,
             "service_route_latency": service_route_latency,
             "silent_signals": silent_signals,

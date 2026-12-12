@@ -410,17 +410,30 @@ class ElasticsearchService:
         filter_dict = cls._normalize_filters(filters)
         for key, val in filter_dict.items():
             if key in ["rule_code", "audit.rule_code", "audit.messages.rule_code"]:
-                rule_val = str(val)
-                must_clauses.append(
-                    {
-                        "bool": {
-                            "should": [
-                                {"term": {"audit.messages.rule_code": rule_val}},
-                                {"term": {"audit.messages.ruleId": rule_val}},
-                            ]
+                if isinstance(val, list):
+                    rule_vals = [str(v) for v in val]
+                    must_clauses.append(
+                        {
+                            "bool": {
+                                "should": [
+                                    {"terms": {"audit.messages.rule_code": rule_vals}},
+                                    {"terms": {"audit.messages.ruleId": rule_vals}},
+                                ]
+                            }
                         }
-                    }
-                )
+                    )
+                else:
+                    rule_val = str(val)
+                    must_clauses.append(
+                        {
+                            "bool": {
+                                "should": [
+                                    {"term": {"audit.messages.rule_code": rule_val}},
+                                    {"term": {"audit.messages.ruleId": rule_val}},
+                                ]
+                            }
+                        }
+                    )
                 continue
 
             if key.startswith("header.") or key.startswith("http.request.headers."):
@@ -681,7 +694,7 @@ class ElasticsearchService:
         return "1d", "day"
 
     def get_security_insights(
-        self, dt_start=None, dt_end=None, filters=None
+        self, dt_start=None, dt_end=None, filters=None, rule_cat_map: Optional[Dict[str, Dict[str, Any]]] = None
     ) -> Dict[str, Any]:
         """Aggregates security insights metrics from Elasticsearch."""
         interval, granularity = self._es_bucket_interval(dt_start, dt_end)
@@ -709,7 +722,7 @@ class ElasticsearchService:
             "audit_modes": [],
             "blocked_by": [],
             "top_rules": [],
-            "tag_categories": [],
+            "inspection_categories": [],
             "top_sources": [],
             "service_route_latency": [],
             "silent_signals": [],
@@ -778,7 +791,7 @@ class ElasticsearchService:
                 "audit_modes": terms_agg("audit.mode", size=10),
                 "blocked_by": terms_agg("blocked_by", size=10),
                 "top_rules": {
-                    "terms": {"field": "audit.messages.rule_code", "size": 10},
+                    "terms": {"field": "audit.messages.rule_code", "size": 100},
                     "aggs": {
                         "sample": {
                             "top_hits": {
@@ -1049,47 +1062,39 @@ class ElasticsearchService:
                 for mb in aggs.get("modsec_by_mode", {}).get("modes", {}).get("buckets", [])
             ]
 
-            tag_categories = []
-            for tb in aggs.get("tag_categories", {}).get("buckets", []):
-                tag_str = str(tb.get("key") or "").strip()
-                if not tag_str:
-                    continue
-                lower_tag = tag_str.lower()
-                if lower_tag.startswith("owasp_crs/"):
-                    prefix = "OWASP_CRS"
-                elif lower_tag.startswith("capec/"):
-                    prefix = "capec"
-                elif lower_tag.startswith("attack-"):
-                    prefix = "attack"
-                else:
-                    prefix = tag_str.split("/", 1)[0] if "/" in tag_str else "custom"
-                doc_cnt = int(tb.get("doc_count") or 0)
-                cat_rules = []
-                for crb in tb.get("top_rules", {}).get("buckets", []):
-                    c_code = str(crb.get("key") or "unknown")
-                    c_msg = ""
-                    c_sev = "unknown"
-                    c_hits = crb.get("sample", {}).get("hits", {}).get("hits", [])
-                    if c_hits:
-                        c_msgs = c_hits[0].get("_source", {}).get("audit", {}).get("messages", []) or []
-                        for cm in c_msgs:
-                            if str(cm.get("rule_code") or cm.get("ruleId") or "") == c_code:
-                                c_msg = str(cm.get("message") or "")
-                                c_sev = self._clean_dim_value(cm.get("severity"))
-                                break
-                    cat_rules.append({
-                        "rule_code": c_code,
-                        "message": c_msg,
-                        "severity": c_sev,
-                        "count": int(crb.get("doc_count") or 0),
-                    })
-                tag_categories.append({
-                    "tag": tag_str,
-                    "prefix": prefix,
-                    "occurrences": doc_cnt,
-                    "unique_transactions": doc_cnt,
-                    "top_rules": cat_rules,
-                })
+            cat_lookup = rule_cat_map or {}
+            cat_stats: Dict[str, Dict[str, Any]] = {}
+            for r_item in top_rules:
+                rc = r_item["rule_code"]
+                cnt = r_item["count"]
+                cat_meta = cat_lookup.get(rc)
+                cat_id = cat_meta["category_id"] if cat_meta else "unknown"
+                cat_name = cat_meta["category_name"] if cat_meta else "unknown"
+                cat_phase = cat_meta.get("phase") if cat_meta else None
+                cat_provider = cat_meta.get("provider", "unknown") if cat_meta else "unknown"
+                if cat_id not in cat_stats:
+                    cat_stats[cat_id] = {
+                        "category_id": cat_id,
+                        "category_name": cat_name,
+                        "phase": cat_phase,
+                        "provider": cat_provider,
+                        "occurrences": 0,
+                        "unique_transactions": 0,
+                        "top_rules": [],
+                    }
+                cat_stats[cat_id]["occurrences"] += cnt
+                cat_stats[cat_id]["unique_transactions"] = max(cat_stats[cat_id]["unique_transactions"], cnt)
+                cat_stats[cat_id]["top_rules"].append(r_item)
+
+            inspection_categories = []
+            for cs in sorted(
+                cat_stats.values(),
+                key=lambda x: (x["unique_transactions"], x["occurrences"]),
+                reverse=True,
+            )[:20]:
+                cs["top_rules"] = sorted(cs["top_rules"], key=lambda x: x["count"], reverse=True)[:10]
+                inspection_categories.append(cs)
+            top_rules = top_rules[:10]
 
             top_sources = []
             for sb in aggs.get("top_sources", {}).get("buckets", []):
@@ -1219,7 +1224,7 @@ class ElasticsearchService:
                 "audit_modes": parse_buckets("audit_modes"),
                 "blocked_by": parse_buckets("blocked_by"),
                 "top_rules": top_rules,
-                "tag_categories": tag_categories,
+                "inspection_categories": inspection_categories,
                 "top_sources": top_sources,
                 "service_route_latency": service_route_latency,
                 "silent_signals": silent_signals,

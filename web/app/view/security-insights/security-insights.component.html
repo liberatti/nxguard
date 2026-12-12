@@ -409,14 +409,14 @@
             </mat-card-content>
         </mat-card>
 
-        <!-- Inspection Categories (expandable to show Top Triggered WAF Rules per category) -->
+        <!-- Inspection Categories (grouped by NXGuard RuleCategory, expandable to Top Triggered WAF Rules) -->
         <mat-card class="panel-card span-full" id="insights-inspection-rules">
             <mat-card-header>
                 <mat-card-title>{{ 'SECURITY_INSIGHTS.PANELS.TAG_CATEGORIES' | translate }}</mat-card-title>
                 <mat-card-subtitle>{{ 'SECURITY_INSIGHTS.PANELS.TAG_CATEGORIES_SUB' | translate }}</mat-card-subtitle>
             </mat-card-header>
             <mat-card-content>
-                @if (!insights.tag_categories.length) {
+                @if (!insights.inspection_categories.length) {
                 <p class="panel-empty">{{ 'SECURITY_INSIGHTS.PANELS.NO_TAGS' | translate }}</p>
                 } @else {
                 <div class="table-scroll">
@@ -424,40 +424,56 @@
                         <thead>
                             <tr>
                                 <th class="expand-col"></th>
-                                <th>Category Tag</th>
+                                <th>{{ 'RULECAT.FIELDS.ID' | translate }}</th>
+                                <th>{{ 'RULECAT.FIELDS.NAME' | translate }}</th>
+                                <th>{{ 'RULECAT.FIELDS.PHASE' | translate }}</th>
+                                <th>{{ 'RULECAT.FIELDS.PROVIDER' | translate }}</th>
                                 <th class="num-col">{{ 'SECURITY_INSIGHTS.PANELS.UNIQUE_TX' | translate }}</th>
                                 <th class="num-col">{{ 'SECURITY_INSIGHTS.PANELS.OCCURRENCES' | translate }}</th>
                                 <th class="action-col"></th>
                             </tr>
                         </thead>
                         <tbody>
-                            @for (t of insights.tag_categories; track t.tag) {
-                            <tr class="clickable-row" [class.expanded-parent-row]="expandedTag === t.tag"
-                                (click)="toggleTagExpand(t.tag)">
+                            @for (cat of insights.inspection_categories; track cat.category_id) {
+                            <tr class="clickable-row" [class.expanded-parent-row]="expandedCategory === cat.category_id"
+                                (click)="toggleCategoryExpand(cat.category_id)">
                                 <td class="expand-col">
-                                    <mat-icon class="expand-icon">{{ expandedTag === t.tag ? 'expand_more' : 'chevron_right' }}</mat-icon>
+                                    <mat-icon class="expand-icon">{{ expandedCategory === cat.category_id ? 'expand_more' : 'chevron_right' }}</mat-icon>
                                 </td>
-                                <td class="mono-cell">{{ t.tag }}</td>
-                                <td class="num-col"><strong>{{ t.unique_transactions | number }}</strong></td>
-                                <td class="num-col">{{ t.occurrences | number }}</td>
+                                <td>
+                                    <span class="rule-code-badge" [class.unknown-key]="cat.category_id === 'unknown'">{{ cat.category_id }}</span>
+                                </td>
+                                <td class="mono-cell" [class.unknown-key]="cat.category_name === 'unknown'">
+                                    <strong>{{ cat.category_name }}</strong>
+                                </td>
+                                <td>
+                                    @if (cat.phase !== null && cat.phase !== undefined) {
+                                    <span class="dim-pill">P{{ cat.phase }}</span>
+                                    } @else {
+                                    <span class="unknown-key">{{ 'SECURITY_INSIGHTS.UNKNOWN' | translate }}</span>
+                                    }
+                                </td>
+                                <td [class.unknown-key]="cat.provider === 'unknown'">{{ cat.provider }}</td>
+                                <td class="num-col"><strong>{{ cat.unique_transactions | number }}</strong></td>
+                                <td class="num-col">{{ cat.occurrences | number }}</td>
                                 <td class="action-col">
                                     <button mat-icon-button type="button"
-                                        (click)="$event.stopPropagation(); openTagInLogs(t.tag)"
+                                        (click)="$event.stopPropagation(); openCategoryInLogs(cat)"
                                         [matTooltip]="'SECURITY_INSIGHTS.PANELS.OPEN_IN_LOGS' | translate">
                                         <mat-icon class="row-link-icon">open_in_new</mat-icon>
                                     </button>
                                 </td>
                             </tr>
-                            @if (expandedTag === t.tag) {
+                            @if (expandedCategory === cat.category_id) {
                             <tr class="expanded-detail-row">
-                                <td colspan="5">
+                                <td colspan="8">
                                     <div class="expanded-rules-box">
                                         <h4 class="sub-heading">{{ 'SECURITY_INSIGHTS.PANELS.TOP_RULES' | translate }}</h4>
-                                        @if (!t.top_rules?.length) {
+                                        @if (!cat.top_rules?.length) {
                                         <p class="panel-empty">{{ 'SECURITY_INSIGHTS.NO_TRIGGERED_RULES' | translate }}</p>
                                         } @else {
                                         <ul class="rule-list">
-                                            @for (r of t.top_rules; track r.rule_code) {
+                                            @for (r of cat.top_rules; track r.rule_code) {
                                             <li class="rule-row rule-row-clickable" (click)="openRuleDetails(r)"
                                                 [matTooltip]="'RULECAT.RULE_DIALOG.VIEW_TITLE' | translate">
                                                 <span class="rule-code-badge">{{ r.rule_code }}</span>

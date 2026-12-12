@@ -9,8 +9,10 @@ from api.middleware.controllers.base_controller import (
 )
 
 from api.middleware.common_utils import replace_tz
+from api.middleware.logging_manager import logger
 from api.repository.transaction_repository import TransactionDao
 from api.repository.config_repository import ConfigDao
+from api.repository.seclang_repository import RuleCategoryDao, RuleDao
 from api.services.elasticsearch_service import ElasticsearchService
 import config as env_config
 from config import DATETIME_FMT, COMMON_LOG_FORMATS
@@ -78,6 +80,34 @@ def st_tpm():
         return response_data([])
 
 
+def _build_rule_category_map():
+    """Builds a {rule_code: {category_id, category_name, phase, provider}} lookup."""
+    mapping = {}
+    try:
+        cats_by_id = {}
+        with RuleCategoryDao() as cat_dao:
+            res = cat_dao.get_all()
+            for c in res.get("data", []) if isinstance(res, dict) else []:
+                cid = str(c.get("_id") or "")
+                if cid:
+                    cats_by_id[cid] = {
+                        "category_id": cid,
+                        "category_name": c.get("name") or cid,
+                        "phase": c.get("phase"),
+                        "provider": c.get("provider") or "unknown",
+                    }
+        with RuleDao() as rule_dao:
+            rs = rule_dao._query(f"SELECT code, _id, category_id FROM {rule_dao.table_name}", fetch=True) or []
+            for r in rs:
+                code = str(r.get("code") or r.get("_id") or "").strip()
+                cid = str(r.get("category_id") or "").strip()
+                if code and cid in cats_by_id:
+                    mapping[code] = cats_by_id[cid]
+    except Exception as ex:
+        logger.warning(f"Failed to build rule category map: {ex}")
+    return mapping
+
+
 @routes.route("/stats/insights", methods=["POST"])
 @has_any_authority(authorities=["viewer", "superuser"])
 def st_insights():
@@ -99,11 +129,13 @@ def st_insights():
     if req.get("decision") and str(req["decision"]).lower() != "all":
         filters["action"] = str(req["decision"]).lower()
 
+    rule_cat_map = _build_rule_category_map()
     with get_transaction_storage() as dao:
         insights = dao.get_security_insights(
             dt_start=st_date,
             dt_end=ed_date,
             filters=filters or None,
+            rule_cat_map=rule_cat_map,
         )
         return response_data(insights)
 

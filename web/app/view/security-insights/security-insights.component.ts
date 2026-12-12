@@ -22,6 +22,7 @@ import { TransactionService } from '../../services/transaction.service';
 import { RuleService } from '../../services/sensor.service';
 import {
     InsightBucket,
+    InsightCategoryItem,
     InsightRuleItem,
     SecurityInsightsDecision,
     SecurityInsightsFilter,
@@ -74,7 +75,7 @@ export class SecurityInsightsComponent implements OnInit, OnDestroy {
     selectedSensor = '';
     selectedAuditMode = '';
     selectedDecision: SecurityInsightsDecision = 'all';
-    expandedTag: string | null = null;
+    expandedCategory: string | null = null;
     expandedSilentService: string | null = null;
 
     private timelineChart: Chart | null = null;
@@ -352,17 +353,22 @@ export class SecurityInsightsComponent implements OnInit, OnDestroy {
         return filters;
     }
 
-    toggleTagExpand(tag: string): void {
-        this.expandedTag = this.expandedTag === tag ? null : tag;
+    toggleCategoryExpand(categoryId: string): void {
+        this.expandedCategory = this.expandedCategory === categoryId ? null : categoryId;
     }
 
     toggleSilentServiceExpand(service: string): void {
         this.expandedSilentService = this.expandedSilentService === service ? null : service;
     }
 
-    openTagInLogs(tag: string): void {
+    openCategoryInLogs(cat: InsightCategoryItem): void {
         const filters = this.buildGlobalFiltersForDrilldown();
-        filters.push({ 'audit.messages.tags': tag });
+        const ruleCodes = (cat.top_rules || []).map((r) => r.rule_code).filter((c) => c && c !== 'unknown');
+        if (ruleCodes.length === 1) {
+            filters.push({ 'audit.messages.rule_code': ruleCodes[0] });
+        } else if (ruleCodes.length > 1) {
+            filters.push({ 'audit.messages.rule_code': ruleCodes });
+        }
         this.router.navigate(['/trn'], {
             state: {
                 prefillInsights: {

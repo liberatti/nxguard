@@ -198,9 +198,11 @@ export interface ModsecModeSignal {
     message_count: number;
 }
 
-export interface InsightTagCategory {
-    tag: string;
-    prefix: 'OWASP_CRS' | 'capec' | string;
+export interface InsightCategoryItem {
+    category_id: string;
+    category_name: string;
+    phase: number | null;
+    provider: string;
     occurrences: number;
     unique_transactions: number;
     top_rules?: InsightRuleItem[];
@@ -271,7 +273,7 @@ export interface SecurityInsightsResponse {
     audit_modes: InsightBucket[];
     blocked_by: InsightBucket[];
     top_rules: InsightRuleItem[];
-    tag_categories: InsightTagCategory[];
+    inspection_categories: InsightCategoryItem[];
     top_sources: InsightSourceItem[];
     service_route_latency: ServiceRouteLatencyItem[];
     silent_signals: SilentSignalGroup[];
