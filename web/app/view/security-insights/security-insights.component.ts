@@ -27,6 +27,7 @@ import {
     SecurityInsightsFilter,
     SecurityInsightsResponse,
     SecurityInsightsTimeRange,
+    SilentSignalRouteItem,
 } from '../../models/transaction';
 import { DateRangeDialogComponent } from '../../components/date-range-dialog/date-range-dialog.component';
 import { RuleFormDialogComponent } from '../../components/rule-form-dialog/rule-form-dialog.component';
@@ -74,6 +75,7 @@ export class SecurityInsightsComponent implements OnInit, OnDestroy {
     selectedAuditMode = '';
     selectedDecision: SecurityInsightsDecision = 'all';
     expandedTag: string | null = null;
+    expandedSilentService: string | null = null;
 
     private timelineChart: Chart | null = null;
     private decisionChart: Chart | null = null;
@@ -354,6 +356,10 @@ export class SecurityInsightsComponent implements OnInit, OnDestroy {
         this.expandedTag = this.expandedTag === tag ? null : tag;
     }
 
+    toggleSilentServiceExpand(service: string): void {
+        this.expandedSilentService = this.expandedSilentService === service ? null : service;
+    }
+
     openTagInLogs(tag: string): void {
         const filters = this.buildGlobalFiltersForDrilldown();
         filters.push({ 'audit.messages.tags': tag });
@@ -372,6 +378,69 @@ export class SecurityInsightsComponent implements OnInit, OnDestroy {
         const filters = this.buildGlobalFiltersForDrilldown();
         if (sourceIp && sourceIp !== 'unknown') {
             filters.push({ 'source.ip': sourceIp });
+        }
+        this.router.navigate(['/trn'], {
+            state: {
+                prefillInsights: {
+                    start: this.startDate,
+                    end: this.endDate,
+                    filters,
+                },
+            },
+        });
+    }
+
+    openLatencyGroupInLogs(service: string, route: string): void {
+        const filters = this.buildGlobalFiltersForDrilldown();
+        if (service && service !== 'unknown' && !this.selectedService) {
+            filters.push({ 'service.name': service });
+        }
+        if (route && route !== 'unknown' && !this.selectedRoute) {
+            filters.push({ route_name: route });
+        }
+        this.router.navigate(['/trn'], {
+            state: {
+                prefillInsights: {
+                    start: this.startDate,
+                    end: this.endDate,
+                    filters,
+                },
+            },
+        });
+    }
+
+    openSilentServiceInLogs(service: string): void {
+        const filters: Record<string, any>[] = [];
+        if (this.selectedSensor) filters.push({ 'sensor.name': this.selectedSensor });
+        filters.push({ action: 'allowed' });
+        filters.push({ score: { $gt: 0 } });
+        if (service && service !== 'unknown') {
+            filters.push({ 'service.name': service });
+        }
+        this.router.navigate(['/trn'], {
+            state: {
+                prefillInsights: {
+                    start: this.startDate,
+                    end: this.endDate,
+                    filters,
+                },
+            },
+        });
+    }
+
+    openSilentSignalInLogs(item: SilentSignalRouteItem): void {
+        const filters: Record<string, any>[] = [];
+        if (this.selectedSensor) filters.push({ 'sensor.name': this.selectedSensor });
+        filters.push({ action: 'allowed' });
+        filters.push({ score: { $gt: 0 } });
+        if (item.service && item.service !== 'unknown') {
+            filters.push({ 'service.name': item.service });
+        }
+        if (item.route && item.route !== 'unknown') {
+            filters.push({ route_name: item.route });
+        }
+        if (item.uri && item.uri !== 'unknown') {
+            filters.push({ 'http.request.uri': item.uri });
         }
         this.router.navigate(['/trn'], {
             state: {

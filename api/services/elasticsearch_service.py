@@ -711,6 +711,8 @@ class ElasticsearchService:
             "top_rules": [],
             "tag_categories": [],
             "top_sources": [],
+            "service_route_latency": [],
+            "silent_signals": [],
             "http_methods": [],
             "status_codes": [],
             "geo_countries": [],
@@ -878,6 +880,54 @@ class ElasticsearchService:
                             }
                         },
                         "rep_reasons": {"terms": {"field": "reputation.reasons.keyword", "size": 10}},
+                    },
+                },
+                "service_route_latency": {
+                    "multi_terms": {
+                        "terms": [
+                            {"field": "service.name", "missing": "unknown"},
+                            {"field": "route_name", "missing": "unknown"},
+                        ],
+                        "size": 15,
+                    },
+                    "aggs": {
+                        "avg_response_bytes": {"avg": {"field": "http.response.bytes"}},
+                        "p95_non_upstream": {
+                            "percentiles": {
+                                "percents": [95],
+                                "script": {
+                                    "lang": "painless",
+                                    "source": "if (!doc['http.duration'].empty && !doc['http.urt'].empty) { double d = doc['http.duration'].value; double u = doc['http.urt'].value; if (d >= 0 && u >= 0 && d >= u) { return (d - u) * 1000.0; } } return null;"
+                                },
+                            }
+                        },
+                    },
+                },
+                "silent_signals": {
+                    "filter": {
+                        "bool": {
+                            "must": [
+                                {"term": {"action": "allowed"}},
+                                {"range": {"score": {"gt": 0}}},
+                            ]
+                        }
+                    },
+                    "aggs": {
+                        "groups": {
+                            "multi_terms": {
+                                "terms": [
+                                    {"field": "service.name", "missing": "unknown"},
+                                    {"field": "route_name", "missing": "unknown"},
+                                    {"field": "http.request.uri", "missing": "unknown"},
+                                    {"field": "audit.mode", "missing": "unknown"},
+                                ],
+                                "size": 15,
+                            },
+                            "aggs": {
+                                "max_score": {"max": {"field": "score"}},
+                                "rules": {"terms": {"field": "audit.messages.rule_code", "size": 10}},
+                            },
+                        }
                     },
                 },
                 "all_time": {
@@ -1069,6 +1119,69 @@ class ElasticsearchService:
                 reverse=True,
             )
 
+            service_route_latency = []
+            for lrb in aggs.get("service_route_latency", {}).get("buckets", []):
+                keys = lrb.get("key") or []
+                svc_v = self._clean_dim_value(keys[0] if len(keys) > 0 else None)
+                rt_v = self._clean_dim_value(keys[1] if len(keys) > 1 else None)
+                avg_rb = lrb.get("avg_response_bytes", {}).get("value")
+                p95_val = lrb.get("p95_non_upstream", {}).get("values", {}).get("95.0")
+                service_route_latency.append({
+                    "service": svc_v,
+                    "route": rt_v,
+                    "event_count": int(lrb.get("doc_count") or 0),
+                    "avg_response_bytes": round(float(avg_rb), 1) if avg_rb is not None else None,
+                    "p95_non_upstream_ms": round(float(p95_val), 2) if p95_val is not None else None,
+                })
+            service_route_latency.sort(
+                key=lambda x: (x["p95_non_upstream_ms"] is not None, x["p95_non_upstream_ms"] or 0.0, x["event_count"]),
+                reverse=True,
+            )
+
+            silent_by_service: Dict[str, Dict[str, Any]] = {}
+            for ssb in aggs.get("silent_signals", {}).get("groups", {}).get("buckets", []):
+                keys = ssb.get("key") or []
+                svc_v = self._clean_dim_value(keys[0] if len(keys) > 0 else None)
+                rt_v = self._clean_dim_value(keys[1] if len(keys) > 1 else None)
+                uri_v = self._clean_dim_value(keys[2] if len(keys) > 2 else None)
+                am_v = self._clean_dim_value(keys[3] if len(keys) > 3 else None)
+                ms = ssb.get("max_score", {}).get("value")
+                ms_int = int(ms) if ms is not None else 0
+                cnt_int = int(ssb.get("doc_count") or 0)
+                rules = [str(rb.get("key")) for rb in ssb.get("rules", {}).get("buckets", []) if rb.get("key")]
+
+                if svc_v not in silent_by_service:
+                    silent_by_service[svc_v] = {
+                        "service": svc_v,
+                        "max_score": 0,
+                        "total_count": 0,
+                        "routes": [],
+                    }
+                sg = silent_by_service[svc_v]
+                sg["total_count"] += cnt_int
+                if ms_int > sg["max_score"]:
+                    sg["max_score"] = ms_int
+                sg["routes"].append({
+                    "service": svc_v,
+                    "route": rt_v,
+                    "uri": uri_v,
+                    "audit_mode": am_v,
+                    "max_score": ms_int,
+                    "rules": rules,
+                    "count": cnt_int,
+                })
+
+            silent_signals = []
+            for sg in sorted(
+                silent_by_service.values(),
+                key=lambda x: (x["max_score"], x["total_count"]),
+                reverse=True,
+            )[:15]:
+                sg["routes"].sort(key=lambda x: (x["max_score"], x["count"]), reverse=True)
+                sg["routes"] = sg["routes"][:15]
+                sg["route_count"] = len(sg["routes"])
+                silent_signals.append(sg)
+
             in_range = aggs.get("all_time", {}).get("in_range", {})
             def extract_opts(opt_name: str) -> List[str]:
                 vals = set()
@@ -1108,6 +1221,8 @@ class ElasticsearchService:
                 "top_rules": top_rules,
                 "tag_categories": tag_categories,
                 "top_sources": top_sources,
+                "service_route_latency": service_route_latency,
+                "silent_signals": silent_signals,
                 "http_methods": parse_buckets("http_methods", transform=lambda k: self._clean_dim_value(k).upper()),
                 "status_codes": parse_buckets("status_codes"),
                 "geo_countries": parse_buckets("geo_countries"),

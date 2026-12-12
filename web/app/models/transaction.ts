@@ -217,6 +217,32 @@ export interface InsightSourceItem {
     reputation_known: boolean;
 }
 
+export interface ServiceRouteLatencyItem {
+    service: string;
+    route: string;
+    event_count: number;
+    avg_response_bytes: number | null;
+    p95_non_upstream_ms: number | null;
+}
+
+export interface SilentSignalRouteItem {
+    service: string;
+    route: string;
+    uri: string;
+    audit_mode: string;
+    max_score: number;
+    rules: string[];
+    count: number;
+}
+
+export interface SilentSignalGroup {
+    service: string;
+    max_score: number;
+    total_count: number;
+    route_count: number;
+    routes: SilentSignalRouteItem[];
+}
+
 export interface SecurityInsightsResponse {
     total_events: number;
     known_decisions: number;
@@ -247,6 +273,8 @@ export interface SecurityInsightsResponse {
     top_rules: InsightRuleItem[];
     tag_categories: InsightTagCategory[];
     top_sources: InsightSourceItem[];
+    service_route_latency: ServiceRouteLatencyItem[];
+    silent_signals: SilentSignalGroup[];
     http_methods: InsightBucket[];
     status_codes: InsightBucket[];
     geo_countries: InsightBucket[];

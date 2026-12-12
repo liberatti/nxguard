@@ -905,6 +905,125 @@ class TransactionDao(DuckDAO):
         audit_mode_expr = "json_extract_string(CAST(audit_json AS JSON), '$.mode')"
         mtls_expr = "CASE WHEN json_extract_string(CAST(mtls_json AS JSON), '$.verified') = 'true' THEN 'verified' WHEN json_extract_string(CAST(mtls_json AS JSON), '$.verified') = 'false' THEN 'unverified' ELSE 'unknown' END"
 
+        # P95 estimated non-upstream latency (http.duration - http.urt) & mean response bytes per (service, route)
+        lat_sql = f"""
+            SELECT
+                {service_expr} AS svc,
+                route_name AS rt,
+                COUNT(*) AS event_count,
+                AVG(TRY_CAST(json_extract_string(CAST(http_json AS JSON), '$.response.bytes') AS DOUBLE)) AS avg_resp_bytes,
+                QUANTILE_CONT(
+                    CASE
+                        WHEN {dur_expr} IS NOT NULL AND {urt_expr} IS NOT NULL
+                             AND {dur_expr} >= 0 AND {urt_expr} >= 0 AND {dur_expr} >= {urt_expr}
+                        THEN ({dur_expr} - {urt_expr}) * 1000.0
+                        ELSE NULL
+                    END,
+                    0.95
+                ) AS p95_non_upstream_ms
+            FROM {self.table_name}{where_sql}
+            GROUP BY svc, rt
+            ORDER BY event_count DESC
+            LIMIT 15
+        """
+        service_route_latency = []
+        for lrow in self._query(lat_sql, all_params, fetch=True) or []:
+            p95_val = lrow.get("p95_non_upstream_ms")
+            avg_rb = lrow.get("avg_resp_bytes")
+            service_route_latency.append({
+                "service": self._clean_dim_value(lrow.get("svc")),
+                "route": self._clean_dim_value(lrow.get("rt")),
+                "event_count": int(lrow.get("event_count") or 0),
+                "avg_response_bytes": round(float(avg_rb), 1) if avg_rb is not None else None,
+                "p95_non_upstream_ms": round(float(p95_val), 2) if p95_val is not None else None,
+            })
+        service_route_latency.sort(
+            key=lambda x: (x["p95_non_upstream_ms"] is not None, x["p95_non_upstream_ms"] or 0.0, x["event_count"]),
+            reverse=True,
+        )
+
+        # Silent signals: action == 'allowed' AND score > 0
+        silent_where = " AND ".join(all_clauses + ["LOWER(COALESCE(action, '')) = 'allowed'", "score > 0"])
+        silent_sql = f"""
+            SELECT
+                {service_expr} AS svc,
+                route_name AS rt,
+                json_extract_string(CAST(http_json AS JSON), '$.request.uri') AS uri,
+                {audit_mode_expr} AS audit_mode,
+                score,
+                audit_json
+            FROM {self.table_name}
+            WHERE {silent_where}
+        """
+        silent_map: Dict[Tuple[str, str, str, str], Dict[str, Any]] = {}
+        for srow in self._query(silent_sql, all_params, fetch=True) or []:
+            svc_val = self._clean_dim_value(srow.get("svc"))
+            rt_val = self._clean_dim_value(srow.get("rt"))
+            uri_val = self._clean_dim_value(srow.get("uri"))
+            am_val = self._clean_dim_value(srow.get("audit_mode"))
+            skey = (svc_val, rt_val, uri_val, am_val)
+            if skey not in silent_map:
+                silent_map[skey] = {
+                    "service": svc_val,
+                    "route": rt_val,
+                    "uri": uri_val,
+                    "audit_mode": am_val,
+                    "max_score": 0,
+                    "rules": set(),
+                    "count": 0,
+                }
+            sentry = silent_map[skey]
+            sentry["count"] += 1
+            sc_val = int(srow.get("score") or 0)
+            if sc_val > sentry["max_score"]:
+                sentry["max_score"] = sc_val
+            raw_a = srow.get("audit_json")
+            if raw_a:
+                try:
+                    a_obj = json.loads(raw_a) if isinstance(raw_a, str) else raw_a
+                    for m in (a_obj.get("messages") or []) if isinstance(a_obj, dict) else []:
+                        if isinstance(m, dict):
+                            rc = str(m.get("rule_code") or m.get("ruleId") or "").strip()
+                            if rc:
+                                sentry["rules"].add(rc)
+                except Exception:
+                    pass
+
+        silent_by_service: Dict[str, Dict[str, Any]] = {}
+        for v in silent_map.values():
+            svc = v["service"]
+            if svc not in silent_by_service:
+                silent_by_service[svc] = {
+                    "service": svc,
+                    "max_score": 0,
+                    "total_count": 0,
+                    "routes": [],
+                }
+            sg = silent_by_service[svc]
+            sg["total_count"] += v["count"]
+            if v["max_score"] > sg["max_score"]:
+                sg["max_score"] = v["max_score"]
+            sg["routes"].append({
+                "service": svc,
+                "route": v["route"],
+                "uri": v["uri"],
+                "audit_mode": v["audit_mode"],
+                "max_score": v["max_score"],
+                "rules": sorted(v["rules"])[:10],
+                "count": v["count"],
+            })
+
+        silent_signals = []
+        for sg in sorted(
+            silent_by_service.values(),
+            key=lambda x: (x["max_score"], x["total_count"]),
+            reverse=True,
+        )[:15]:
+            sg["routes"].sort(key=lambda x: (x["max_score"], x["count"]), reverse=True)
+            sg["routes"] = sg["routes"][:15]
+            sg["route_count"] = len(sg["routes"])
+            silent_signals.append(sg)
+
         return {
             "total_events": total_events,
             "known_decisions": known_decisions,
@@ -931,6 +1050,8 @@ class TransactionDao(DuckDAO):
             "top_rules": top_rules,
             "tag_categories": tag_categories,
             "top_sources": top_sources,
+            "service_route_latency": service_route_latency,
+            "silent_signals": silent_signals,
             "http_methods": run_group("UPPER(json_extract_string(CAST(http_json AS JSON), '$.request.method'))", limit=10),
             "status_codes": run_group("json_extract_string(CAST(http_json AS JSON), '$.response.status_code')", limit=10),
             "geo_countries": run_group("json_extract_string(CAST(geoip_json AS JSON), '$.country_code')", limit=10),
