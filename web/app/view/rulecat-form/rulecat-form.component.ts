@@ -150,6 +150,23 @@ export class RuleCategoryFormComponent implements OnInit {
             this.form.disable();
         }
 
+        if (this.isAddMode && history.state?.importedCategory) {
+            const imported = history.state.importedCategory;
+            const importedRules: any[] = Array.isArray(imported.rules) ? imported.rules : [];
+            this.form.patchValue({
+                name: imported.name || '',
+                file: imported.file || '',
+                phase: imported.phase ?? 2,
+                scope: imported.scope || 'request',
+                ...(imported.seq !== undefined && imported.seq !== null ? { seq: imported.seq } : {})
+            });
+            this.rules = importedRules.map(r => this.normalizeRule(r));
+            this.ruleDS.data = this.rules;
+            this.setupRuleFilterPredicate();
+            this.form.markAsDirty();
+            this.notificationService.openSnackBar('RULECAT.NOTIFICATIONS.IMPORTED');
+        }
+
         if (!this.isAddMode && id) {
             this.isLoading = true;
             this.ruleCatService.getById(id).subscribe({
@@ -420,6 +437,37 @@ export class RuleCategoryFormComponent implements OnInit {
             this.form.markAsDirty();
             this.cdr.detectChanges();
         }
+    }
+
+    onExportZip(): void {
+        const catId = this.form.get('_id')?.value;
+        if (!catId || this.isAddMode) return;
+
+        this.isLoading = true;
+        this.ruleCatService.exportZip(String(catId)).subscribe({
+            next: (blob: Blob) => {
+                const rawName = (this.form.get('file')?.value || this.form.get('name')?.value || catId)
+                    .toString()
+                    .replace(/\.conf$/i, '')
+                    .replace(/[^A-Za-z0-9._-]+/g, '-');
+                const url = window.URL.createObjectURL(blob);
+                const anchor = document.createElement('a');
+                anchor.href = url;
+                anchor.download = `${rawName || 'category'}.zip`;
+                document.body.appendChild(anchor);
+                anchor.click();
+                document.body.removeChild(anchor);
+                setTimeout(() => window.URL.revokeObjectURL(url), 1000);
+                this.isLoading = false;
+                this.notificationService.openSnackBar('RULECAT.NOTIFICATIONS.EXPORTED');
+                this.cdr.detectChanges();
+            },
+            error: () => {
+                this.isLoading = false;
+                this.notificationService.openSnackBar('RULECAT.NOTIFICATIONS.EXPORT_ERROR');
+                this.cdr.detectChanges();
+            }
+        });
     }
 
     getSeverityClass(severity?: string): string {

@@ -836,6 +836,8 @@
     "RULES_COUNT": "{{ count }} regra(s)",
     "SEARCH_RULES_PLACEHOLDER": "Filtrar regras por código, mensagem, tag ou ação...",
     "VIEW_RAW": "Ver Regra Bruta",
+    "EXPORT_ZIP": "Exportar SecLang (.zip)",
+    "IMPORT_ZIP": "Importar SecLang (.zip)",
     "CONFIRM_DELETE_TITLE": "Confirmar Remoção da Categoria",
     "RULE_DIALOG": {
       "CREATE_TITLE": "Nova Regra de Segurança",
@@ -876,7 +878,11 @@
     "NOTIFICATIONS": {
       "SAVED": "Categoria de regra salva com sucesso",
       "UPDATED": "Categoria de regra atualizada com sucesso",
-      "REMOVED": "Categoria de regra removida com sucesso"
+      "REMOVED": "Categoria de regra removida com sucesso",
+      "EXPORTED": "Categoria de regra exportada com sucesso",
+      "EXPORT_ERROR": "Falha ao exportar categoria de regra",
+      "IMPORTED": "Arquivo SecLang importado com sucesso",
+      "IMPORT_ERROR": "Falha ao importar arquivo SecLang"
     }
   }
 }

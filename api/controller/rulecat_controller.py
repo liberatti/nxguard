@@ -4,6 +4,7 @@ from marshmallow import ValidationError
 
 from api.middleware.controllers.base_controller import (
     response_data,
+    response_error,
     response_error_403,
     response_error_404,
     response_error_parse,
@@ -13,6 +14,7 @@ from api.middleware.controllers.base_controller import (
 from api.middleware.socket_manager import emit_event
 
 from api.repository.seclang_repository import RuleCategoryDao, RuleDao
+from api.services.rulecat_archive_service import RulecatArchiveError, RulecatArchiveService
 from engine.seclang.seclang_schema import RuleCategorySchema
 
 routes = Blueprint("rulecat", __name__)
@@ -26,6 +28,8 @@ def after(response: Response) -> Response:
     Returns:
         Response: The modified response object
     """
+    if request.path.rstrip("/").endswith("/import"):
+        return response
     if request.method in [
         "PUT",
         "POST",
@@ -234,3 +238,38 @@ def delete(cat_id: str) -> Response:
             )
         dao.delete_by_id(cat_id)
         return response_data_removed(cat_id)
+
+
+@routes.route("/<cat_id>/export", methods=["GET"])
+@has_any_authority(authorities=["viewer", "superuser"])
+def export_zip(cat_id: str) -> Response:
+    """Export a rule category as a SecLang .zip archive (.conf + referenced .data files)."""
+    with RuleCategoryDao() as dao:
+        cat = dao.get_by_id(cat_id, dependents=True)
+        if not cat:
+            return response_error_404()
+        zip_bytes, filename = RulecatArchiveService.export_category_zip(cat)
+        return Response(
+            zip_bytes,
+            mimetype="application/zip",
+            headers={
+                "Content-Disposition": f'attachment; filename="{filename}"',
+                "Content-Length": str(len(zip_bytes)),
+                "Cache-Control": "no-store",
+            },
+        )
+
+
+@routes.route("/import", methods=["POST"])
+@has_any_authority(authorities=["superuser"])
+def import_zip() -> Response:
+    """Parse an uploaded SecLang .zip archive into category metadata and rules."""
+    uploaded = request.files.get("file")
+    if not uploaded:
+        return response_error("MISSING_FILE")
+
+    try:
+        parsed = RulecatArchiveService.parse_category_zip(uploaded.read())
+        return response_data(parsed)
+    except RulecatArchiveError as exc:
+        return response_error(exc.code)

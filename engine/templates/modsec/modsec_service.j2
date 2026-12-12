@@ -33,5 +33,5 @@ SecRule REQUEST_METHOD "!@rx ^(?:GET|HEAD|OPTIONS)$" "id:52,phase:1,pass,nolog,t
   SecRule REQUEST_HEADERS:Content-Type "(?:application(?:/soap\+|/)|text/)xml" "t:none,t:lowercase,ctl:requestBodyProcessor=XML"
 SecRule REQUEST_METHOD "!@rx ^(?:GET|HEAD|OPTIONS)$" "id:53,phase:1,pass,nolog,t:none,chain"
   SecRule REQUEST_HEADERS:Content-Length "!@streq 0" "chain"
-  SecRule REQUEST_HEADERS:Content-Type "(?:application/(?:[\w\.\-]+\+)?json)" "t:none,t:lowercase,ctl:requestBodyProcessor=JSON"
+  SecRule REQUEST_HEADERS:Content-Type "(?:application|text)/(?:[\w\.\-]+\+)?json" "t:none,t:lowercase,ctl:requestBodyProcessor=JSON"
 SecRule REQBODY_ERROR "!@eq 0" "id:55,severity:2,phase:2,deny,log,auditlog,t:none,msg:'Failed to parse request body.',logdata:'%{reqbody_error_msg}'"

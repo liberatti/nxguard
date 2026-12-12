@@ -101,6 +101,12 @@ export class AppComponent {
       captionKey: 'PAGES.METRICS.CRS.CAPTION'
     },
     {
+      icon: 'speed',
+      labelKey: 'PAGES.METRICS.LATENCY.LABEL',
+      valueKey: 'PAGES.METRICS.LATENCY.VALUE',
+      captionKey: 'PAGES.METRICS.LATENCY.CAPTION'
+    },
+    {
       icon: 'memory',
       labelKey: 'PAGES.METRICS.ENGINE.LABEL',
       valueKey: 'PAGES.METRICS.ENGINE.VALUE',
@@ -242,11 +248,11 @@ volumes:
 
   readonly gotestwafCode = `docker run --rm \\
   --shm-size=2g \\
-  --add-host nxguard.local:host-gateway \\
+  --add-host localhost:host-gateway \\
   -v "\${PWD}/.github/pages/src/assets/reports:/app/reports" \\
   wallarm/gotestwaf \\
   --addDebugHeader \\
-  --url=https://localhost:8443/ipxa/ \\
+  --url=http://localhost:8080/ipxa/ \\
   --blockStatusCodes=403 \\
   --reportFormat=html \\
   --noEmailReport \\

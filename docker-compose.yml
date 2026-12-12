@@ -19,7 +19,8 @@ services:
         limits:
           memory: 256M
       replicas: 1
-
+    ports:
+      - "5001:5000"
   elasticsearch:
     image: docker.elastic.co/elasticsearch/elasticsearch:9.5.4
     environment:
@@ -93,7 +94,7 @@ services:
       - 8080:80
       - 8443:443
     volumes:
-      # - "./api:/opt/nxguard/admin/api"
+      - "./api:/opt/nxguard/admin/api"
       # - "./engine/render.py:/opt/nxguard/admin/engine/render.py"
       #- "./config.py:/opt/nxguard/admin/config.py"
       #- "./cli.py:/opt/nxguard/admin/cli.py"

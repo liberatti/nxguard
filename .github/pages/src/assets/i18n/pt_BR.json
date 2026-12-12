@@ -35,6 +35,11 @@
         "VALUE": "CRS 4.25+",
         "CAPTION": "Pontuação de anomalia e regras SecLang próprias"
       },
+      "LATENCY": {
+        "LABEL": "Overhead do WAF",
+        "VALUE": "+8 ms p50",
+        "CAPTION": "430 req/s · 100% sucesso (100 usuários)"
+      },
       "ENGINE": {
         "LABEL": "Núcleo do Gateway",
         "VALUE": "NGINX + LuaJIT",

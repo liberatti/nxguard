@@ -768,6 +768,7 @@ export class TransactionListComponent implements OnInit {
             }
 
             this.form.value.filters.push(JSON.stringify(filter));
+            this.transactionPA.page = 1;
             this.onSearch();
         } catch (error: unknown) {
             const errorMessage =
@@ -795,6 +796,7 @@ export class TransactionListComponent implements OnInit {
             const index = this.form.value.filters.indexOf(keyword);
             if (index >= 0) {
                 this.form.value.filters.splice(index, 1);
+                this.transactionPA.page = 1;
                 this.onSearch();
             }
         }
@@ -805,6 +807,7 @@ export class TransactionListComponent implements OnInit {
         if (this.form.value.filters) {
             this.form.value.filters = [];
         }
+        this.transactionPA.page = 1;
         this.onSearch();
     }
 

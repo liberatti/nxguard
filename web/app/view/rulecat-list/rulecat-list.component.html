@@ -18,6 +18,11 @@
                     }
                 </mat-form-field>
                 @if (oauth.isRole('superuser')) {
+                <input type="file" accept=".zip,application/zip" #importZipInput (change)="onImportZipSelected($event)" hidden>
+                <button id="import-rulecat-btn" type="button" mat-stroked-button (click)="importZipInput.click()" [disabled]="isLoading">
+                    <mat-icon>upload</mat-icon>
+                    {{ 'RULECAT.IMPORT_ZIP' | translate }}
+                </button>
                 <button id="add-rulecat-btn" mat-flat-button color="primary" [routerLink]="['add']">
                     <mat-icon>add</mat-icon>
                     {{ 'ACTIONS.CREATE' | translate }}

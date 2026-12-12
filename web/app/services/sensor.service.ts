@@ -62,6 +62,18 @@ export class RuleCategoryService extends APIService<RuleCategory, string> {
 
         return this.httpClient.get<Array<RuleCategory>>(this.END_POINT, options);
     }
+
+    exportZip(id: string): Observable<Blob> {
+        return this.httpClient.get(`${this.END_POINT}/${id}/export`, {
+            responseType: 'blob'
+        });
+    }
+
+    importZip(file: File): Observable<any> {
+        const formData = new FormData();
+        formData.append('file', file);
+        return this.httpClient.post<any>(`${this.END_POINT}/import`, formData);
+    }
 }
 
 @Injectable({

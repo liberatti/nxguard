@@ -150,11 +150,11 @@ Validate WAF detection rates and false-positive behavior against a running local
 ```bash
 docker run --rm \
   --shm-size=2g \
-  --add-host nxguard.local:host-gateway \
+  --add-host localhost:host-gateway \
   -v "${PWD}/.github/pages/src/assets/reports:/app/reports" \
   wallarm/gotestwaf \
   --addDebugHeader \
-  --url=https://localhost:8443/ipxa/ \
+  --url=http://localhost:8080/ipxa/ \
   --blockStatusCodes=403 \
   --reportFormat=html \
   --noEmailReport \
@@ -170,6 +170,30 @@ inspection:
     outbound: 10
   level: 3
 ```
+
+### Performance Benchmarking with Locust
+
+Measure the additional latency overhead introduced by NXGuard by comparing direct requests to IPXA (`http://localhost:5001/ipxa`) against requests proxied through NXGuard (`http://localhost:8080/ipxa`) using `tests/locustfile.py`:
+
+```bash
+# Install Locust
+pip install locust
+
+# Headless mode (50 concurrent users, 10/s spawn rate, 1 minute)
+locust -f tests/locustfile.py --headless -u 50 -r 10 -t 1m
+
+# Web UI mode (http://localhost:8089)
+locust -f tests/locustfile.py
+```
+
+When the test stops, Locust prints a summary table with the extra latency (`nxguard - direct`) for Min, Avg, Median (p50), p95, p99, and Max.
+
+| Variable | Default | Description |
+|---|---|---|
+| `NXG_DIRECT_URL` | `http://localhost:5001/ipxa` | Direct application URL |
+| `NXG_GATEWAY_URL` | `http://localhost:8080/ipxa` | NXGuard-proxied URL |
+| `NXG_WAIT_MIN` | `0.1` | Minimum wait time between tasks (seconds) |
+| `NXG_WAIT_MAX` | `0.3` | Maximum wait time between tasks (seconds) |
 
 ---
 

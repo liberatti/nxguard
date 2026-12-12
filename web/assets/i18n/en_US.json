@@ -836,6 +836,8 @@
     "RULES_COUNT": "{{ count }} rule(s)",
     "SEARCH_RULES_PLACEHOLDER": "Filter rules by code, message, tag or action...",
     "VIEW_RAW": "View Raw Rule",
+    "EXPORT_ZIP": "Export SecLang (.zip)",
+    "IMPORT_ZIP": "Import SecLang (.zip)",
     "CONFIRM_DELETE_TITLE": "Confirm Category Removal",
     "RULE_DIALOG": {
       "CREATE_TITLE": "New Security Rule",
@@ -876,7 +878,11 @@
     "NOTIFICATIONS": {
       "SAVED": "Rule category saved successfully",
       "UPDATED": "Rule category updated successfully",
-      "REMOVED": "Rule category removed successfully"
+      "REMOVED": "Rule category removed successfully",
+      "EXPORTED": "Rule category exported successfully",
+      "EXPORT_ERROR": "Failed to export rule category",
+      "IMPORTED": "SecLang archive imported successfully",
+      "IMPORT_ERROR": "Failed to import SecLang archive"
     }
   }
 }

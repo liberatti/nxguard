@@ -1,7 +1,7 @@
 import { AfterViewInit, Component, OnInit, ViewChild } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule, ReactiveFormsModule } from '@angular/forms';
-import { RouterModule } from '@angular/router';
+import { Router, RouterModule } from '@angular/router';
 import { TranslatePipe } from '@ngx-translate/core';
 import { MatTableDataSource, MatTableModule } from '@angular/material/table';
 import { MatPaginator, MatPaginatorModule } from '@angular/material/paginator';
@@ -65,6 +65,7 @@ export class RuleCategoryListComponent implements OnInit, AfterViewInit {
         private ruleCatService: RuleCategoryService,
         private notificationService: NotificationService,
         private dialog: MatDialog,
+        private router: Router,
         protected oauth: OAuthService
     ) {}
 
@@ -114,6 +115,28 @@ export class RuleCategoryListComponent implements OnInit, AfterViewInit {
             },
             error: () => {
                 this.isLoading = false;
+            }
+        });
+    }
+
+    onImportZipSelected(event: Event): void {
+        const input = event.target as HTMLInputElement;
+        const file = input.files?.[0];
+        input.value = '';
+        if (!file) return;
+
+        this.isLoading = true;
+        this.ruleCatService.importZip(file).subscribe({
+            next: (res: any) => {
+                const payload = res?.data || res || {};
+                this.isLoading = false;
+                this.router.navigate(['/rulecat/add'], {
+                    state: { importedCategory: payload }
+                });
+            },
+            error: () => {
+                this.isLoading = false;
+                this.notificationService.openSnackBar('RULECAT.NOTIFICATIONS.IMPORT_ERROR');
             }
         });
     }

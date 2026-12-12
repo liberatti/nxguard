@@ -1,6 +1,7 @@
 from flask import render_template, current_app
 
 import config
+from api.middleware.controllers.base_controller import response_error_404
 from api.controller.ai_controller import routes as ai_routes
 from api.controller.certificate_controller import routes as certificate_routes
 from api.controller.challenge_controller import routes as challenge_routes
@@ -51,6 +52,9 @@ def register(app, bp):
             rel_path == context_prefix or rel_path.startswith(f"{context_prefix}/")
         ):
             rel_path = rel_path[len(context_prefix):].lstrip("/")
+
+        if rel_path == "api" or rel_path.startswith("api/"):
+            return response_error_404()
 
         if "." in rel_path and not rel_path.endswith("/"):
             try:

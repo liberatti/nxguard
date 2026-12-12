@@ -365,6 +365,12 @@
 
         <!-- Actions -->
         <mat-card-actions align="end" class="bottom-actions">
+            @if (!isAddMode) {
+            <button type="button" mat-stroked-button (click)="onExportZip()" [disabled]="isLoading" id="rulecat-export-btn">
+                <mat-icon>download</mat-icon>
+                {{ 'RULECAT.EXPORT_ZIP' | translate }}
+            </button>
+            }
             <button type="button" mat-stroked-button [routerLink]="['/rulecat']" id="rulecat-cancel-btn">
                 <mat-icon>arrow_back</mat-icon>
                 {{ 'ACTIONS.CANCEL' | translate }}
