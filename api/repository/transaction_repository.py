@@ -187,6 +187,7 @@ class TransactionDao(DuckDAO):
         "rule_code": "json_extract_string(CAST(audit_json AS JSON), '$.messages')",
         "audit.rule_code": "json_extract_string(CAST(audit_json AS JSON), '$.messages')",
         "audit.messages.rule_code": "json_extract_string(CAST(audit_json AS JSON), '$.messages')",
+        "audit.messages.tags": "json_extract_string(CAST(audit_json AS JSON), '$.messages')",
     }
 
     @classmethod
@@ -710,10 +711,11 @@ class TransactionDao(DuckDAO):
             t_map[b]["bytes_in"] += int(r.get("bytes_in") or 0)
             t_map[b]["bytes_out"] += int(r.get("bytes_out") or 0)
 
-        # Top triggered WAF rules & observed ModSecurity messages segmented by audit.mode
+        # Top triggered WAF rules, OWASP_CRS/ & capec/ tag categories, and observed ModSecurity messages by audit.mode
         rules_sql = f"SELECT audit_json FROM {self.table_name}{where_sql}"
         rule_counts: Dict[str, Dict[str, Any]] = {}
         mode_msg_counts: Dict[str, Dict[str, Any]] = {}
+        tag_stats: Dict[str, Dict[str, Any]] = {}
         for r in self._query(rules_sql, all_params, fetch=True) or []:
             raw_audit = r.get("audit_json")
             if not raw_audit:
@@ -731,6 +733,7 @@ class TransactionDao(DuckDAO):
                     mode_msg_counts[mode_key] = {"mode": mode_key, "event_count": 0, "message_count": 0}
                 mode_msg_counts[mode_key]["event_count"] += 1
                 mode_msg_counts[mode_key]["message_count"] += len(msgs)
+            seen_tags_in_tx = set()
             for m in msgs:
                 if not isinstance(m, dict):
                     continue
@@ -743,8 +746,149 @@ class TransactionDao(DuckDAO):
                         "count": 0,
                     }
                 rule_counts[code]["count"] += 1
+                for raw_tag in m.get("tags") or []:
+                    tag_str = str(raw_tag or "").strip()
+                    lower_tag = tag_str.lower()
+                    if (
+                        lower_tag.startswith("owasp_crs/")
+                        or lower_tag.startswith("capec/")
+                        or lower_tag.startswith("attack-")
+                        or (
+                            "/" in lower_tag
+                            and not lower_tag.startswith(("paranoia-level/", "pci/", "ver/"))
+                        )
+                    ):
+                        if lower_tag.startswith("owasp_crs/"):
+                            prefix = "OWASP_CRS"
+                        elif lower_tag.startswith("capec/"):
+                            prefix = "capec"
+                        elif lower_tag.startswith("attack-"):
+                            prefix = "attack"
+                        else:
+                            prefix = tag_str.split("/", 1)[0]
+                        if tag_str not in tag_stats:
+                            tag_stats[tag_str] = {
+                                "tag": tag_str,
+                                "prefix": prefix,
+                                "occurrences": 0,
+                                "unique_transactions": 0,
+                                "rules": {},
+                            }
+                        tag_stats[tag_str]["occurrences"] += 1
+                        if tag_str not in seen_tags_in_tx:
+                            seen_tags_in_tx.add(tag_str)
+                            tag_stats[tag_str]["unique_transactions"] += 1
+                        tag_rules = tag_stats[tag_str]["rules"]
+                        if code not in tag_rules:
+                            tag_rules[code] = {
+                                "rule_code": code,
+                                "message": str(m.get("message") or m.get("text") or ""),
+                                "severity": self._clean_dim_value(m.get("severity")),
+                                "count": 0,
+                            }
+                        tag_rules[code]["count"] += 1
         top_rules = sorted(rule_counts.values(), key=lambda x: x["count"], reverse=True)[:10]
         modsec_messages_by_mode = sorted(mode_msg_counts.values(), key=lambda x: x["message_count"], reverse=True)
+        tag_categories = []
+        for ts in sorted(
+            tag_stats.values(),
+            key=lambda x: (x["unique_transactions"], x["occurrences"]),
+            reverse=True,
+        )[:15]:
+            tag_categories.append({
+                "tag": ts["tag"],
+                "prefix": ts["prefix"],
+                "occurrences": ts["occurrences"],
+                "unique_transactions": ts["unique_transactions"],
+                "top_rules": sorted(ts["rules"].values(), key=lambda x: x["count"], reverse=True)[:10],
+            })
+
+        # Sources grouped by source.ip and geoip.country_code with reputation, blocked count, and highest score
+        sources_sql = f"""
+            SELECT
+                source_json,
+                geoip_json,
+                reputation_json,
+                action,
+                score
+            FROM {self.table_name}{where_sql}
+        """
+        source_map: Dict[Tuple[str, str], Dict[str, Any]] = {}
+        for row in self._query(sources_sql, all_params, fetch=True) or []:
+            try:
+                src_obj = json.loads(row["source_json"]) if isinstance(row.get("source_json"), str) else (row.get("source_json") or {})
+            except Exception:
+                src_obj = {}
+            try:
+                geo_obj = json.loads(row["geoip_json"]) if isinstance(row.get("geoip_json"), str) else (row.get("geoip_json") or {})
+            except Exception:
+                geo_obj = {}
+            try:
+                rep_obj = json.loads(row["reputation_json"]) if isinstance(row.get("reputation_json"), str) else (row.get("reputation_json") or {})
+            except Exception:
+                rep_obj = {}
+
+            ip = self._clean_dim_value(src_obj.get("ip") if isinstance(src_obj, dict) else None)
+            country = self._clean_dim_value(geo_obj.get("country_code") if isinstance(geo_obj, dict) else None)
+            key = (ip, country)
+            if key not in source_map:
+                source_map[key] = {
+                    "source_ip": ip,
+                    "country": country,
+                    "total_count": 0,
+                    "blocked_count": 0,
+                    "max_score": None,
+                    "reputation_score": None,
+                    "reputation_reasons": set(),
+                    "reputation_known": False,
+                }
+            entry = source_map[key]
+            entry["total_count"] += 1
+            if str(row.get("action") or "").strip().lower() == "blocked":
+                entry["blocked_count"] += 1
+            sc = row.get("score")
+            if sc is not None:
+                try:
+                    sc_int = int(sc)
+                    if entry["max_score"] is None or sc_int > entry["max_score"]:
+                        entry["max_score"] = sc_int
+                except (ValueError, TypeError):
+                    pass
+            if isinstance(rep_obj, dict):
+                rep_action = self._clean_dim_value(rep_obj.get("action"))
+                rep_score = rep_obj.get("score")
+                rep_reasons = rep_obj.get("reasons") or []
+                if rep_action != "unknown" or rep_score is not None or rep_reasons:
+                    entry["reputation_known"] = True
+                if rep_score is not None:
+                    try:
+                        rs_int = int(rep_score)
+                        if entry["reputation_score"] is None or rs_int > entry["reputation_score"]:
+                            entry["reputation_score"] = rs_int
+                    except (ValueError, TypeError):
+                        pass
+                if isinstance(rep_reasons, list):
+                    for reason in rep_reasons:
+                        r_str = str(reason or "").strip()
+                        if r_str:
+                            entry["reputation_reasons"].add(r_str)
+
+        top_sources = []
+        for entry in sorted(
+            source_map.values(),
+            key=lambda x: (x["blocked_count"], x["max_score"] if x["max_score"] is not None else -1, x["total_count"]),
+            reverse=True,
+        )[:15]:
+            top_sources.append({
+                "source_ip": entry["source_ip"],
+                "country": entry["country"],
+                "total_count": entry["total_count"],
+                "blocked_count": entry["blocked_count"],
+                "max_score": entry["max_score"],
+                "reputation_score": entry["reputation_score"],
+                "reputation_reasons": sorted(entry["reputation_reasons"]),
+                "reputation_known": entry["reputation_known"],
+            })
 
         # Distinct filter options within the selected time range
         def distinct_opts(expr: str) -> List[str]:
@@ -785,6 +929,8 @@ class TransactionDao(DuckDAO):
             "audit_modes": run_group(audit_mode_expr),
             "blocked_by": run_group("blocked_by", limit=10),
             "top_rules": top_rules,
+            "tag_categories": tag_categories,
+            "top_sources": top_sources,
             "http_methods": run_group("UPPER(json_extract_string(CAST(http_json AS JSON), '$.request.method'))", limit=10),
             "status_codes": run_group("json_extract_string(CAST(http_json AS JSON), '$.response.status_code')", limit=10),
             "geo_countries": run_group("json_extract_string(CAST(geoip_json AS JSON), '$.country_code')", limit=10),

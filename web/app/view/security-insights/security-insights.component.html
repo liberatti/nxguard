@@ -409,27 +409,143 @@
             </mat-card-content>
         </mat-card>
 
-        <!-- Top Triggered WAF Rules -->
-        <mat-card class="panel-card">
+        <!-- Inspection Categories (expandable to show Top Triggered WAF Rules per category) -->
+        <mat-card class="panel-card span-full" id="insights-inspection-rules">
             <mat-card-header>
-                <mat-card-title>{{ 'SECURITY_INSIGHTS.PANELS.TOP_RULES' | translate }}</mat-card-title>
+                <mat-card-title>{{ 'SECURITY_INSIGHTS.PANELS.TAG_CATEGORIES' | translate }}</mat-card-title>
+                <mat-card-subtitle>{{ 'SECURITY_INSIGHTS.PANELS.TAG_CATEGORIES_SUB' | translate }}</mat-card-subtitle>
             </mat-card-header>
             <mat-card-content>
-                @if (!insights.top_rules.length) {
-                <p class="panel-empty">{{ 'SECURITY_INSIGHTS.NO_TRIGGERED_RULES' | translate }}</p>
+                @if (!insights.tag_categories.length) {
+                <p class="panel-empty">{{ 'SECURITY_INSIGHTS.PANELS.NO_TAGS' | translate }}</p>
                 } @else {
-                <ul class="rule-list">
-                    @for (r of insights.top_rules; track r.rule_code) {
-                    <li class="rule-row rule-row-clickable" (click)="openRuleDetails(r)"
-                        [matTooltip]="'RULECAT.RULE_DIALOG.VIEW_TITLE' | translate">
-                        <span class="rule-code-badge">{{ r.rule_code }}</span>
-                        <span class="sev-badge" [ngClass]="severityClass(r.severity)">{{ r.severity }}</span>
-                        <span class="rule-msg">{{ r.message || ('SECURITY_INSIGHTS.UNKNOWN' | translate) }}</span>
-                        <span class="rule-count">{{ r.count | number }}</span>
-                        <mat-icon class="rule-view-icon">open_in_new</mat-icon>
-                    </li>
-                    }
-                </ul>
+                <div class="table-scroll">
+                    <table class="insights-table">
+                        <thead>
+                            <tr>
+                                <th class="expand-col"></th>
+                                <th>Category Tag</th>
+                                <th class="num-col">{{ 'SECURITY_INSIGHTS.PANELS.UNIQUE_TX' | translate }}</th>
+                                <th class="num-col">{{ 'SECURITY_INSIGHTS.PANELS.OCCURRENCES' | translate }}</th>
+                                <th class="action-col"></th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @for (t of insights.tag_categories; track t.tag) {
+                            <tr class="clickable-row" [class.expanded-parent-row]="expandedTag === t.tag"
+                                (click)="toggleTagExpand(t.tag)">
+                                <td class="expand-col">
+                                    <mat-icon class="expand-icon">{{ expandedTag === t.tag ? 'expand_more' : 'chevron_right' }}</mat-icon>
+                                </td>
+                                <td class="mono-cell">{{ t.tag }}</td>
+                                <td class="num-col"><strong>{{ t.unique_transactions | number }}</strong></td>
+                                <td class="num-col">{{ t.occurrences | number }}</td>
+                                <td class="action-col">
+                                    <button mat-icon-button type="button"
+                                        (click)="$event.stopPropagation(); openTagInLogs(t.tag)"
+                                        [matTooltip]="'SECURITY_INSIGHTS.PANELS.OPEN_IN_LOGS' | translate">
+                                        <mat-icon class="row-link-icon">open_in_new</mat-icon>
+                                    </button>
+                                </td>
+                            </tr>
+                            @if (expandedTag === t.tag) {
+                            <tr class="expanded-detail-row">
+                                <td colspan="5">
+                                    <div class="expanded-rules-box">
+                                        <h4 class="sub-heading">{{ 'SECURITY_INSIGHTS.PANELS.TOP_RULES' | translate }}</h4>
+                                        @if (!t.top_rules?.length) {
+                                        <p class="panel-empty">{{ 'SECURITY_INSIGHTS.NO_TRIGGERED_RULES' | translate }}</p>
+                                        } @else {
+                                        <ul class="rule-list">
+                                            @for (r of t.top_rules; track r.rule_code) {
+                                            <li class="rule-row rule-row-clickable" (click)="openRuleDetails(r)"
+                                                [matTooltip]="'RULECAT.RULE_DIALOG.VIEW_TITLE' | translate">
+                                                <span class="rule-code-badge">{{ r.rule_code }}</span>
+                                                <span class="sev-badge" [ngClass]="severityClass(r.severity)">{{ r.severity }}</span>
+                                                <span class="rule-msg">{{ r.message || ('SECURITY_INSIGHTS.UNKNOWN' | translate) }}</span>
+                                                <span class="rule-count">{{ r.count | number }}</span>
+                                                <mat-icon class="rule-view-icon">open_in_new</mat-icon>
+                                            </li>
+                                            }
+                                        </ul>
+                                        }
+                                    </div>
+                                </td>
+                            </tr>
+                            }
+                            }
+                        </tbody>
+                    </table>
+                </div>
+                }
+            </mat-card-content>
+        </mat-card>
+
+        <!-- Source IPs & Reputation -->
+        <mat-card class="panel-card span-full" id="insights-top-sources">
+            <mat-card-header>
+                <mat-card-title>{{ 'SECURITY_INSIGHTS.PANELS.TOP_SOURCES' | translate }}</mat-card-title>
+                <mat-card-subtitle>{{ 'SECURITY_INSIGHTS.PANELS.TOP_SOURCES_SUB' | translate }}</mat-card-subtitle>
+            </mat-card-header>
+            <mat-card-content>
+                @if (!insights.top_sources.length) {
+                <p class="panel-empty">{{ 'SECURITY_INSIGHTS.PANELS.NO_SOURCES' | translate }}</p>
+                } @else {
+                <div class="table-scroll">
+                    <table class="insights-table">
+                        <thead>
+                            <tr>
+                                <th>{{ 'SECURITY_INSIGHTS.PANELS.SOURCE_IP' | translate }}</th>
+                                <th>{{ 'SECURITY_INSIGHTS.PANELS.COUNTRY' | translate }}</th>
+                                <th class="num-col">{{ 'SECURITY_INSIGHTS.PANELS.BLOCKED_COUNT' | translate }}</th>
+                                <th class="num-col">{{ 'SECURITY_INSIGHTS.PANELS.HIGHEST_SCORE' | translate }}</th>
+                                <th class="num-col">{{ 'SECURITY_INSIGHTS.PANELS.REPUTATION_SCORE' | translate }}</th>
+                                <th>{{ 'SECURITY_INSIGHTS.PANELS.REASONS' | translate }}</th>
+                                <th class="action-col"></th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @for (src of insights.top_sources; track src.source_ip + '-' + src.country) {
+                            <tr class="clickable-row" (click)="openSourceInLogs(src.source_ip)"
+                                [matTooltip]="'SECURITY_INSIGHTS.PANELS.OPEN_IN_LOGS' | translate">
+                                <td class="mono-cell" [class.unknown-key]="src.source_ip === 'unknown'">{{ src.source_ip }}</td>
+                                <td [class.unknown-key]="src.country === 'unknown'">
+                                    {{ src.country === 'unknown' ? ('SECURITY_INSIGHTS.UNKNOWN' | translate) : src.country }}
+                                </td>
+                                <td class="num-col"><strong>{{ src.blocked_count | number }}</strong> / {{ src.total_count | number }}</td>
+                                <td class="num-col">
+                                    @if (src.max_score !== null) {
+                                    {{ src.max_score }}
+                                    } @else {
+                                    <span class="unknown-key">{{ 'SECURITY_INSIGHTS.UNKNOWN' | translate }}</span>
+                                    }
+                                </td>
+                                <td class="num-col">
+                                    @if (src.reputation_known && src.reputation_score !== null) {
+                                    {{ src.reputation_score }}
+                                    } @else {
+                                    <span class="unknown-key">{{ 'SECURITY_INSIGHTS.UNKNOWN' | translate }}</span>
+                                    }
+                                </td>
+                                <td>
+                                    @if (src.reputation_known && src.reputation_reasons.length) {
+                                    <div class="chip-grid">
+                                        @for (reason of src.reputation_reasons; track reason) {
+                                        <span class="dim-pill">{{ reason }}</span>
+                                        }
+                                    </div>
+                                    } @else {
+                                    <span class="unknown-key">{{ 'SECURITY_INSIGHTS.UNKNOWN' | translate }}</span>
+                                    }
+                                </td>
+                                <td class="action-col">
+                                    <mat-icon class="row-link-icon">open_in_new</mat-icon>
+                                </td>
+                            </tr>
+                            }
+                        </tbody>
+                    </table>
+                </div>
                 }
             </mat-card-content>
         </mat-card>

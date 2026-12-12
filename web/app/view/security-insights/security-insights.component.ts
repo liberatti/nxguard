@@ -1,6 +1,7 @@
 import { ChangeDetectorRef, Component, OnDestroy, OnInit } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
+import { Router } from '@angular/router';
 import { MatCardModule } from '@angular/material/card';
 import { MatButtonModule } from '@angular/material/button';
 import { MatButtonToggleModule } from '@angular/material/button-toggle';
@@ -72,6 +73,7 @@ export class SecurityInsightsComponent implements OnInit, OnDestroy {
     selectedSensor = '';
     selectedAuditMode = '';
     selectedDecision: SecurityInsightsDecision = 'all';
+    expandedTag: string | null = null;
 
     private timelineChart: Chart | null = null;
     private decisionChart: Chart | null = null;
@@ -81,6 +83,7 @@ export class SecurityInsightsComponent implements OnInit, OnDestroy {
         private transactionService: TransactionService,
         private ruleService: RuleService,
         private dialog: MatDialog,
+        private router: Router,
         private translate: TranslateService,
         private cdr: ChangeDetectorRef
     ) {}
@@ -332,6 +335,52 @@ export class SecurityInsightsComponent implements OnInit, OnDestroy {
             },
             width: '820px',
             maxWidth: '92vw',
+        });
+    }
+
+    private buildGlobalFiltersForDrilldown(): Record<string, any>[] {
+        const filters: Record<string, any>[] = [];
+        if (this.selectedService) filters.push({ 'service.name': this.selectedService });
+        if (this.selectedRoute) filters.push({ route_name: this.selectedRoute });
+        if (this.selectedSensor) filters.push({ 'sensor.name': this.selectedSensor });
+        if (this.selectedAuditMode) filters.push({ 'audit.mode': this.selectedAuditMode });
+        if (this.selectedDecision && this.selectedDecision !== 'all') {
+            filters.push({ action: this.selectedDecision });
+        }
+        return filters;
+    }
+
+    toggleTagExpand(tag: string): void {
+        this.expandedTag = this.expandedTag === tag ? null : tag;
+    }
+
+    openTagInLogs(tag: string): void {
+        const filters = this.buildGlobalFiltersForDrilldown();
+        filters.push({ 'audit.messages.tags': tag });
+        this.router.navigate(['/trn'], {
+            state: {
+                prefillInsights: {
+                    start: this.startDate,
+                    end: this.endDate,
+                    filters,
+                },
+            },
+        });
+    }
+
+    openSourceInLogs(sourceIp: string): void {
+        const filters = this.buildGlobalFiltersForDrilldown();
+        if (sourceIp && sourceIp !== 'unknown') {
+            filters.push({ 'source.ip': sourceIp });
+        }
+        this.router.navigate(['/trn'], {
+            state: {
+                prefillInsights: {
+                    start: this.startDate,
+                    end: this.endDate,
+                    filters,
+                },
+            },
         });
     }
 

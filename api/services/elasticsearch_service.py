@@ -355,6 +355,7 @@ class ElasticsearchService:
         "geoip_status": "geoip.action",
         "geoip.action": "geoip.action",
         "audit.mode": "audit.mode",
+        "audit.messages.tags": "audit.messages.tags",
         "ipxa": "ipxa",
         "route_name": "route_name",
         "route": "route_name",
@@ -708,6 +709,8 @@ class ElasticsearchService:
             "audit_modes": [],
             "blocked_by": [],
             "top_rules": [],
+            "tag_categories": [],
+            "top_sources": [],
             "http_methods": [],
             "status_codes": [],
             "geo_countries": [],
@@ -831,6 +834,52 @@ class ElasticsearchService:
                         }
                     },
                 },
+                "tag_categories": {
+                    "terms": {
+                        "field": "audit.messages.tags",
+                        "include": "(OWASP_CRS|capec|custom)/.*|attack-.*",
+                        "size": 15,
+                    },
+                    "aggs": {
+                        "top_rules": {
+                            "terms": {"field": "audit.messages.rule_code", "size": 10},
+                            "aggs": {
+                                "sample": {
+                                    "top_hits": {
+                                        "size": 1,
+                                        "_source": ["audit.messages.rule_code", "audit.messages.ruleId", "audit.messages.message", "audit.messages.severity"],
+                                    }
+                                }
+                            },
+                        }
+                    },
+                },
+                "top_sources": {
+                    "multi_terms": {
+                        "terms": [
+                            {"field": "source.ip", "missing": "unknown"},
+                            {"field": "geoip.country_code", "missing": "unknown"},
+                        ],
+                        "size": 15,
+                    },
+                    "aggs": {
+                        "blocked": {"filter": {"term": {"action": "blocked"}}},
+                        "max_score": {"max": {"field": "score"}},
+                        "max_rep_score": {"max": {"field": "reputation.score"}},
+                        "rep_exists": {
+                            "filter": {
+                                "bool": {
+                                    "should": [
+                                        {"exists": {"field": "reputation.score"}},
+                                        {"exists": {"field": "reputation.action"}},
+                                        {"exists": {"field": "reputation.reasons"}},
+                                    ]
+                                }
+                            }
+                        },
+                        "rep_reasons": {"terms": {"field": "reputation.reasons.keyword", "size": 10}},
+                    },
+                },
                 "all_time": {
                     "global": {},
                     "aggs": {
@@ -950,6 +999,76 @@ class ElasticsearchService:
                 for mb in aggs.get("modsec_by_mode", {}).get("modes", {}).get("buckets", [])
             ]
 
+            tag_categories = []
+            for tb in aggs.get("tag_categories", {}).get("buckets", []):
+                tag_str = str(tb.get("key") or "").strip()
+                if not tag_str:
+                    continue
+                lower_tag = tag_str.lower()
+                if lower_tag.startswith("owasp_crs/"):
+                    prefix = "OWASP_CRS"
+                elif lower_tag.startswith("capec/"):
+                    prefix = "capec"
+                elif lower_tag.startswith("attack-"):
+                    prefix = "attack"
+                else:
+                    prefix = tag_str.split("/", 1)[0] if "/" in tag_str else "custom"
+                doc_cnt = int(tb.get("doc_count") or 0)
+                cat_rules = []
+                for crb in tb.get("top_rules", {}).get("buckets", []):
+                    c_code = str(crb.get("key") or "unknown")
+                    c_msg = ""
+                    c_sev = "unknown"
+                    c_hits = crb.get("sample", {}).get("hits", {}).get("hits", [])
+                    if c_hits:
+                        c_msgs = c_hits[0].get("_source", {}).get("audit", {}).get("messages", []) or []
+                        for cm in c_msgs:
+                            if str(cm.get("rule_code") or cm.get("ruleId") or "") == c_code:
+                                c_msg = str(cm.get("message") or "")
+                                c_sev = self._clean_dim_value(cm.get("severity"))
+                                break
+                    cat_rules.append({
+                        "rule_code": c_code,
+                        "message": c_msg,
+                        "severity": c_sev,
+                        "count": int(crb.get("doc_count") or 0),
+                    })
+                tag_categories.append({
+                    "tag": tag_str,
+                    "prefix": prefix,
+                    "occurrences": doc_cnt,
+                    "unique_transactions": doc_cnt,
+                    "top_rules": cat_rules,
+                })
+
+            top_sources = []
+            for sb in aggs.get("top_sources", {}).get("buckets", []):
+                keys = sb.get("key") or []
+                ip_val = self._clean_dim_value(keys[0] if len(keys) > 0 else None)
+                country_val = self._clean_dim_value(keys[1] if len(keys) > 1 else None)
+                ms = sb.get("max_score", {}).get("value")
+                mrs = sb.get("max_rep_score", {}).get("value")
+                rep_reasons = [
+                    str(rb.get("key")).strip()
+                    for rb in sb.get("rep_reasons", {}).get("buckets", [])
+                    if rb.get("key")
+                ]
+                rep_known = int(sb.get("rep_exists", {}).get("doc_count") or 0) > 0 or mrs is not None or len(rep_reasons) > 0
+                top_sources.append({
+                    "source_ip": ip_val,
+                    "country": country_val,
+                    "total_count": int(sb.get("doc_count") or 0),
+                    "blocked_count": int(sb.get("blocked", {}).get("doc_count") or 0),
+                    "max_score": int(ms) if ms is not None else None,
+                    "reputation_score": int(mrs) if mrs is not None else None,
+                    "reputation_reasons": rep_reasons,
+                    "reputation_known": rep_known,
+                })
+            top_sources.sort(
+                key=lambda x: (x["blocked_count"], x["max_score"] if x["max_score"] is not None else -1, x["total_count"]),
+                reverse=True,
+            )
+
             in_range = aggs.get("all_time", {}).get("in_range", {})
             def extract_opts(opt_name: str) -> List[str]:
                 vals = set()
@@ -987,6 +1106,8 @@ class ElasticsearchService:
                 "audit_modes": parse_buckets("audit_modes"),
                 "blocked_by": parse_buckets("blocked_by"),
                 "top_rules": top_rules,
+                "tag_categories": tag_categories,
+                "top_sources": top_sources,
                 "http_methods": parse_buckets("http_methods", transform=lambda k: self._clean_dim_value(k).upper()),
                 "status_codes": parse_buckets("status_codes"),
                 "geo_countries": parse_buckets("geo_countries"),

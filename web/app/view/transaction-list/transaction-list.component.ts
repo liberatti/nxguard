@@ -341,6 +341,21 @@ export class TransactionListComponent implements OnInit {
     }
 
     ngOnInit(): void {
+        const prefill = history.state?.prefillInsights;
+        if (prefill) {
+            if (prefill.start) {
+                this.form.get('start')?.setValue(new Date(prefill.start));
+            }
+            if (prefill.end) {
+                this.form.get('end')?.setValue(new Date(prefill.end));
+            }
+            if (Array.isArray(prefill.filters) && prefill.filters.length > 0) {
+                this.form.get('filters')?.setValue(
+                    prefill.filters.map((f: any) => (typeof f === 'string' ? f : JSON.stringify(f)))
+                );
+            }
+            this.transactionPA.page = 1;
+        }
         this.onSearch();
     }
 
