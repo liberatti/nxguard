@@ -212,7 +212,7 @@
                                     </p>
                                 </div>
                                 <div class="rules-toolbar-actions">
-                                    <mat-form-field appearance="outline" class="rules-search-field">
+                                    <mat-form-field appearance="outline" subscriptSizing="dynamic" class="rules-search-field">
                                         <mat-icon matPrefix class="search-prefix-icon">search</mat-icon>
                                         <input matInput [(ngModel)]="ruleSearchQuery" [ngModelOptions]="{standalone: true}"
                                             (ngModelChange)="applyRuleFilter()"

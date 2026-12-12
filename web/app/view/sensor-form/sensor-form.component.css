@@ -288,6 +288,7 @@
 .block-chip.cat-compromised .chip-avatar-icon { color: #eab308 !important; }
 .block-chip.cat-spam .chip-avatar-icon { color: #64748b !important; }
 .block-chip.cat-intel .chip-avatar-icon { color: #0ea5e9 !important; }
+.block-chip.cat-unknown .chip-avatar-icon { color: #94a3b8 !important; }
 
 .btn-clear-feed {
     font-size: 0.75rem !important;

@@ -202,7 +202,8 @@ html, body {
 .mat-mdc-card-header .search-filter-field,
 .mat-mdc-card-header .upstream-search-field,
 .mat-mdc-card-header .sensor-search-field,
-.mat-mdc-card-header mat-card-actions .mat-mdc-form-field {
+.mat-mdc-card-header mat-card-actions .mat-mdc-form-field,
+.rules-toolbar-actions .rules-search-field {
     width: 280px !important;
     max-width: 320px !important;
     margin: 0 !important;
@@ -217,7 +218,8 @@ html, body {
 .mat-mdc-card-header .search-filter-field .mat-mdc-text-field-wrapper,
 .mat-mdc-card-header .upstream-search-field .mat-mdc-text-field-wrapper,
 .mat-mdc-card-header .sensor-search-field .mat-mdc-text-field-wrapper,
-.mat-mdc-card-header mat-card-actions .mat-mdc-form-field .mat-mdc-text-field-wrapper {
+.mat-mdc-card-header mat-card-actions .mat-mdc-form-field .mat-mdc-text-field-wrapper,
+.rules-toolbar-actions .rules-search-field .mat-mdc-text-field-wrapper {
     height: 38px !important;
     min-height: 38px !important;
     max-height: 38px !important;
@@ -231,7 +233,8 @@ html, body {
 .mat-mdc-card-header .search-filter-field .mat-mdc-form-field-flex,
 .mat-mdc-card-header .upstream-search-field .mat-mdc-form-field-flex,
 .mat-mdc-card-header .sensor-search-field .mat-mdc-form-field-flex,
-.mat-mdc-card-header mat-card-actions .mat-mdc-form-field .mat-mdc-form-field-flex {
+.mat-mdc-card-header mat-card-actions .mat-mdc-form-field .mat-mdc-form-field-flex,
+.rules-toolbar-actions .rules-search-field .mat-mdc-form-field-flex {
     height: 38px !important;
     align-items: center !important;
 }
@@ -239,7 +242,8 @@ html, body {
 .mat-mdc-card-header .search-filter-field .mat-mdc-form-field-infix,
 .mat-mdc-card-header .upstream-search-field .mat-mdc-form-field-infix,
 .mat-mdc-card-header .sensor-search-field .mat-mdc-form-field-infix,
-.mat-mdc-card-header mat-card-actions .mat-mdc-form-field .mat-mdc-form-field-infix {
+.mat-mdc-card-header mat-card-actions .mat-mdc-form-field .mat-mdc-form-field-infix,
+.rules-toolbar-actions .rules-search-field .mat-mdc-form-field-infix {
     height: 38px !important;
     min-height: 38px !important;
     padding-top: 0 !important;
@@ -251,7 +255,8 @@ html, body {
 .mat-mdc-card-header .search-filter-field .mat-mdc-form-field-subscript-wrapper,
 .mat-mdc-card-header .upstream-search-field .mat-mdc-form-field-subscript-wrapper,
 .mat-mdc-card-header .sensor-search-field .mat-mdc-form-field-subscript-wrapper,
-.mat-mdc-card-header mat-card-actions .mat-mdc-form-field .mat-mdc-form-field-subscript-wrapper {
+.mat-mdc-card-header mat-card-actions .mat-mdc-form-field .mat-mdc-form-field-subscript-wrapper,
+.rules-toolbar-actions .rules-search-field .mat-mdc-form-field-subscript-wrapper {
     display: none !important;
     height: 0 !important;
     margin: 0 !important;
@@ -1064,7 +1069,8 @@ td.mat-mdc-cell .mat-mdc-icon-button .mat-icon,
 .mat-mdc-card-header .mat-mdc-card-actions .mat-mdc-form-field:not(:has(textarea)) .mat-mdc-text-field-wrapper.mdc-text-field--outlined,
 .mat-mdc-card-header .align-right .mat-mdc-form-field:not(:has(textarea)) .mat-mdc-text-field-wrapper.mdc-text-field--outlined,
 .mat-mdc-card-header .mat-mdc-card-actions .search-filter-field .mat-mdc-text-field-wrapper,
-.mat-mdc-card-header .align-right .search-filter-field .mat-mdc-text-field-wrapper {
+.mat-mdc-card-header .align-right .search-filter-field .mat-mdc-text-field-wrapper,
+.rules-toolbar-actions .rules-search-field .mat-mdc-text-field-wrapper.mdc-text-field--outlined {
     height: 38px !important;
     min-height: 38px !important;
     max-height: 38px !important;
@@ -1073,7 +1079,8 @@ td.mat-mdc-cell .mat-mdc-icon-button .mat-icon,
 .mat-mdc-card-header .mat-mdc-card-actions .mat-mdc-form-field:not(:has(textarea)) .mat-mdc-form-field-infix,
 .mat-mdc-card-header .align-right .mat-mdc-form-field:not(:has(textarea)) .mat-mdc-form-field-infix,
 .mat-mdc-card-header .mat-mdc-card-actions .search-filter-field .mat-mdc-form-field-infix,
-.mat-mdc-card-header .align-right .search-filter-field .mat-mdc-form-field-infix {
+.mat-mdc-card-header .align-right .search-filter-field .mat-mdc-form-field-infix,
+.rules-toolbar-actions .rules-search-field .mat-mdc-form-field-infix {
     height: 38px !important;
     min-height: 38px !important;
     padding-top: 0 !important;

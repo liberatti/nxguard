@@ -259,7 +259,8 @@
     "WEB_ATTACKS": "Ataques Web",
     "COMPROMISED_HOSTS": "Hosts Comprometidos",
     "SPAM_BOGONS": "Spam & Bogons",
-    "THREAT_INTEL": "Inteligência de Ameaças"
+    "THREAT_INTEL": "Inteligência de Ameaças",
+    "UNKNOWN": "Desconhecido"
   },
   "BYPASS_CATEGORY": {
     "LOCAL_NETWORKS": "Redes Locais & Privadas",

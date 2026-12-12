@@ -259,7 +259,8 @@
     "WEB_ATTACKS": "Web Attacks",
     "COMPROMISED_HOSTS": "Compromised Hosts",
     "SPAM_BOGONS": "Spam & Bogons",
-    "THREAT_INTEL": "Threat Intel"
+    "THREAT_INTEL": "Threat Intel",
+    "UNKNOWN": "Unknown"
   },
   "BYPASS_CATEGORY": {
     "LOCAL_NETWORKS": "Private & Local Networks",

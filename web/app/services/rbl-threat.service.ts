@@ -62,7 +62,8 @@ const CATEGORY_KEYS: Record<string, string> = {
     'Web Attacks': 'THREAT_CATEGORY.WEB_ATTACKS',
     'Compromised Hosts': 'THREAT_CATEGORY.COMPROMISED_HOSTS',
     'Spam & Bogons': 'THREAT_CATEGORY.SPAM_BOGONS',
-    'Threat Intel': 'THREAT_CATEGORY.THREAT_INTEL'
+    'Threat Intel': 'THREAT_CATEGORY.THREAT_INTEL',
+    'Unknown': 'THREAT_CATEGORY.UNKNOWN'
 };
 
 const CATEGORY_ORDER = [
@@ -72,7 +73,8 @@ const CATEGORY_ORDER = [
     { id: 'web', name: 'Web Attacks', key: 'THREAT_CATEGORY.WEB_ATTACKS', icon: 'web', colorClass: 'cat-web' },
     { id: 'compromised', name: 'Compromised Hosts', key: 'THREAT_CATEGORY.COMPROMISED_HOSTS', icon: 'gpp_bad', colorClass: 'cat-compromised' },
     { id: 'spam', name: 'Spam & Bogons', key: 'THREAT_CATEGORY.SPAM_BOGONS', icon: 'mark_email_unread', colorClass: 'cat-spam' },
-    { id: 'intel', name: 'Threat Intel', key: 'THREAT_CATEGORY.THREAT_INTEL', icon: 'shield', colorClass: 'cat-intel' }
+    { id: 'intel', name: 'Threat Intel', key: 'THREAT_CATEGORY.THREAT_INTEL', icon: 'shield', colorClass: 'cat-intel' },
+    { id: 'unknown', name: 'Unknown', key: 'THREAT_CATEGORY.UNKNOWN', icon: 'help_outline', colorClass: 'cat-unknown' }
 ];
 
 @Injectable({
@@ -89,7 +91,7 @@ export class RblThreatService {
             return {
                 name: cleanName,
                 category: entry.category,
-                categoryKey: CATEGORY_KEYS[entry.category] || 'THREAT_CATEGORY.THREAT_INTEL',
+                categoryKey: CATEGORY_KEYS[entry.category] || 'THREAT_CATEGORY.UNKNOWN',
                 icon: entry.icon,
                 colorClass: entry.colorClass,
                 description: entry.description
@@ -97,9 +99,9 @@ export class RblThreatService {
         }
 
         // Heuristic detection based on keyword
-        let category = 'Threat Intel';
-        let icon = 'shield';
-        let colorClass = 'cat-intel';
+        let category = 'Unknown';
+        let icon = 'help_outline';
+        let colorClass = 'cat-unknown';
 
         if (lower.includes('tor') || lower.includes('exit') || lower.includes('proxy')) {
             category = 'Tor Exit Nodes';
@@ -130,7 +132,7 @@ export class RblThreatService {
         return {
             name: cleanName,
             category,
-            categoryKey: CATEGORY_KEYS[category] || 'THREAT_CATEGORY.THREAT_INTEL',
+            categoryKey: CATEGORY_KEYS[category] || 'THREAT_CATEGORY.UNKNOWN',
             icon,
             colorClass
         };

@@ -31,6 +31,18 @@ PROMPT_TEMPLATES = {
     "suggest_allow": "suggest_allow.j2",
 }
 
+# Output token caps per mode: shorter generations return faster.
+MAX_OUTPUT_TOKENS = {
+    "explain": 256,
+    "suggest_block": 768,
+    "suggest_allow": 768,
+}
+
+# Only these request headers are sent to the AI provider (allowlist).
+PROMPT_REQUEST_HEADERS = {"host", "user-agent", "content-type", "referer", "origin", "accept"}
+PROMPT_MAX_FIELD_CHARS = 500
+PROMPT_MAX_BODY_CHARS = 1000
+
 
 def _get_ai_templates_dir() -> str:
     configured = os.path.join(config.APP_BASE, "engine", "templates", "ai")
@@ -184,13 +196,18 @@ class AiService:
         if not self.api_key:
             raise AiConfigError("AI API key is not configured")
 
+        if mode not in PROMPT_TEMPLATES:
+            raise ValueError(f"Unsupported AI analysis mode: {mode}")
+
         sanitized = self._sanitize_transaction(transaction)
-        prompt = self._build_prompt(sanitized, mode, lang)
+        compact = self._compact_transaction(sanitized)
+        prompt = self._build_prompt(compact, mode, lang)
+        max_tokens = MAX_OUTPUT_TOKENS[mode]
 
         if self.provider == "gemini":
-            parsed = self._call_gemini(prompt)
+            parsed = self._call_gemini(prompt, max_tokens)
         else:
-            parsed = self._call_openai_compatible(OPENAI_COMPATIBLE_URLS[self.provider], prompt)
+            parsed = self._call_openai_compatible(OPENAI_COMPATIBLE_URLS[self.provider], prompt, max_tokens)
 
         return {
             "mode": mode,
@@ -200,14 +217,20 @@ class AiService:
             "secrule": parsed.get("secrule") or None,
         }
 
-    def _call_gemini(self, prompt: str) -> Dict[str, Any]:
+    def _call_gemini(self, prompt: str, max_tokens: int) -> Dict[str, Any]:
         url = f"{GEMINI_API_BASE}/{self.model}:generateContent"
+        generation_config: Dict[str, Any] = {
+            "temperature": 0.2,
+            "responseMimeType": "application/json",
+            "maxOutputTokens": max_tokens,
+        }
+        # Gemini 2.5 Flash/Flash-Lite allow disabling thinking, which removes most of
+        # the latency; 2.5 Pro does not accept a zero budget, older models lack thinking.
+        if self.model.startswith("gemini-2.5-flash"):
+            generation_config["thinkingConfig"] = {"thinkingBudget": 0}
         payload = {
             "contents": [{"parts": [{"text": prompt}]}],
-            "generationConfig": {
-                "temperature": 0.2,
-                "responseMimeType": "application/json",
-            },
+            "generationConfig": generation_config,
         }
         body = self._request_json(
             "POST",
@@ -222,10 +245,11 @@ class AiService:
             logger.error("Unexpected Gemini response structure")
             raise AiUpstreamError("Invalid response from Gemini API") from exc
 
-    def _call_openai_compatible(self, url: str, prompt: str) -> Dict[str, Any]:
+    def _call_openai_compatible(self, url: str, prompt: str, max_tokens: int) -> Dict[str, Any]:
         payload = {
             "model": self.model,
             "temperature": 0.2,
+            "max_completion_tokens": max_tokens,
             "response_format": {"type": "json_object"},
             "messages": [
                 {
@@ -332,15 +356,79 @@ class AiService:
                         item = {k: v for k, v in header.items() if k != "certificate"}
                         name = str(item.get("name") or "").lower()
                         if name in config.MASKED_HEADERS_SET:
-                            item["value"] = "***"
+                            for field in ("content", "value"):
+                                if field in item:
+                                    item[field] = "***"
                         sanitized_headers.append(item)
                     part["headers"] = sanitized_headers
         return cleaned
 
     @staticmethod
+    def _truncate(value: Any, limit: int = PROMPT_MAX_FIELD_CHARS) -> Any:
+        if isinstance(value, str) and len(value) > limit:
+            return value[:limit] + "...[truncated]"
+        return value
+
+    @classmethod
+    def _compact_transaction(cls, transaction: Dict[str, Any]) -> Dict[str, Any]:
+        """Keep only the fields relevant for analysis to reduce prompt tokens."""
+        http_section = transaction.get("http") if isinstance(transaction.get("http"), dict) else {}
+        request = http_section.get("request") if isinstance(http_section.get("request"), dict) else {}
+        response = http_section.get("response") if isinstance(http_section.get("response"), dict) else {}
+        source = transaction.get("source") if isinstance(transaction.get("source"), dict) else {}
+        geo = source.get("geo") if isinstance(source.get("geo"), dict) else {}
+        audit = transaction.get("audit") if isinstance(transaction.get("audit"), dict) else {}
+
+        headers = {}
+        for header in request.get("headers") or []:
+            if not isinstance(header, dict):
+                continue
+            name = str(header.get("name") or "")
+            if name.lower() in PROMPT_REQUEST_HEADERS:
+                headers[name] = cls._truncate(header.get("content", header.get("value")))
+
+        matched_rules = []
+        for message in audit.get("messages") or []:
+            if not isinstance(message, dict):
+                continue
+            matched_rules.append({
+                "id": message.get("ruleId") or message.get("rule_code"),
+                "msg": cls._truncate(message.get("message") or message.get("match")),
+                "data": cls._truncate(message.get("data")),
+                "severity": message.get("severity"),
+            })
+
+        compact = {
+            "action": transaction.get("action"),
+            "blocked_by": transaction.get("blocked_by"),
+            "score": transaction.get("score"),
+            "route": transaction.get("route_name"),
+            "source_ip": source.get("ip"),
+            "country": geo.get("country"),
+            "request": {
+                "method": request.get("method"),
+                "uri": cls._truncate(request.get("uri"), PROMPT_MAX_BODY_CHARS),
+                "headers": headers,
+                "body": cls._truncate(request.get("body"), PROMPT_MAX_BODY_CHARS),
+            },
+            "status_code": response.get("status_code"),
+            "matched_rules": matched_rules,
+        }
+        return cls._drop_empty(compact)
+
+    @classmethod
+    def _drop_empty(cls, value: Any) -> Any:
+        if isinstance(value, dict):
+            cleaned = {k: cls._drop_empty(v) for k, v in value.items()}
+            return {k: v for k, v in cleaned.items() if v not in (None, "", [], {})}
+        if isinstance(value, list):
+            return [cls._drop_empty(v) for v in value]
+        return value
+
+    @staticmethod
     def _build_prompt(transaction: Dict[str, Any], mode: str, lang: str) -> str:
         language_name = "Portuguese (pt-BR)" if str(lang).startswith("pt") else "English (en-US)"
-        tx_json = json.dumps(transaction, ensure_ascii=False, indent=2)
+        tx_json = json.dumps(transaction, ensure_ascii=False, separators=(",", ":"))
         template_name = PROMPT_TEMPLATES.get(mode)
         if not template_name:
             raise ValueError(f"Unsupported AI analysis mode: {mode}")
