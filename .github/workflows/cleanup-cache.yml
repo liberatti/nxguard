@@ -12,12 +12,12 @@ jobs:
   cleanup:
     runs-on: ubuntu-latest
     steps:
-      - name: Delete caches older than 30 days
+      - name: Delete caches older than 7 days
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           GH_REPO: ${{ github.repository }}
         run: |
-          cutoff=$(date -d "30 days ago" +%s)
+          cutoff=$(date -d "7 days ago" +%s)
 
           gh cache list --repo "$GH_REPO" --limit 100 --json id,key,createdAt | jq -r --argjson cutoff "$cutoff" '
             .[] | select((.createdAt | fromdateiso8601) < $cutoff) | .id
