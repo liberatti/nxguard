@@ -16,15 +16,27 @@ jobs:
   cleanup:
     runs-on: ubuntu-latest
     steps:
-      - name: Delete caches unused for more than 4 days
+      - name: Delete caches unused > 4 days or exceeding 6 GB budget
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           GH_REPO: ${{ github.repository }}
         run: |
           cutoff=$(date -d "4 days ago" +%s)
+          max_bytes=$((6 * 1024 * 1024 * 1024))
 
-          gh cache list --repo "$GH_REPO" --limit 1000 --json id,key,createdAt,lastAccessedAt | jq -r --argjson cutoff "$cutoff" '
-            .[] | select(((.lastAccessedAt // .createdAt) | fromdateiso8601) < $cutoff) | .id
+          gh cache list --repo "$GH_REPO" --limit 1000 --json id,key,sizeInBytes,createdAt,lastAccessedAt | jq -r --argjson cutoff "$cutoff" --argjson max_bytes "$max_bytes" '
+            def ts: ((.lastAccessedAt // .createdAt) | fromdateiso8601);
+            (map(select(ts < $cutoff) | .id)) as $expired
+            | (map(select(ts >= $cutoff)) | sort_by(ts) | reverse) as $active
+            | (reduce $active[] as $item (
+                { total: 0, over: [] };
+                if (.total + ($item.sizeInBytes // 0)) > $max_bytes then
+                  .over += [$item.id]
+                else
+                  .total += ($item.sizeInBytes // 0)
+                end
+              ) | .over) as $oversized
+            | ($expired + $oversized) | unique | .[]
           ' | while read -r id; do
             if [ -n "$id" ]; then
               echo "Deleting cache ID: $id"
