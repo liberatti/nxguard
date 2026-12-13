@@ -2,7 +2,7 @@ name: CI / cleanup cache
 
 on:
   schedule:
-    - cron: '0 3 * * 0' # Every Sunday at 03:00 UTC
+    - cron: '0 3 * * *' # Every day at 03:00 UTC
   workflow_dispatch:
 
 permissions:
@@ -27,3 +27,41 @@ jobs:
               gh cache delete "$id" --repo "$GH_REPO"
             fi
           done
+
+      - name: Delete artifacts older than 1 day
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          cutoff=$(date -d "1 day ago" +%s)
+
+          gh api --paginate "/repos/$GH_REPO/actions/artifacts" \
+            | jq -r --argjson cutoff "$cutoff" '
+              .artifacts[]
+              | select((.created_at | fromdateiso8601) < $cutoff)
+              | "\(.id)\t\(.name)"
+            ' | while IFS=$'\t' read -r id name; do
+              if [ -n "$id" ]; then
+                echo "Deleting artifact ID: $id ($name)"
+                gh api -X DELETE "/repos/$GH_REPO/actions/artifacts/$id"
+              fi
+            done
+
+      - name: Delete workflow runs older than 30 days
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          cutoff=$(date -d "30 days ago" +%s)
+
+          gh api --paginate "/repos/$GH_REPO/actions/runs?per_page=100" \
+            | jq -r --argjson cutoff "$cutoff" '
+              .workflow_runs[]
+              | select(.status == "completed" and (.created_at | fromdateiso8601) < $cutoff)
+              | .id
+            ' | while read -r id; do
+              if [ -n "$id" ]; then
+                echo "Deleting workflow run ID: $id"
+                gh api -X DELETE "/repos/$GH_REPO/actions/runs/$id"
+              fi
+            done
