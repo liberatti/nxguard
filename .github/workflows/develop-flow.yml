@@ -75,7 +75,7 @@ jobs:
           cache-from: |
             type=gha,scope=main-${{ matrix.arch }}
             type=gha,scope=v-branches-${{ matrix.arch }}
-          cache-to: ${{ github.event_name == 'push' && format('type=gha,mode=max,scope=v-branches-{0}', matrix.arch) || '' }}
+          cache-to: ${{ github.event_name == 'push' && format('type=gha,mode=min,scope=v-branches-{0}', matrix.arch) || '' }}
 
       - name: Export digest
         if: github.event_name == 'push'
@@ -196,7 +196,7 @@ jobs:
             type=gha,scope=rpm-${{ matrix.el }}-${{ matrix.arch }}
             type=gha,scope=main-${{ matrix.arch }}
             type=gha,scope=v-branches-${{ matrix.arch }}
-          cache-to: ${{ github.event_name == 'push' && format('type=gha,mode=max,scope=rpm-{0}-{1}', matrix.el, matrix.arch) || '' }}
+          cache-to: ${{ github.event_name == 'push' && format('type=gha,mode=min,scope=rpm-{0}-{1}', matrix.el, matrix.arch) || '' }}
 
       - name: Upload RPM artifact (${{ matrix.el }}-${{ matrix.arch }})
         uses: actions/upload-artifact@v4

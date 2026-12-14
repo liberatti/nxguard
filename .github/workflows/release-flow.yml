@@ -84,7 +84,7 @@ jobs:
           cache-from: |
             type=gha,scope=main-${{ matrix.arch }}
             type=gha,scope=v-branches-${{ matrix.arch }}
-          cache-to: type=gha,mode=max,scope=main-${{ matrix.arch }}
+          cache-to: type=gha,mode=min,scope=main-${{ matrix.arch }}
 
       - name: Export digest
         run: |
@@ -170,7 +170,7 @@ jobs:
             type=gha,scope=rpm-${{ matrix.el }}-${{ matrix.arch }}
             type=gha,scope=main-${{ matrix.arch }}
             type=gha,scope=v-branches-${{ matrix.arch }}
-          cache-to: type=gha,mode=max,scope=rpm-${{ matrix.el }}-${{ matrix.arch }}
+          cache-to: type=gha,mode=min,scope=rpm-${{ matrix.el }}-${{ matrix.arch }}
 
       - name: Upload RPM artifact (${{ matrix.el }}-${{ matrix.arch }})
         uses: actions/upload-artifact@v4

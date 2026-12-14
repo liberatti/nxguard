@@ -2,11 +2,12 @@ name: CI / cleanup cache
 
 on:
   schedule:
-    - cron: '0 3 * * *' # Every day at 03:00 UTC
+    - cron: '0 */6 * * *' # Every 6 hours
   workflow_dispatch:
 
 permissions:
   actions: write
+  contents: write
 
 concurrency:
   group: cleanup-cache-${{ github.ref }}
@@ -16,31 +17,32 @@ jobs:
   cleanup:
     runs-on: ubuntu-latest
     steps:
-      - name: Delete caches unused > 4 days or exceeding 6 GB budget
+      - name: Delete caches unused > 1 day or exceeding 1 GB budget
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           GH_REPO: ${{ github.repository }}
         run: |
-          cutoff=$(date -d "4 days ago" +%s)
-          max_bytes=$((6 * 1024 * 1024 * 1024))
+          cutoff=$(date -d "1 day ago" +%s)
+          max_bytes=$((1 * 1024 * 1024 * 1024))
 
-          gh cache list --repo "$GH_REPO" --limit 1000 --json id,key,sizeInBytes,createdAt,lastAccessedAt | jq -r --argjson cutoff "$cutoff" --argjson max_bytes "$max_bytes" '
-            def ts: ((.lastAccessedAt // .createdAt) | fromdateiso8601);
-            (map(select(ts < $cutoff) | .id)) as $expired
+          gh api --paginate "/repos/$GH_REPO/actions/caches?per_page=100" | jq -s -r --argjson cutoff "$cutoff" --argjson max_bytes "$max_bytes" '
+            def ts: ((.last_accessed_at // .created_at) | fromdateiso8601);
+            [ .[] | .actions_caches[] ]
+            | (map(select(ts < $cutoff) | .id)) as $expired
             | (map(select(ts >= $cutoff)) | sort_by(ts) | reverse) as $active
             | (reduce $active[] as $item (
                 { total: 0, over: [] };
-                if (.total + ($item.sizeInBytes // 0)) > $max_bytes then
+                if .total > 0 and (.total + ($item.size_in_bytes // 0)) > $max_bytes then
                   .over += [$item.id]
                 else
-                  .total += ($item.sizeInBytes // 0)
+                  .total += ($item.size_in_bytes // 0)
                 end
               ) | .over) as $oversized
             | ($expired + $oversized) | unique | .[]
           ' | while read -r id; do
             if [ -n "$id" ]; then
               echo "Deleting cache ID: $id"
-              gh cache delete "$id" --repo "$GH_REPO"
+              gh api -X DELETE "/repos/$GH_REPO/actions/caches/$id"
             fi
           done
 
@@ -79,5 +81,23 @@ jobs:
               if [ -n "$id" ]; then
                 echo "Deleting workflow run ID: $id"
                 gh api -X DELETE "/repos/$GH_REPO/actions/runs/$id"
+              fi
+            done
+
+      - name: Keep at most 3 latest releases
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          gh api --paginate "/repos/$GH_REPO/releases?per_page=100" \
+            | jq -s -r '
+              [ .[] | .[] ]
+              | sort_by(.created_at) | reverse
+              | .[3:] | .[]
+              | "\(.id)\t\(.tag_name)"
+            ' | while IFS=$'\t' read -r id tag; do
+              if [ -n "$id" ]; then
+                echo "Deleting release ID: $id ($tag)"
+                gh api -X DELETE "/repos/$GH_REPO/releases/$id"
               fi
             done
