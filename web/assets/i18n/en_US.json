@@ -55,11 +55,17 @@
   "NAV": {
     "ABOUT": "About",
     "ACCOUNT": "Account",
-    "LOGOUT": "Log Out"
+    "LOGOUT": "Log Out",
+    "SECTION": {
+      "OBSERVABILITY": "Observability",
+      "TRAFFIC": "Traffic & Proxy",
+      "SECURITY": "Security & WAF",
+      "ADMINISTRATION": "Administration"
+    }
   },
   "VIEW": {
     "TRANSACTION": {
-      "LINK": "Threat Detection Log",
+      "LINK": "Transaction Logs",
       "TITLE": "Threat Detection Log",
       "SUBTITLE": "List all transaction logs in parsed and raw format"
     },
@@ -103,22 +109,18 @@
       "SUBTITLE": "Manage console operators, administrative credentials, role-based access control, and user permissions"
     },
     "CONFIG": {
-      "LINK": "Configuration",
+      "LINK": "Settings",
       "TITLE": "Configuration"
     },
     "CONFIG_AUDIT": {
-      "LINK": "Audit & History"
-    },
-    "SYSTEM": {
-      "LINK": "System",
-      "TITLE": "System"
+      "LINK": "Audit History"
     },
     "FEED": {
       "LINK": "Feeds",
       "TITLE": "Threat Feeds"
     },
     "RULECAT": {
-      "LINK": "Categories",
+      "LINK": "Rule Categories",
       "TITLE": "Rule Categories",
       "SUBTITLE": "Manage ModSecurity CRS core rule sets, inspection phases, custom categories, and attack prevention rules",
       "FILTER_PLACEHOLDER": "Search categories by name, ID or phase..."

@@ -63,20 +63,28 @@
                             <span matListItemTitle class="nav-link-title">{{ link.label | translate }}</span>
                         </a>
                         } @else {
-                        <div (click)="toggleSubMenu(link)" class="submenu-toggle-item" [class.expanded]="link.expanded">
+                        <div (click)="toggleSubMenu(link)"
+                            (keydown.enter)="toggleSubMenu(link)"
+                            (keydown.space)="$event.preventDefault(); toggleSubMenu(link)"
+                            role="button"
+                            tabindex="0"
+                            [attr.aria-expanded]="!!link.expanded"
+                            class="submenu-toggle-item"
+                            [class.expanded]="link.expanded"
+                            [class.has-active]="isGroupActive(link)">
                             <mat-icon class="submenu-toggle-icon">{{ link.icon }}</mat-icon>
                             <span class="submenu-toggle-title">{{ link.label | translate }}</span>
                             <mat-icon class="submenu-arrow-icon">{{ link.expanded ? 'expand_less' : 'expand_more' }}</mat-icon>
                         </div>
 
                         @if (link.expanded) {
-                        <div class="submenu-container">
+                        <div class="submenu-container" [class.has-active]="isGroupActive(link)">
                             @for (subLink of link.menu; track subLink.label) {
-                            <a mat-list-item [routerLink]="[subLink.route]" routerLinkActive="active-link"
+                            <a [routerLink]="[subLink.route]" routerLinkActive="active-link"
                                 [routerLinkActiveOptions]="{ exact: subLink.exact ?? (subLink.route === '/config') }"
                                 (click)="onMenuClick()" class="subnav-link-item">
-                                <mat-icon matListItemIcon class="subnav-link-icon">{{ subLink.icon }}</mat-icon>
-                                <span matListItemTitle class="subnav-link-title">{{ subLink.label | translate }}</span>
+                                <mat-icon class="subnav-link-icon">{{ subLink.icon }}</mat-icon>
+                                <span class="subnav-link-title">{{ subLink.label | translate }}</span>
                             </a>
                             }
                         </div>
@@ -87,7 +95,7 @@
                 </mat-nav-list>
 
                 <div class="sidenav-footer">
-                    <button mat-button class="about-discreet-btn" (click)="showAbout()" id="sidenav-about-btn">
+                    <button type="button" class="about-discreet-btn" (click)="showAbout()" id="sidenav-about-btn">
                         <mat-icon class="about-icon">info_outline</mat-icon>
                         <span>{{ 'NAV.ABOUT' | translate }} NXGUARD</span>
                     </button>

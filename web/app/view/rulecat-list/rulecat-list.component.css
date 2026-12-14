@@ -1,6 +1,7 @@
 .rulecat-table-container {
     padding: 0 !important;
     overflow-x: auto;
+    overflow-y: hidden;
 }
 
 .rulecat-table-row {

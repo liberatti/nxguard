@@ -429,6 +429,7 @@
 
 .rules-table-wrapper {
     overflow-x: auto;
+    overflow-y: hidden;
     border: 1px solid var(--border-dim);
     border-radius: var(--card-radius);
     background: var(--surface);

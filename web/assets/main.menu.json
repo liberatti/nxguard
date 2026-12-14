@@ -1,47 +1,65 @@
 [
   {
-    "label": "VIEW.SECURITY_INSIGHTS.LINK",
-    "route": "/security-insights",
-    "icon": "insights"
-  },
-  {
-    "label": "VIEW.TRANSACTION.LINK",
-    "route": "/trn",
-    "icon": "timeline"
-  },
-  {
-    "label": "VIEW.SERVICE.LINK",
-    "route": "/service",
-    "icon": "layers"
-  },
-  {
-    "label": "VIEW.UPSTREAM.LINK",
-    "route": "/ups",
-    "icon": "alt_route"
-  },
-  {
-    "label": "VIEW.SENSOR.LINK",
-    "route": "/sensor",
-    "icon": "security"
-  },
-  {
-    "label": "VIEW.SYSTEM.LINK",
-    "icon": "tune",
+    "label": "NAV.SECTION.OBSERVABILITY",
+    "icon": "analytics",
     "menu": [
+      {
+        "label": "VIEW.SECURITY_INSIGHTS.LINK",
+        "route": "/security-insights",
+        "icon": "insights"
+      },
+      {
+        "label": "VIEW.TRANSACTION.LINK",
+        "route": "/trn",
+        "icon": "receipt_long"
+      }
+    ]
+  },
+  {
+    "label": "NAV.SECTION.TRAFFIC",
+    "icon": "hub",
+    "menu": [
+      {
+        "label": "VIEW.SERVICE.LINK",
+        "route": "/service",
+        "icon": "cloud_queue"
+      },
+      {
+        "label": "VIEW.UPSTREAM.LINK",
+        "route": "/ups",
+        "icon": "alt_route"
+      },
       {
         "label": "VIEW.CERTIFICATE.LINK",
         "route": "/certificate",
         "icon": "verified_user"
-      },
+      }
+    ]
+  },
+  {
+    "label": "NAV.SECTION.SECURITY",
+    "icon": "shield",
+    "menu": [
       {
-        "label": "VIEW.USER.LINK",
-        "route": "/users",
-        "icon": "group"
+        "label": "VIEW.SENSOR.LINK",
+        "route": "/sensor",
+        "icon": "security"
       },
       {
         "label": "VIEW.RULECAT.LINK",
         "route": "/rulecat",
-        "icon": "category"
+        "icon": "policy"
+      }
+    ]
+  },
+  {
+    "label": "NAV.SECTION.ADMINISTRATION",
+    "icon": "admin_panel_settings",
+    "menu": [
+      {
+        "label": "VIEW.USER.LINK",
+        "route": "/users",
+        "icon": "people"
       },
       {
         "label": "VIEW.CONFIG.LINK",

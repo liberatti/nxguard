@@ -546,6 +546,7 @@
 
 .table-scroll {
     overflow-x: auto;
+    overflow-y: hidden;
 }
 
 .insights-tab-body {

@@ -55,16 +55,22 @@
   "NAV": {
     "ABOUT": "Sobre",
     "ACCOUNT": "Conta",
-    "LOGOUT": "Sair"
+    "LOGOUT": "Sair",
+    "SECTION": {
+      "OBSERVABILITY": "Observabilidade",
+      "TRAFFIC": "Tráfego e Proxy",
+      "SECURITY": "Segurança e WAF",
+      "ADMINISTRATION": "Administração"
+    }
   },
   "VIEW": {
     "TRANSACTION": {
-      "LINK": "Log de Detecção de Ameaças",
+      "LINK": "Logs de Transações",
       "TITLE": "Log de Detecção de Ameaças",
       "SUBTITLE": "Listar todos os logs de transações em formato estruturado e bruto"
     },
     "SECURITY_INSIGHTS": {
-      "LINK": "Security Insights"
+      "LINK": "Insights de Segurança"
     },
     "SERVICE": {
       "LINK": "Serviços",
@@ -107,18 +113,14 @@
       "TITLE": "Configurações"
     },
     "CONFIG_AUDIT": {
-      "LINK": "Auditoria & Histórico"
-    },
-    "SYSTEM": {
-      "LINK": "Sistema",
-      "TITLE": "Sistema"
+      "LINK": "Histórico de Auditoria"
     },
     "FEED": {
       "LINK": "Feeds",
       "TITLE": "Feeds de Ameaças"
     },
     "RULECAT": {
-      "LINK": "Categorias",
+      "LINK": "Categorias de Regras",
       "TITLE": "Categorias de Regras",
       "SUBTITLE": "Gerenciar conjuntos de regras ModSecurity CRS, fases de inspeção, categorias customizadas e regras de prevenção",
       "FILTER_PLACEHOLDER": "Buscar categorias por nome, ID ou fase..."

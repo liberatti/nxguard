@@ -137,21 +137,40 @@ export class AdminLayoutComponent implements OnInit, AfterViewInit, OnDestroy {
         }
     }
 
+    private isRouteMatch(subLink: MenuLink, currentUrl: string): boolean {
+        if (!subLink.route) {
+            return false;
+        }
+        const cleanUrl = currentUrl.split('?')[0].split('#')[0];
+        if (subLink.exact) {
+            return cleanUrl === subLink.route;
+        }
+        return cleanUrl === subLink.route || cleanUrl.startsWith(subLink.route + '/');
+    }
+
+    isGroupActive(link: MenuLink): boolean {
+        return !!link.menu?.some(sm => this.isRouteMatch(sm, this.router.url));
+    }
+
     toggleSubMenu(link: MenuLink | undefined) {
         if (!link) {
             const currentRoute = this.router.url;
+            const matchedGroup = this.menu.find(
+                m => Array.isArray(m.menu) && m.menu.some(sm => this.isRouteMatch(sm, currentRoute))
+            );
             for (const m of this.menu) {
-                if (m.menu && Array.isArray(m.menu)) {
-                    for (const sm of m.menu) {
-                        if (sm.route && currentRoute.includes(sm.route)) {
-                            m.expanded = true;
-                            break;
-                        }
-                    }
+                if (Array.isArray(m.menu)) {
+                    m.expanded = (m === matchedGroup);
                 }
             }
         } else {
-            link.expanded = !link.expanded;
+            const nextState = !link.expanded;
+            for (const m of this.menu) {
+                if (Array.isArray(m.menu)) {
+                    m.expanded = false;
+                }
+            }
+            link.expanded = nextState;
         }
     }
 
@@ -215,6 +234,7 @@ export class AdminLayoutComponent implements OnInit, AfterViewInit, OnDestroy {
                 takeUntil(this.destroyed)
             )
             .subscribe(() => {
+                this.toggleSubMenu(undefined);
                 this.loadChanges();
             });
         this.loadChanges();

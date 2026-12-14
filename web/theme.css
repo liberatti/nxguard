@@ -92,6 +92,12 @@ html, body {
 .sidenav {
     background-color: #ffffff !important;
     border-right: 1px solid var(--border-dim) !important;
+    overflow: hidden !important;
+}
+
+.mat-sidenav .mat-drawer-inner-container,
+.sidenav .mat-drawer-inner-container {
+    overflow: hidden !important;
 }
 
 /* Cards Standardization */
@@ -165,7 +171,13 @@ html, body {
     width: 100% !important;
     max-width: 100% !important;
     overflow-x: auto;
+    overflow-y: hidden;
     font-size: var(--font-size-base);
+}
+
+.sidenav-content .mat-mdc-tab-body.mat-mdc-tab-body-active,
+.sidenav-content .mat-mdc-tab-body-content {
+    overflow-y: hidden !important;
 }
 
 .mat-mdc-card-content:has(> table),
@@ -402,6 +414,7 @@ mat-card-actions[align="end"] {
     width: 100%;
     max-width: 100%;
     overflow-x: auto;
+    overflow-y: hidden;
     box-sizing: border-box;
     display: block;
 }
@@ -530,6 +543,7 @@ td.mat-mdc-cell .mat-mdc-icon-button .mat-icon,
     border-top: 1px solid var(--border-dim) !important;
     box-sizing: border-box !important;
     width: 100% !important;
+    overflow: hidden;
 }
 
 .mat-mdc-paginator-container {
@@ -563,6 +577,13 @@ td.mat-mdc-cell .mat-mdc-icon-button .mat-icon,
     height: 26px !important;
     padding: 0 !important;
     line-height: 26px !important;
+    --mat-icon-button-touch-target-size: 36px;
+    --mdc-icon-button-state-layer-size: 32px;
+}
+
+.mat-mdc-paginator .mat-mdc-icon-button .mat-mdc-button-touch-target {
+    width: 36px !important;
+    height: 36px !important;
 }
 
 .mat-mdc-paginator .mat-mdc-icon-button mat-icon {
