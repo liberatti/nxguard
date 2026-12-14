@@ -1,5 +1,7 @@
 from datetime import datetime
-from flask import Blueprint, request
+import json
+import sys
+from flask import Blueprint, Response, request, stream_with_context
 
 from api.middleware.controllers.base_controller import (
     response_data,
@@ -19,6 +21,7 @@ import config as env_config
 from config import DATETIME_FMT, COMMON_LOG_FORMATS
 
 routes = Blueprint("trn", __name__)
+_EXPORT_END = object()
 
 
 def get_transaction_storage():
@@ -177,3 +180,59 @@ def search():
             filters=filters,
         )
         return response_data(result, dao.pageSchema)
+
+
+@routes.route("/export", methods=["POST"])
+@has_any_authority(authorities=["viewer", "superuser"])
+def export_json():
+    """Streams all transactions matching the query filters as a JSON array attachment."""
+    req = request.json or {}
+    st_val = req.pop("logtime_start", None)
+    ed_val = req.pop("logtime_end", None)
+    st_date = parse_date(st_val, datetime.now(env_config.TZ))
+    ed_date = parse_date(ed_val, datetime.now(env_config.TZ))
+    filters = req.get("filters")
+
+    timestamp = datetime.now(env_config.TZ).strftime("%Y%m%d-%H%M%S")
+    headers = {
+        "Content-Disposition": f'attachment; filename="nxguard-transactions-{timestamp}.json"',
+        "Cache-Control": "no-store",
+    }
+
+    dao = get_transaction_storage()
+    dao.__enter__()
+    it = None
+    try:
+        it = iter(dao.iter_all(dt_start=st_date, dt_end=ed_date, filters=filters))
+        first_item = next(it, _EXPORT_END)
+    except Exception:
+        if it is not None and hasattr(it, "close"):
+            it.close()
+        dao.__exit__(*sys.exc_info())
+        raise
+
+    if first_item is _EXPORT_END:
+        if hasattr(it, "close"):
+            it.close()
+        dao.__exit__(None, None, None)
+        return Response("[]\n", mimetype="application/json", headers=headers)
+
+    def generate():
+        try:
+            yield "[\n"
+            dumped = dao.schema.dump(first_item) if dao.schema else first_item
+            yield json.dumps(dumped, ensure_ascii=False, indent=2, default=str)
+            for item in it:
+                dumped = dao.schema.dump(item) if dao.schema else item
+                yield ",\n" + json.dumps(dumped, ensure_ascii=False, indent=2, default=str)
+            yield "\n]\n"
+        finally:
+            if hasattr(it, "close"):
+                it.close()
+            dao.__exit__(None, None, None)
+
+    return Response(
+        stream_with_context(generate()),
+        mimetype="application/json",
+        headers=headers,
+    )

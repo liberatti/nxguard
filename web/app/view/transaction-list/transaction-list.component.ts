@@ -52,6 +52,7 @@ import {HighlightLineNumbers} from 'ngx-highlightjs/line-numbers';
 import {DateRangeDialogComponent} from 'app/components/date-range-dialog/date-range-dialog.component';
 import {GeoipDetailsDialogComponent} from 'app/components/geoip-details-dialog/geoip-details-dialog.component';
 import {RblDetailsDialogComponent} from 'app/components/rbl-details-dialog/rbl-details-dialog.component';
+import {NotificationService} from 'app/services/notification.service';
 
 export interface ActionStat {
     action: string;
@@ -101,6 +102,7 @@ export class TransactionListComponent implements OnInit {
     hasChartData: boolean = false;
     isLoading: boolean = false;
     isLoadingChart: boolean = false;
+    isExporting: boolean = false;
     savedDateRange: { start: Date; end: Date } = {
         start: moment().subtract(1, 'day').toDate(),
         end: moment().toDate(),
@@ -302,7 +304,8 @@ export class TransactionListComponent implements OnInit {
         private responsive: BreakpointObserver,
         private formatService: FormaterService,
         private ruleService: RuleService,
-        private snackBar: MatSnackBar
+        private snackBar: MatSnackBar,
+        private notificationService: NotificationService
     ) {
         Chart.register(ChartDataLabels);
         Chart.register(Zoom);
@@ -377,6 +380,32 @@ export class TransactionListComponent implements OnInit {
         }
         this.isChartZoomed = false;
         this.onSearch();
+    }
+
+    onExportJson(): void {
+        if (this.isExporting || this.isLoading || (this.transactionPA.total_elements || 0) === 0) {
+            return;
+        }
+        this.isExporting = true;
+        const filter = this.form.value as TransactionFilter;
+        this.transactionService.exportJson(filter).subscribe({
+            next: (blob: Blob) => {
+                const url = window.URL.createObjectURL(blob);
+                const anchor = document.createElement('a');
+                anchor.href = url;
+                anchor.download = `nxguard-transactions-${moment().format('YYYYMMDD-HHmmss')}.json`;
+                document.body.appendChild(anchor);
+                anchor.click();
+                document.body.removeChild(anchor);
+                setTimeout(() => window.URL.revokeObjectURL(url), 1000);
+                this.isExporting = false;
+                this.notificationService.openSnackBar('TRANSACTION.EXPORT.SUCCESS');
+            },
+            error: () => {
+                this.isExporting = false;
+                this.notificationService.openSnackBar('TRANSACTION.EXPORT.ERROR');
+            }
+        });
     }
 
     openDateRangeDialog(): void {

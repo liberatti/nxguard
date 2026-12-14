@@ -3,7 +3,7 @@ import json
 import requests
 import urllib3
 from datetime import datetime
-from typing import Dict, Any, List, Optional
+from typing import Dict, Any, Iterator, List, Optional
 from marshmallow import Schema, fields
 
 from api.middleware.logging_manager import logger
@@ -578,6 +578,88 @@ class ElasticsearchService:
         meta = pagination or {"total_elements": 0, "page": 1, "per_page": 10}
         meta["total_elements"] = 0
         return {"metadata": meta, "data": []}
+
+    def iter_all(
+        self,
+        dt_start=None,
+        dt_end=None,
+        filters=None,
+        batch_size: int = 500,
+    ) -> Iterator[Dict[str, Any]]:
+        """Streams all matching transactions from Elasticsearch using the scroll API."""
+        if not self.is_configured():
+            return
+        url = self._get_index_url()
+        if not url:
+            return
+
+        search_index = self.get_search_index_pattern()
+        search_payload = {
+            "size": batch_size,
+            "sort": [{"logtime": {"order": "desc"}}],
+            "query": self._build_query_dsl(dt_start=dt_start, dt_end=dt_end, filters=filters),
+        }
+
+        scroll_id = None
+        try:
+            res = requests.post(
+                f"{url}/{search_index}/_search?scroll=2m",
+                json=search_payload,
+                headers={"Content-Type": "application/json"},
+                auth=self._get_auth(),
+                timeout=30,
+                verify=config.ELASTICSEARCH_SSL_VERIFY,
+            )
+            if res.status_code == 404:
+                return
+            if res.status_code != 200:
+                logger.error(f"Elasticsearch export query returned status {res.status_code}: {res.text}")
+                raise RuntimeError(f"Elasticsearch export query failed with status {res.status_code}")
+
+            data_json = res.json()
+            scroll_id = data_json.get("_scroll_id")
+            raw_hits = data_json.get("hits", {}).get("hits", [])
+
+            while raw_hits:
+                for hit in raw_hits:
+                    src = hit.get("_source", {})
+                    src["_id"] = hit.get("_id")
+                    self._normalize_hit_blocked_by(src)
+                    yield src
+
+                if not scroll_id:
+                    break
+
+                scroll_res = requests.post(
+                    f"{url}/_search/scroll",
+                    json={"scroll": "2m", "scroll_id": scroll_id},
+                    headers={"Content-Type": "application/json"},
+                    auth=self._get_auth(),
+                    timeout=30,
+                    verify=config.ELASTICSEARCH_SSL_VERIFY,
+                )
+                if scroll_res.status_code != 200:
+                    logger.error(
+                        f"Elasticsearch scroll returned status {scroll_res.status_code}: {scroll_res.text}"
+                    )
+                    raise RuntimeError(f"Elasticsearch scroll failed with status {scroll_res.status_code}")
+
+                data_json = scroll_res.json()
+                scroll_id = data_json.get("_scroll_id") or scroll_id
+                raw_hits = data_json.get("hits", {}).get("hits", [])
+        finally:
+            if scroll_id:
+                try:
+                    requests.delete(
+                        f"{url}/_search/scroll",
+                        json={"scroll_id": [scroll_id]},
+                        headers={"Content-Type": "application/json"},
+                        auth=self._get_auth(),
+                        timeout=5,
+                        verify=config.ELASTICSEARCH_SSL_VERIFY,
+                    )
+                except Exception as ex:
+                    logger.debug(f"Failed to clear Elasticsearch scroll context: {ex}")
 
     def get_tpm(self, st_date, ed_date, filters=None) -> List[Dict[str, Any]]:
         """Calculates Transactions Per Minute (TPM) using Elasticsearch date histogram aggregations."""

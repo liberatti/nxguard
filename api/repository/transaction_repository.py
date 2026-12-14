@@ -1,6 +1,6 @@
 import json
 from datetime import datetime
-from typing import Dict, Any, List, Optional, Tuple
+from typing import Dict, Any, Iterator, List, Optional, Tuple
 
 import config
 from api.middleware.logging_manager import logger
@@ -400,7 +400,7 @@ class TransactionDao(DuckDAO):
     def update(self, _id, vo):
         return self.update_by_id(_id, vo)
 
-    def get_all(self, pagination=None, dt_start=None, dt_end=None, filters=None):
+    def _build_where_clause(self, dt_start=None, dt_end=None, filters=None) -> Tuple[str, List[Any]]:
         start_str = dt_start.strftime(config.DATETIME_FMT) if dt_start else None
         end_str = dt_end.strftime(config.DATETIME_FMT) if dt_end else None
 
@@ -421,6 +421,12 @@ class TransactionDao(DuckDAO):
         where_sql = ""
         if where_clauses:
             where_sql = " WHERE " + " AND ".join(where_clauses)
+        return where_sql, params
+
+    def get_all(self, pagination=None, dt_start=None, dt_end=None, filters=None):
+        where_sql, params = self._build_where_clause(
+            dt_start=dt_start, dt_end=dt_end, filters=filters
+        )
 
         count_sql = f"SELECT COUNT(*) AS total FROM {self.table_name}{where_sql}"
         total = self._query(count_sql, params, fetch=True)[0]["total"]
@@ -440,6 +446,28 @@ class TransactionDao(DuckDAO):
         rows = [self.to_dict(row) for row in rs] if rs else []
 
         return {"metadata": pagination, "data": rows}
+
+    def iter_all(
+        self, dt_start=None, dt_end=None, filters=None, batch_size: int = 500
+    ) -> Iterator[Dict[str, Any]]:
+        where_sql, params = self._build_where_clause(
+            dt_start=dt_start, dt_end=dt_end, filters=filters
+        )
+        sql = f"SELECT * FROM {self.table_name}{where_sql} ORDER BY logtime DESC"
+
+        cursor = self.conn.cursor()
+        try:
+            # nosemgrep: python.sqlalchemy.security.sqlalchemy-execute-raw-query.sqlalchemy-execute-raw-query
+            cursor.execute(sql, params)
+            columns = [col[0] for col in cursor.description]
+            while True:
+                batch = cursor.fetchmany(batch_size)
+                if not batch:
+                    break
+                for raw in batch:
+                    yield self.to_dict(dict(zip(columns, raw)))
+        finally:
+            cursor.close()
 
     def get_tpm(self, st_date, ed_date, filters=None) -> List[Dict[str, Any]]:
         start_str = st_date.strftime(config.DATETIME_FMT) if st_date else None

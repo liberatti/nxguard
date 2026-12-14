@@ -49,18 +49,23 @@ export class TransactionService extends APIService<TransactionLog, number> {
         return this.httpClient.post<any>(this.END_POINT + '/stats/tpm', f);
     }
 
-    search(filter: TransactionFilter, pagination?: PageMeta): Observable<any> {
-        let f_list = []
-        if (filter.filters)
+    private buildFilterPayload(filter: TransactionFilter): Record<string, any> {
+        const f_list = [];
+        if (filter.filters) {
             for (let i = 0; i < filter.filters.length; i++) {
                 const item: any = filter.filters[i];
                 f_list.push(typeof item === 'string' ? JSON.parse(item) : item);
             }
-        const f = {
-            "logtime_start": moment(filter.start).utc().format(this._API_DATA_FORMAT),
-            'logtime_end': moment(filter.end).utc().format(this._API_DATA_FORMAT),
-            'filters': f_list
+        }
+        return {
+            logtime_start: moment(filter.start).utc().format(this._API_DATA_FORMAT),
+            logtime_end: moment(filter.end).utc().format(this._API_DATA_FORMAT),
+            filters: f_list
         };
+    }
+
+    search(filter: TransactionFilter, pagination?: PageMeta): Observable<any> {
+        const f = this.buildFilterPayload(filter);
         let options = {
             params: new HttpParams()
         }
@@ -69,6 +74,13 @@ export class TransactionService extends APIService<TransactionLog, number> {
             options.params = options.params.append("size", pagination.per_page);
         }
         return this.httpClient.post<any>(this.END_POINT, f, options);
+    }
+
+    exportJson(filter: TransactionFilter): Observable<Blob> {
+        const f = this.buildFilterPayload(filter);
+        return this.httpClient.post(`${this.END_POINT}/export`, f, {
+            responseType: 'blob'
+        });
     }
 
     getSecurityInsights(filter: SecurityInsightsFilter): Observable<SecurityInsightsResponse> {

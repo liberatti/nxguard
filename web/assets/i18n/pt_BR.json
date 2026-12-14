@@ -543,6 +543,13 @@
     "COPY_JSON": "Copiar JSON",
     "COPIED": "Copiado",
     "BLOCKED_BY": "Bloqueado Por",
+    "EXPORT": {
+      "BUTTON": "Exportar JSON",
+      "TOOLTIP": "Baixar todas as transações retornadas pela consulta atual em JSON",
+      "EXPORTING": "Exportando...",
+      "SUCCESS": "Transações exportadas com sucesso",
+      "ERROR": "Falha ao exportar transações"
+    },
     "OVERVIEW": {
       "TAB": "Visão Geral",
       "REQUEST": "Requisição",

@@ -8,26 +8,32 @@
             <mat-card-subtitle>{{ 'VIEW.TRANSACTION.SUBTITLE' | translate }}</mat-card-subtitle>
         </mat-card-header>
 
-        @if (isLoading) {
+        @if (isLoading || isExporting) {
             <mat-progress-bar mode="indeterminate"></mat-progress-bar>
         }
 
         <mat-card-content>
             <div class="filter-toolbar">
-                <div class="filter-left-group">
-                    <button mat-flat-button color="primary" class="filter-dialog-btn" (click)="openFilterDialog()"
-                        [matTooltip]="'TRANSACTION.FILTER.DIALOG_TITLE' | translate">
-                        <mat-icon>filter_alt</mat-icon>
-                        {{ 'TRANSACTION.FILTER.ADD_FILTER' | translate }}
-                    </button>
+                <button mat-flat-button color="primary" class="filter-dialog-btn" (click)="openFilterDialog()"
+                    [matTooltip]="'TRANSACTION.FILTER.DIALOG_TITLE' | translate">
+                    <mat-icon>filter_alt</mat-icon>
+                    <span>{{ 'TRANSACTION.FILTER.ADD_FILTER' | translate }}</span>
+                </button>
 
-                    <button mat-stroked-button class="date-range-btn" (click)="openDateRangeDialog()"
-                        [matTooltip]="'TRANSACTION.DATE_RANGE.TOOLTIP' | translate">
-                        <mat-icon class="date-range-icon">calendar_month</mat-icon>
-                        <span class="date-range-label">{{ formattedDateRange }}</span>
-                        <mat-icon class="date-range-arrow">arrow_drop_down</mat-icon>
-                    </button>
-                </div>
+                <button mat-stroked-button class="date-range-btn" (click)="openDateRangeDialog()"
+                    [matTooltip]="'TRANSACTION.DATE_RANGE.TOOLTIP' | translate">
+                    <mat-icon class="date-range-icon">calendar_month</mat-icon>
+                    <span class="date-range-label">{{ formattedDateRange }}</span>
+                    <mat-icon class="date-range-arrow">arrow_drop_down</mat-icon>
+                </button>
+
+                <button mat-stroked-button class="export-btn" (click)="onExportJson()"
+                    [disabled]="isExporting || isLoading || (transactionPA.total_elements || 0) === 0"
+                    [matTooltip]="'TRANSACTION.EXPORT.TOOLTIP' | translate"
+                    id="export-transactions-btn">
+                    <mat-icon>{{ isExporting ? 'hourglass_top' : 'download' }}</mat-icon>
+                    <span>{{ (isExporting ? 'TRANSACTION.EXPORT.EXPORTING' : 'TRANSACTION.EXPORT.BUTTON') | translate }}</span>
+                </button>
 
                 <button mat-flat-button color="primary" class="search-btn" (click)="onRefresh()"
                     [matTooltip]="'ACTIONS.REFRESH' | translate">
