@@ -726,6 +726,7 @@ class ElasticsearchService:
             "top_sources": [],
             "service_route_latency": [],
             "silent_signals": [],
+            "detection_only_routes": [],
             "http_methods": [],
             "status_codes": [],
             "geo_countries": [],

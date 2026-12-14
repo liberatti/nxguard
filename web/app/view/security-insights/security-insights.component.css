@@ -634,6 +634,43 @@
     color: var(--text-dim, #64748b);
 }
 
+.service-cell-meta {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: wrap;
+}
+
+.service-status-pill {
+    font-size: 0.7rem;
+    font-weight: 700;
+    padding: 2px 6px;
+    border-radius: 4px;
+}
+
+.service-status-pill.status-active {
+    background: #ecfdf5;
+    color: #059669;
+}
+
+.service-status-pill.status-inactive {
+    background: #f1f5f9;
+    color: #64748b;
+}
+
+.detection-only-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    white-space: nowrap;
+}
+
+.mini-status-icon {
+    font-size: 14px;
+    width: 14px;
+    height: 14px;
+}
+
 @media (max-width: 1100px) {
     .dimension-filters,
     .kpi-grid,

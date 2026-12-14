@@ -21,6 +21,8 @@ import moment from 'moment';
 import { TransactionService } from '../../services/transaction.service';
 import { RuleService } from '../../services/sensor.service';
 import {
+    DetectionOnlyRouteItem,
+    DetectionOnlyServiceGroup,
     InsightBucket,
     InsightCategoryItem,
     InsightRuleItem,
@@ -77,6 +79,7 @@ export class SecurityInsightsComponent implements OnInit, OnDestroy {
     selectedDecision: SecurityInsightsDecision = 'all';
     expandedCategory: string | null = null;
     expandedSilentService: string | null = null;
+    expandedDetectionOnlyService: number | null = null;
 
     private timelineChart: Chart | null = null;
     private decisionChart: Chart | null = null;
@@ -182,6 +185,14 @@ export class SecurityInsightsComponent implements OnInit, OnDestroy {
             return '—';
         }
         return `${((this.allowedCount / this.insights.total_events) * 100).toFixed(1)}%`;
+    }
+
+    get detectionOnlyGroups(): DetectionOnlyServiceGroup[] {
+        return this.insights?.detection_only_routes || [];
+    }
+
+    get detectionOnlyTotalRoutes(): number {
+        return this.detectionOnlyGroups.reduce((acc, g) => acc + (g.route_count || 0), 0);
     }
 
     private getDecisionCount(key: string): number {
@@ -359,6 +370,37 @@ export class SecurityInsightsComponent implements OnInit, OnDestroy {
 
     toggleSilentServiceExpand(service: string): void {
         this.expandedSilentService = this.expandedSilentService === service ? null : service;
+    }
+
+    toggleDetectionOnlyServiceExpand(serviceId: number): void {
+        this.expandedDetectionOnlyService = this.expandedDetectionOnlyService === serviceId ? null : serviceId;
+    }
+
+    openServiceEdit(serviceId: number): void {
+        this.router.navigate(['/service/edit', serviceId]);
+    }
+
+    openDetectionOnlyRouteInLogs(service: string, item: DetectionOnlyRouteItem): void {
+        const filters: Record<string, any>[] = [];
+        if (service && service !== 'unknown') {
+            filters.push({ 'service.name': service });
+        }
+        if (item.route && item.route !== 'unknown') {
+            filters.push({ route_name: item.route });
+        }
+        if (item.sensor && item.sensor !== 'unknown') {
+            filters.push({ 'sensor.name': item.sensor });
+        }
+        filters.push({ 'audit.mode': 'DetectionOnly' });
+        this.router.navigate(['/trn'], {
+            state: {
+                prefillInsights: {
+                    start: this.startDate,
+                    end: this.endDate,
+                    filters,
+                },
+            },
+        });
     }
 
     openCategoryInLogs(cat: InsightCategoryItem): void {

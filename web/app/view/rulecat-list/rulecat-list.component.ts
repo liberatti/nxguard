@@ -1,4 +1,4 @@
-import { AfterViewInit, Component, OnInit, ViewChild } from '@angular/core';
+import { AfterViewInit, ChangeDetectorRef, Component, OnInit, ViewChild } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule, ReactiveFormsModule } from '@angular/forms';
 import { Router, RouterModule } from '@angular/router';
@@ -66,6 +66,7 @@ export class RuleCategoryListComponent implements OnInit, AfterViewInit {
         private notificationService: NotificationService,
         private dialog: MatDialog,
         private router: Router,
+        private cdr: ChangeDetectorRef,
         protected oauth: OAuthService
     ) {}
 
@@ -102,19 +103,26 @@ export class RuleCategoryListComponent implements OnInit, AfterViewInit {
             const scopeMatch = (data.scope || '').toLowerCase().includes(term);
             const phaseMatch = String(data.phase || '').includes(term);
             const seqMatch = data.seq !== undefined && data.seq !== null && String(data.seq).includes(term);
-            return idMatch || nameMatch || fileMatch || scopeMatch || phaseMatch || seqMatch;
+            const providerMatch = (data.provider || '').toLowerCase().includes(term);
+            const srctypeMatch = (data.srctype || '').toLowerCase().includes(term);
+            return idMatch || nameMatch || fileMatch || scopeMatch || phaseMatch || seqMatch || providerMatch || srctypeMatch;
         };
     }
 
     loadCategories(): void {
         this.isLoading = true;
-        this.ruleCatService.getAll({ runtime: true }).subscribe({
+        this.ruleCatService.getAll({ include_system: true }).subscribe({
             next: (data: RuleCategory[]) => {
                 this.dataSource.data = (data || []).slice().sort((a, b) => this.compareBySeqAsc(a, b));
+                if (this.paginator) {
+                    this.dataSource.paginator = this.paginator;
+                }
                 this.isLoading = false;
+                this.cdr.detectChanges();
             },
             error: () => {
                 this.isLoading = false;
+                this.cdr.detectChanges();
             }
         });
     }

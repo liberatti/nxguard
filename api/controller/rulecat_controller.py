@@ -92,6 +92,7 @@ def search() -> Response:
     """
     name = request.args.get("name", type=str, default=None)
     phases_raw = request.args.getlist("phases")
+    include_system = str(request.args.get("include_system", "")).strip().lower() in ("1", "true", "yes")
     phases = []
     for p in phases_raw:
         for item in str(p).split(","):
@@ -101,13 +102,13 @@ def search() -> Response:
 
     with RuleCategoryDao() as dao:
         if name and phases:
-            result = dao.get_by_name_and_phases(name, phases)
+            result = dao.get_by_name_and_phases(name, phases, include_system=include_system)
         elif name:
-            result = dao.get_by_name_and_phases(name, [])
+            result = dao.get_by_name_and_phases(name, [], include_system=include_system)
         elif phases:
-            result = dao.get_by_phases(phases)
+            result = dao.get_by_phases(phases, include_system=include_system)
         else:
-            result = dao.get_by_phases(None)
+            result = dao.get_by_phases(None, include_system=include_system)
         return response_data(result, RuleCategorySchema(many=True))
 
 
@@ -123,9 +124,26 @@ def save() -> Response:
     try:
         with RuleCategoryDao() as dao:
             cat_dict = dao.json_load(request.json)
+            raw_id = cat_dict.get("_id")
+            clean_id = str(raw_id).strip() if raw_id is not None else ""
+            if not clean_id:
+                try:
+                    clean_id = dao.get_next_user_id()
+                except ValueError as err:
+                    return response_error(str(err), code=400)
+            cat_dict["_id"] = clean_id
+
+            if dao.get_by_id(clean_id, dependents=False):
+                return response_error("Category ID already exists", code=409)
+
+            if cat_dict.get("seq") is None:
+                cat_dict["seq"] = dao.get_next_seq()
+
             cat_dict["srctype"] = "user"
             if not cat_dict.get("provider"):
                 cat_dict["provider"] = "user"
+            cat_dict["system"] = bool(cat_dict.get("system", False))
+
             rules = cat_dict.pop("rules", None)
             pk = dao.persist(cat_dict)
             if rules:
@@ -183,6 +201,8 @@ def update(cat_id: str) -> Response:
             cat_dict["srctype"] = "user"
             if not cat_dict.get("provider"):
                 cat_dict["provider"] = "user"
+            if cat_dict.get("seq") is None and existing.get("seq") is not None:
+                cat_dict["seq"] = existing["seq"]
             rules = cat_dict.pop("rules", None)
             dao.update_by_id(cat_id, cat_dict)
             if rules is not None:

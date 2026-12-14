@@ -151,6 +151,7 @@
             <span>{{ 'SECURITY_INSIGHTS.RESET_FILTERS' | translate }}</span>
         </button>
     </mat-card>
+    <ng-container *ngTemplateOutlet="detectionOnlyRoutesCard"></ng-container>
     } @else if (insights) {
     <!-- KPI Row -->
     <div class="kpi-grid">
@@ -718,6 +719,8 @@
             </mat-card-content>
         </mat-card>
 
+        <ng-container *ngTemplateOutlet="detectionOnlyRoutesCard"></ng-container>
+
         <!-- Audit Modes & Blocked By -->
         <mat-card class="panel-card">
             <mat-card-header>
@@ -818,4 +821,138 @@
         </mat-card>
     </div>
     }
+
+    <ng-template #detectionOnlyRoutesCard>
+        <mat-card class="panel-card span-full" id="insights-detection-only-routes">
+            <mat-card-header>
+                <mat-card-title>{{ 'SECURITY_INSIGHTS.PANELS.DETECTION_ONLY_ROUTES' | translate }}</mat-card-title>
+                <mat-card-subtitle>{{ 'SECURITY_INSIGHTS.PANELS.DETECTION_ONLY_ROUTES_SUB' | translate }}</mat-card-subtitle>
+                @if (detectionOnlyGroups.length > 0) {
+                <mat-card-actions class="align-right">
+                    <span class="dim-pill" id="insights-detection-only-summary">
+                        {{ 'SECURITY_INSIGHTS.PANELS.DETECTION_ONLY_SUMMARY' | translate:{ services: (detectionOnlyGroups.length | number), routes: (detectionOnlyTotalRoutes | number) } }}
+                    </span>
+                </mat-card-actions>
+                }
+            </mat-card-header>
+            <mat-card-content>
+                @if (!detectionOnlyGroups.length) {
+                <p class="panel-empty">{{ 'SECURITY_INSIGHTS.PANELS.NO_DETECTION_ONLY_ROUTES' | translate }}</p>
+                } @else {
+                <div class="table-scroll">
+                    <table class="insights-table">
+                        <thead>
+                            <tr>
+                                <th class="expand-col"></th>
+                                <th>{{ 'SECURITY_INSIGHTS.FILTERS.SERVICE' | translate }}</th>
+                                <th>{{ 'SECURITY_INSIGHTS.FILTERS.SENSOR' | translate }}</th>
+                                <th class="num-col">{{ 'SECURITY_INSIGHTS.FILTERS.ROUTE' | translate }}</th>
+                                <th class="action-col"></th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @for (svc of detectionOnlyGroups; track svc.service_id) {
+                            <tr class="clickable-row"
+                                tabindex="0"
+                                [attr.aria-expanded]="expandedDetectionOnlyService === svc.service_id"
+                                [class.expanded-parent-row]="expandedDetectionOnlyService === svc.service_id"
+                                (click)="toggleDetectionOnlyServiceExpand(svc.service_id)"
+                                (keydown.enter)="toggleDetectionOnlyServiceExpand(svc.service_id)"
+                                (keydown.space)="$event.preventDefault(); toggleDetectionOnlyServiceExpand(svc.service_id)">
+                                <td class="expand-col">
+                                    <mat-icon class="expand-icon">{{ expandedDetectionOnlyService === svc.service_id ? 'expand_more' : 'chevron_right' }}</mat-icon>
+                                </td>
+                                <td>
+                                    <div class="service-cell-meta">
+                                        <strong>{{ svc.service }}</strong>
+                                        <span class="service-status-pill" [class.status-active]="svc.active" [class.status-inactive]="!svc.active">
+                                            {{ (svc.active ? 'VIEW.SERVICE.ACTIVE_STATUS' : 'VIEW.SERVICE.INACTIVE_STATUS') | translate }}
+                                        </span>
+                                    </div>
+                                </td>
+                                <td>
+                                    <div class="chip-grid">
+                                        @for (sn of svc.sensors; track sn) {
+                                        <span class="rule-code-badge">{{ sn }}</span>
+                                        }
+                                    </div>
+                                </td>
+                                <td class="num-col"><strong>{{ svc.route_count | number }}</strong></td>
+                                <td class="action-col">
+                                    <button mat-icon-button type="button"
+                                        (click)="$event.stopPropagation(); openServiceEdit(svc.service_id)"
+                                        [matTooltip]="'SECURITY_INSIGHTS.PANELS.OPEN_SERVICE' | translate"
+                                        [attr.aria-label]="'SECURITY_INSIGHTS.PANELS.OPEN_SERVICE' | translate">
+                                        <mat-icon class="row-link-icon">edit</mat-icon>
+                                    </button>
+                                </td>
+                            </tr>
+                            @if (expandedDetectionOnlyService === svc.service_id) {
+                            <tr class="expanded-detail-row">
+                                <td colspan="5">
+                                    <div class="expanded-rules-box">
+                                        <table class="insights-table">
+                                            <thead>
+                                                <tr>
+                                                    <th>{{ 'SECURITY_INSIGHTS.FILTERS.ROUTE' | translate }}</th>
+                                                    <th>{{ 'ROUTE.REQUEST_PATH' | translate }}</th>
+                                                    <th>{{ 'ROUTE.TYPE' | translate }}</th>
+                                                    <th>{{ 'SECURITY_INSIGHTS.FILTERS.SENSOR' | translate }}</th>
+                                                    <th>{{ 'SECURITY_INSIGHTS.FILTERS.AUDIT_MODE' | translate }}</th>
+                                                    <th class="action-col"></th>
+                                                </tr>
+                                            </thead>
+                                            <tbody>
+                                                @for (rt of svc.routes; track rt.route_id) {
+                                                <tr class="clickable-row"
+                                                    (click)="openDetectionOnlyRouteInLogs(svc.service, rt)"
+                                                    [matTooltip]="'SECURITY_INSIGHTS.PANELS.OPEN_IN_LOGS' | translate">
+                                                    <td class="mono-cell"><strong>{{ rt.route }}</strong></td>
+                                                    <td>
+                                                        @if (rt.paths.length) {
+                                                        <div class="chip-grid">
+                                                            @for (path of rt.paths; track path) {
+                                                            <span class="dim-pill mono-cell">{{ path }}</span>
+                                                            }
+                                                        </div>
+                                                        } @else {
+                                                        <span class="unknown-key">—</span>
+                                                        }
+                                                    </td>
+                                                    <td>
+                                                        <span class="dim-pill">{{ rt.type || ('SECURITY_INSIGHTS.UNKNOWN' | translate) }}</span>
+                                                    </td>
+                                                    <td>
+                                                        <span class="rule-code-badge">{{ rt.sensor }}</span>
+                                                    </td>
+                                                    <td>
+                                                        <span class="sev-badge sev-warn detection-only-pill">
+                                                            <mat-icon class="mini-status-icon">visibility</mat-icon>
+                                                            DetectionOnly
+                                                        </span>
+                                                    </td>
+                                                    <td class="action-col">
+                                                        <button mat-icon-button type="button"
+                                                            (click)="$event.stopPropagation(); openDetectionOnlyRouteInLogs(svc.service, rt)"
+                                                            [matTooltip]="'SECURITY_INSIGHTS.PANELS.OPEN_IN_LOGS' | translate"
+                                                            [attr.aria-label]="'SECURITY_INSIGHTS.PANELS.OPEN_IN_LOGS' | translate">
+                                                            <mat-icon class="row-link-icon">open_in_new</mat-icon>
+                                                        </button>
+                                                    </td>
+                                                </tr>
+                                                }
+                                            </tbody>
+                                        </table>
+                                    </div>
+                                </td>
+                            </tr>
+                            }
+                            }
+                        </tbody>
+                    </table>
+                </div>
+                }
+            </mat-card-content>
+        </mat-card>
+    </ng-template>
 </div>

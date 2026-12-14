@@ -28,11 +28,18 @@ export class RuleCategoryService extends APIService<RuleCategory, string> {
         super(injector, 'rulecat')
     }
 
-    getAll(params?: {  }): Observable<Array<RuleCategory>> {
-        let options = {
-            params: new HttpParams()
-        };
-        return this.httpClient.get<any>(this.END_POINT, options).pipe(
+    getAll(params?: { include_system?: boolean; name?: string; phases?: Array<number> }): Observable<Array<RuleCategory>> {
+        let httpParams = new HttpParams();
+        if (params?.include_system) {
+            httpParams = httpParams.append('include_system', 'true');
+        }
+        if (params?.name && params.name.trim()) {
+            httpParams = httpParams.append('name', params.name.trim());
+        }
+        if (params?.phases && params.phases.length > 0) {
+            httpParams = httpParams.append('phases', params.phases.join(','));
+        }
+        return this.httpClient.get<any>(this.END_POINT, { params: httpParams }).pipe(
             map(res => Array.isArray(res) ? res : (res?.data || []))
         );
     }

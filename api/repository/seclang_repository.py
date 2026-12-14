@@ -190,25 +190,78 @@ class RuleCategoryDao(DuckDAO):
         rs = self._query(sql, (name,), fetch=True)
         return self.to_dict(rs[0], dependents=dependents) if rs else None
 
+    def get_next_user_id(self) -> str:
+        """
+        Generates the next available numeric category ID in the user range (1..899),
+        starting at 100 when no IDs are present in that range.
+        """
+        sql = f"SELECT _id FROM {self.table_name}"
+        rs = self._query(sql, fetch=True) or []
+        used_ids = set()
+        for row in rs:
+            raw_id = str(row.get("_id") or "").strip()
+            if raw_id.isdigit():
+                val = int(raw_id)
+                if 1 <= val <= 899:
+                    used_ids.add(val)
+
+        if not used_ids:
+            return "100"
+
+        candidate = max(used_ids) + 1
+        if candidate <= 899 and candidate not in used_ids:
+            return str(candidate)
+
+        for num in range(1, 900):
+            if num not in used_ids:
+                return str(num)
+
+        raise ValueError("No available category ID in range 1-899")
+
+    def get_next_seq(self) -> int:
+        """Returns the next execution sequence number for a new category."""
+        sql = f"SELECT MAX(seq) AS max_seq FROM {self.table_name}"
+        rs = self._query(sql, fetch=True) or []
+        max_seq = rs[0].get("max_seq") if rs else None
+        return int(max_seq) + 10 if max_seq is not None else 10
+
     def get_by_name_and_phases(
-        self, name: str, phases: List[int], dependents: bool = False
+        self,
+        name: str,
+        phases: List[int],
+        dependents: bool = False,
+        include_system: bool = False,
     ) -> List[Dict[str, Any]]:
-        if not phases:
-            sql = f"SELECT * FROM {self.table_name} WHERE (system IS NULL OR system = FALSE) AND name LIKE ?  order by seq asc"
-            params = [f"%{name}%"]
-        else:
+        where_clauses: List[str] = []
+        params: List[Any] = []
+        if not include_system:
+            where_clauses.append("(system IS NULL OR system = FALSE)")
+        where_clauses.append("name LIKE ?")
+        params.append(f"%{name}%")
+        if phases:
             placeholders = ", ".join(["?"] * len(phases))
-            sql = f"SELECT * FROM {self.table_name} WHERE (system IS NULL OR system = FALSE) AND name LIKE ? AND phase IN ({placeholders})  order by seq asc"
-            params = [f"%{name}%"] + phases
+            where_clauses.append(f"phase IN ({placeholders})")
+            params.extend(phases)
+        where_sql = f"WHERE {' AND '.join(where_clauses)}"
+        sql = f"SELECT * FROM {self.table_name} {where_sql} ORDER BY seq ASC NULLS LAST, _id ASC"
         rs = self._query(sql, params, fetch=True)
         return [self.to_dict(row, dependents=dependents) for row in rs]
 
-    def get_by_phases(self, phases: List[int], dependents: bool = False) -> List[Dict[str, Any]]:
-        if not phases:
-            sql = f"SELECT * FROM {self.table_name} WHERE (system IS NULL OR system = FALSE) order by seq asc"
-            rs = self._query(sql, fetch=True)
-        else:
+    def get_by_phases(
+        self,
+        phases: Optional[List[int]],
+        dependents: bool = False,
+        include_system: bool = False,
+    ) -> List[Dict[str, Any]]:
+        where_clauses: List[str] = []
+        params: List[Any] = []
+        if not include_system:
+            where_clauses.append("(system IS NULL OR system = FALSE)")
+        if phases:
             placeholders = ", ".join(["?"] * len(phases))
-            sql = f"SELECT * FROM {self.table_name} WHERE (system IS NULL OR system = FALSE) AND phase IN ({placeholders})  order by seq asc"
-            rs = self._query(sql, phases, fetch=True)
+            where_clauses.append(f"phase IN ({placeholders})")
+            params.extend(phases)
+        where_sql = f"WHERE {' AND '.join(where_clauses)}" if where_clauses else ""
+        sql = f"SELECT * FROM {self.table_name} {where_sql} ORDER BY seq ASC NULLS LAST, _id ASC"
+        rs = self._query(sql, params, fetch=True)
         return [self.to_dict(row, dependents=dependents) for row in rs]

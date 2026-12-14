@@ -114,6 +114,12 @@
                                 {{ element.provider || ('RULECAT.SRCTYPES.FEED' | translate) }}
                             </span>
                             }
+                            @if (element.system) {
+                            <span class="type-chip system-type" [matTooltip]="'RULECAT.FIELDS.SYSTEM_DESC' | translate">
+                                <mat-icon class="type-chip-icon">shield</mat-icon>
+                                {{ 'RULECAT.FIELDS.SYSTEM' | translate }}
+                            </span>
+                            }
                         </div>
                     </td>
                 </ng-container>
@@ -153,7 +159,7 @@
                 </tr>
             </table>
 
-            <mat-paginator [pageSizeOptions]="[10, 25, 50, 100]" [pageSize]="25" id="rulecat-paginator" class="rulecat-paginator"></mat-paginator>
+            <mat-paginator [pageSizeOptions]="[10, 25, 50, 100]" [pageSize]="50" id="rulecat-paginator" class="rulecat-paginator"></mat-paginator>
         </mat-card-content>
     </mat-card>
 </ng-container>

@@ -153,20 +153,18 @@ class RuleCategorySchema(Schema):
     class Meta:
         unknown = EXCLUDE
 
-    _id = fields.String()
+    _id = fields.String(required=False, allow_none=True)
     name = fields.String(required=True)
-    seq = fields.Integer(
-            required=True
-        )
+    seq = fields.Integer(required=False, allow_none=True)
     phase = fields.Integer(
         required=True
     )  # 1-config, 2-request, 3-request-block, 4-response, 5-response-block, 6-correlation
-    file = fields.String(required=False)
-    scope = fields.String(required=False)
-    rules = fields.Nested(SecRule, many=True)
+    file = fields.String(required=False, allow_none=True)
+    scope = fields.String(required=False, allow_none=True)
+    rules = fields.Nested(SecRule, many=True, required=False, allow_none=True)
     exclusions = fields.List(fields.Integer(), allow_none=True)
     system = fields.Boolean(required=False)
-    provider = fields.String(required=False)
+    provider = fields.String(required=False, allow_none=True)
     srctype = fields.String(
         required=False,
         dump_default="feed",

@@ -271,7 +271,7 @@ export class RuleCategoryFormComponent implements OnInit {
         if (raw._id && raw._id.trim()) {
             payload._id = raw._id.trim();
         }
-        if (raw.seq !== null && raw.seq !== undefined) {
+        if (raw.seq !== null && raw.seq !== undefined && String(raw.seq).trim() !== '') {
             payload.seq = Number(raw.seq);
         }
         if (raw.file && raw.file.trim()) {

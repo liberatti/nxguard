@@ -13,6 +13,7 @@ from api.middleware.logging_manager import logger
 from api.repository.transaction_repository import TransactionDao
 from api.repository.config_repository import ConfigDao
 from api.repository.seclang_repository import RuleCategoryDao, RuleDao
+from api.repository.service_repository import ServiceDao
 from api.services.elasticsearch_service import ElasticsearchService
 import config as env_config
 from config import DATETIME_FMT, COMMON_LOG_FORMATS
@@ -130,6 +131,12 @@ def st_insights():
         filters["action"] = str(req["decision"]).lower()
 
     rule_cat_map = _build_rule_category_map()
+    with ServiceDao() as service_dao:
+        detection_only_routes = service_dao.get_detection_only_routes_grouped_by_service(
+            service_name=req.get("service"),
+            route_name=req.get("route_name"),
+            sensor_name=req.get("sensor"),
+        )
     with get_transaction_storage() as dao:
         insights = dao.get_security_insights(
             dt_start=st_date,
@@ -137,6 +144,7 @@ def st_insights():
             filters=filters or None,
             rule_cat_map=rule_cat_map,
         )
+        insights["detection_only_routes"] = detection_only_routes
         return response_data(insights)
 
 

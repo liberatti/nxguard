@@ -245,6 +245,24 @@ export interface SilentSignalGroup {
     routes: SilentSignalRouteItem[];
 }
 
+export interface DetectionOnlyRouteItem {
+    route_id: number;
+    route: string;
+    type: string;
+    paths: string[];
+    sensor_id: number;
+    sensor: string;
+}
+
+export interface DetectionOnlyServiceGroup {
+    service_id: number;
+    service: string;
+    active: boolean;
+    sensors: string[];
+    route_count: number;
+    routes: DetectionOnlyRouteItem[];
+}
+
 export interface SecurityInsightsResponse {
     total_events: number;
     known_decisions: number;
@@ -277,6 +295,7 @@ export interface SecurityInsightsResponse {
     top_sources: InsightSourceItem[];
     service_route_latency: ServiceRouteLatencyItem[];
     silent_signals: SilentSignalGroup[];
+    detection_only_routes?: DetectionOnlyServiceGroup[];
     http_methods: InsightBucket[];
     status_codes: InsightBucket[];
     geo_countries: InsightBucket[];

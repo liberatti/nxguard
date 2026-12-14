@@ -291,3 +291,102 @@ class ServiceDao(DuckDAO):
             "metadata": pagination,
             "data": rows,
         }
+
+    def get_detection_only_routes_grouped_by_service(
+        self,
+        service_name: Optional[str] = None,
+        route_name: Optional[str] = None,
+        sensor_name: Optional[str] = None,
+    ) -> List[Dict[str, Any]]:
+        """
+        Return routes configured with monitor_only=True and an attached sensor,
+        grouped by service.
+        """
+        try:
+            sql = (
+                f"SELECT "
+                f"s._id AS service_id, "
+                f"s.name AS service_name, "
+                f"s.active AS service_active, "
+                f"r._id AS route_id, "
+                f"r.name AS route_name, "
+                f"r.type AS route_type, "
+                f"r.paths AS route_paths, "
+                f"sn._id AS sensor_id, "
+                f"sn.name AS sensor_name "
+                f"FROM {self.table_name} s "
+                f"INNER JOIN {self.routeDao.table_name} r ON r.service_id = s._id "
+                f"INNER JOIN {self.routeDao.sensorDao.table_name} sn ON sn._id = r.sensor_id "
+                f"WHERE r.monitor_only = TRUE AND r.sensor_id IS NOT NULL"
+            )
+            params: List[Any] = []
+            if service_name and str(service_name).strip():
+                sql += " AND LOWER(s.name) = LOWER(?)"
+                params.append(str(service_name).strip())
+            if route_name and str(route_name).strip():
+                sql += " AND LOWER(r.name) = LOWER(?)"
+                params.append(str(route_name).strip())
+            if sensor_name and str(sensor_name).strip():
+                sql += " AND LOWER(sn.name) = LOWER(?)"
+                params.append(str(sensor_name).strip())
+            sql += " ORDER BY LOWER(s.name) ASC, LOWER(r.name) ASC"
+
+            rows = self._query(sql, tuple(params), fetch=True) or []
+            grouped: Dict[int, Dict[str, Any]] = {}
+            sensor_sets: Dict[int, set] = {}
+
+            for row in rows:
+                service_id = int(row["service_id"])
+                route_id = int(row["route_id"])
+                sensor_id = int(row["sensor_id"])
+                svc_name = str(row.get("service_name") or "unknown")
+                rt_name = str(row.get("route_name") or "unknown")
+                rt_type = str(row.get("route_type") or "")
+                sn_name = str(row.get("sensor_name") or "unknown")
+
+                raw_paths = row.get("route_paths")
+                if isinstance(raw_paths, str):
+                    try:
+                        parsed = json.loads(raw_paths)
+                        parsed_paths = parsed if isinstance(parsed, list) else []
+                    except (json.JSONDecodeError, TypeError):
+                        parsed_paths = []
+                elif isinstance(raw_paths, list):
+                    parsed_paths = list(raw_paths)
+                else:
+                    parsed_paths = []
+
+                if service_id not in grouped:
+                    grouped[service_id] = {
+                        "service_id": service_id,
+                        "service": svc_name,
+                        "active": bool(row.get("service_active")),
+                        "sensors": [],
+                        "route_count": 0,
+                        "routes": [],
+                    }
+                    sensor_sets[service_id] = set()
+
+                sensor_sets[service_id].add(sn_name)
+                grouped[service_id]["routes"].append(
+                    {
+                        "route_id": route_id,
+                        "route": rt_name,
+                        "type": rt_type,
+                        "paths": parsed_paths,
+                        "sensor_id": sensor_id,
+                        "sensor": sn_name,
+                    }
+                )
+
+            result: List[Dict[str, Any]] = []
+            for service_id, group in grouped.items():
+                group["sensors"] = sorted(sensor_sets[service_id])
+                group["route_count"] = len(group["routes"])
+                result.append(group)
+
+            result.sort(key=lambda g: (-g["route_count"], g["service"].lower()))
+            return result
+        except Exception as e:
+            logger.error(f"Error retrieving DetectionOnly routes grouped by service: {str(e)}")
+            raise
