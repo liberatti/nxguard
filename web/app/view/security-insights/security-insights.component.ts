@@ -225,7 +225,7 @@ export class SecurityInsightsComponent implements OnInit, OnDestroy {
 
     openCustomRangeDialog(): void {
         const dialogRef = this.dialog.open(DateRangeDialogComponent, {
-            width: '680px',
+            width: '580px',
             maxWidth: '95vw',
             data: {
                 start: this.startDate,

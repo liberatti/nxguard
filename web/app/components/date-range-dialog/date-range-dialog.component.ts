@@ -26,7 +26,6 @@ export interface PresetOption {
     getRange: () => { start: Date; end: Date };
 }
 
-export type QuickUnit = 'minutes' | 'hours' | 'days';
 export type RelativeUnit = 'seconds' | 'minutes' | 'hours' | 'days';
 export type PickerTab = 'quick' | 'absolute' | 'relative';
 export type BoundarySide = 'start' | 'end';
@@ -67,9 +66,6 @@ export class DateRangeDialogComponent implements OnInit {
     activeBoundary: BoundarySide = 'start';
     activePresetKey: string | null = null;
     useUtc = false;
-
-    quickAmount = 15;
-    quickUnit: QuickUnit = 'minutes';
 
     relativeStartAmount = 15;
     relativeStartUnit: RelativeUnit = 'minutes';
@@ -385,15 +381,6 @@ export class DateRangeDialogComponent implements OnInit {
             });
         }
         this.activePresetKey = null;
-    }
-
-    applyQuickSelect(): void {
-        const amount = Math.max(1, Number(this.quickAmount) || 15);
-        const end = this.nowMoment();
-        const start = end.clone().subtract(amount, this.quickUnit);
-        this.activePresetKey = null;
-        this.patchFormFromMoments(start, end);
-        this.dialogRef.close({ start: start.toDate(), end: end.toDate(), presetLabelKey: null });
     }
 
     applyPreset(preset: PresetOption, closeImmediately = true): void {

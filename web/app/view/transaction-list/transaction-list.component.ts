@@ -485,7 +485,7 @@ export class TransactionListComponent implements OnInit, OnDestroy {
 
     openDateRangeDialog(): void {
         const dialogRef = this.confirmDialog.open(DateRangeDialogComponent, {
-            width: '680px',
+            width: '580px',
             maxWidth: '95vw',
             data: {
                 start: this.form.get('start')?.value,

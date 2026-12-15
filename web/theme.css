@@ -1334,3 +1334,46 @@ td.mat-mdc-cell .mat-mdc-icon-button .mat-icon,
     background-color: rgba(59, 130, 246, 0.16) !important;
 }
 
+/* -------------------------------------------------------------------------- */
+/* Compact Inline Calendar for Elastic APM Date Range Picker                  */
+/* -------------------------------------------------------------------------- */
+.apm-date-calendar {
+    display: block;
+    width: 248px;
+    max-width: 100%;
+}
+
+.apm-date-calendar .mat-calendar-header {
+    padding: 2px 4px 0 4px;
+}
+
+.apm-date-calendar .mat-calendar-controls {
+    margin: 2px 0;
+}
+
+.apm-date-calendar .mat-calendar-content {
+    padding: 0 4px 4px 4px;
+}
+
+.apm-date-calendar .mat-calendar-table-header th {
+    padding: 0 0 4px 0;
+    font-size: 0.72rem;
+}
+
+/* Remove only the separate decorative month-label row when month starts early in the week */
+.apm-date-calendar tr[aria-hidden="true"] {
+    display: none;
+}
+
+.apm-date-calendar .mat-calendar-body-cell-content {
+    font-size: 0.78rem;
+}
+
+.apm-date-calendar .mat-calendar-previous-button,
+.apm-date-calendar .mat-calendar-next-button {
+    width: 32px;
+    height: 32px;
+    padding: 4px;
+}
+
+

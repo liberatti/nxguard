@@ -90,57 +90,61 @@
             <!-- Dual Pane: Inline Calendar + Scrollable Time Slots -->
             <div class="apm-calendar-time-grid">
                 <div class="apm-calendar-pane">
-                    <mat-calendar [selected]="activeCalendarDate" (selectedChange)="onCalendarDateSelected($event)"></mat-calendar>
+                    <mat-calendar class="apm-date-calendar" [selected]="activeCalendarDate" (selectedChange)="onCalendarDateSelected($event)"></mat-calendar>
                 </div>
 
-                <div class="apm-timeslots-pane">
-                    <div class="apm-timeslots-header">
-                        <span>{{ 'TRANSACTION.DATE_RANGE.TIME_LABEL' | translate }}</span>
-                        <button type="button" class="apm-now-link" (click)="setBoundaryToNow()" id="absolute-set-now-btn">
-                            {{ 'TRANSACTION.DATE_RANGE.SET_TO_NOW' | translate }}
-                        </button>
-                    </div>
-                    <div class="apm-timeslots-list">
-                        @for (slot of timeSlots; track slot) {
-                        <button type="button" class="apm-timeslot-item"
-                            [class.active]="activeTimeSlotValue === slot"
-                            (click)="onTimeSlotSelect(slot)">
-                            {{ slot }}
-                        </button>
-                        }
-                    </div>
-                </div>
-            </div>
+                <div class="apm-time-column-wrap">
+                    <div class="apm-time-column">
+                        <div class="apm-timeslots-pane">
+                            <div class="apm-timeslots-header">
+                                <span>{{ 'TRANSACTION.DATE_RANGE.TIME_LABEL' | translate }}</span>
+                                <button type="button" class="apm-now-link" (click)="setBoundaryToNow()" id="absolute-set-now-btn">
+                                    {{ 'TRANSACTION.DATE_RANGE.SET_TO_NOW' | translate }}
+                                </button>
+                            </div>
+                            <div class="apm-timeslots-list">
+                                @for (slot of timeSlots; track slot) {
+                                <button type="button" class="apm-timeslot-item"
+                                    [class.active]="activeTimeSlotValue === slot"
+                                    (click)="onTimeSlotSelect(slot)">
+                                    {{ slot }}
+                                </button>
+                                }
+                            </div>
+                        </div>
 
-            <!-- Exact HH:MM:SS Fine Control -->
-            <div class="apm-exact-time-bar">
-                <span class="apm-exact-label">
-                    {{ (activeBoundary === 'start' ? 'TRANSACTION.DATE_RANGE.START_DATE' : 'TRANSACTION.DATE_RANGE.END_DATE') | translate }}:
-                </span>
-                <div class="apm-hms-inputs">
-                    <mat-form-field appearance="outline" subscriptSizing="dynamic" class="apm-compact-field apm-hms-field">
-                        <mat-select [formControlName]="activeHourControlName">
-                            @for (h of hours; track h) {
-                            <mat-option [value]="h">{{ h }}</mat-option>
-                            }
-                        </mat-select>
-                    </mat-form-field>
-                    <span class="apm-hms-sep">:</span>
-                    <mat-form-field appearance="outline" subscriptSizing="dynamic" class="apm-compact-field apm-hms-field">
-                        <mat-select [formControlName]="activeMinuteControlName">
-                            @for (m of minutes; track m) {
-                            <mat-option [value]="m">{{ m }}</mat-option>
-                            }
-                        </mat-select>
-                    </mat-form-field>
-                    <span class="apm-hms-sep">:</span>
-                    <mat-form-field appearance="outline" subscriptSizing="dynamic" class="apm-compact-field apm-hms-field">
-                        <mat-select [formControlName]="activeSecondControlName">
-                            @for (s of seconds; track s) {
-                            <mat-option [value]="s">{{ s }}</mat-option>
-                            }
-                        </mat-select>
-                    </mat-form-field>
+                        <!-- Exact HH:MM:SS Fine Control -->
+                        <div class="apm-exact-time-bar">
+                            <span class="apm-exact-label">
+                                {{ (activeBoundary === 'start' ? 'TRANSACTION.DATE_RANGE.START_DATE' : 'TRANSACTION.DATE_RANGE.END_DATE') | translate }}:
+                            </span>
+                            <div class="apm-hms-inputs">
+                                <mat-form-field appearance="outline" subscriptSizing="dynamic" class="apm-compact-field apm-hms-field">
+                                    <mat-select [formControlName]="activeHourControlName">
+                                        @for (h of hours; track h) {
+                                        <mat-option [value]="h">{{ h }}</mat-option>
+                                        }
+                                    </mat-select>
+                                </mat-form-field>
+                                <span class="apm-hms-sep">:</span>
+                                <mat-form-field appearance="outline" subscriptSizing="dynamic" class="apm-compact-field apm-hms-field">
+                                    <mat-select [formControlName]="activeMinuteControlName">
+                                        @for (m of minutes; track m) {
+                                        <mat-option [value]="m">{{ m }}</mat-option>
+                                        }
+                                    </mat-select>
+                                </mat-form-field>
+                                <span class="apm-hms-sep">:</span>
+                                <mat-form-field appearance="outline" subscriptSizing="dynamic" class="apm-compact-field apm-hms-field">
+                                    <mat-select [formControlName]="activeSecondControlName">
+                                        @for (s of seconds; track s) {
+                                        <mat-option [value]="s">{{ s }}</mat-option>
+                                        }
+                                    </mat-select>
+                                </mat-form-field>
+                            </div>
+                        </div>
+                    </div>
                 </div>
             </div>
         </form>
