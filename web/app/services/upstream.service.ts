@@ -1,6 +1,6 @@
 import {Injectable, Injector} from "@angular/core";
 import {APIService} from "./api.service";
-import {Upstream} from "../models/upstream";
+import {Upstream} from "app/models/upstream";
 
 @Injectable({
     providedIn: 'root'

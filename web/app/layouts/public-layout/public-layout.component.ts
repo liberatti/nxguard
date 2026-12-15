@@ -1,8 +1,8 @@
 import { AfterViewInit, Component, Injector } from '@angular/core';
 import { RouterModule } from '@angular/router';
-import { FrontendConfig } from "../../models/shared";
+import { FrontendConfig } from "app/models/shared";
 import * as moment from "moment/moment";
-import { LocalStorageService } from "../../services/localstorage.service";
+import { LocalStorageService } from "app/services/local-storage.service";
 import { TranslateService } from "@ngx-translate/core";
 
 @Component({

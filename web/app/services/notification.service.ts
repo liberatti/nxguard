@@ -1,7 +1,7 @@
 import { Injectable } from '@angular/core';
 import { MatSnackBar } from '@angular/material/snack-bar';
 import { TranslateService } from '@ngx-translate/core';
-import { MultiSnackbarComponent } from 'app/components/multi-snackbar/multi-snackbar.component';
+import { MultiSnackbarComponent } from 'app/shared/components/multi-snackbar/multi-snackbar.component';
 import { APIErrorResponse } from 'app/models/shared';
 
 @Injectable({

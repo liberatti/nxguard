@@ -1,9 +1,9 @@
 import { Injectable, Injector } from "@angular/core";
 import { APIService } from "./api.service";
-import { Config, Health } from "../models/config";
-import { LocalStorageService } from "./localstorage.service";
+import { Config } from "app/models/config";
+import { LocalStorageService } from "./local-storage.service";
 import { Observable } from "rxjs";
-import { Page } from "../models/shared";
+import { Page } from "app/models/shared";
 
 @Injectable({
     providedIn: 'root'
@@ -66,20 +66,5 @@ export class ConfigService extends APIService<Config, string> {
 
     applyHistoryVersion(scn: string): Observable<any> {
         return this.httpClient.post<any>(`${this.END_POINT}/history/${scn}/apply`, {});
-    }
-}
-
-@Injectable({
-    providedIn: 'root'
-})
-export class HealthService extends APIService<Health, string> {
-
-    constructor(
-        protected override injector: Injector
-    ) {
-        super(injector, 'config')
-    }
-    check(): Observable<any> {
-        return this.httpClient.get<any>(this.END_POINT + "/health");
     }
 }

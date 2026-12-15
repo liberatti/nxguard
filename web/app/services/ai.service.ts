@@ -1,7 +1,7 @@
 import { Injectable, Injector } from '@angular/core';
 import { Observable, map } from 'rxjs';
 import { APIService } from './api.service';
-import { TransactionLog } from '../models/transaction';
+import { TransactionLog } from 'app/models/transaction';
 
 export type TransactionAnalyzeMode = 'explain' | 'suggest_block' | 'suggest_allow';
 

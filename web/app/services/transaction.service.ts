@@ -1,12 +1,12 @@
 import {Injectable, Injector} from '@angular/core';
 import {HttpParams} from '@angular/common/http';
 import {Observable} from 'rxjs';
-import {PageMeta} from '../models/shared';
-import {SecurityInsightsFilter, SecurityInsightsResponse, TransactionFilter, TransactionLog} from '../models/transaction';
+import {PageMeta} from 'app/models/shared';
+import {SecurityInsightsFilter, SecurityInsightsResponse, TransactionFilter, TransactionLog} from 'app/models/transaction';
 import {APIService} from './api.service';
-import {LocalStorageService} from './localstorage.service';
+import {LocalStorageService} from 'app/services/local-storage.service';
 import moment from 'moment';
-import {API_DATA_FORMAT} from "../app.config";
+import {API_DATA_FORMAT} from "app/app.config";
 
 @Injectable({
     providedIn: 'root'

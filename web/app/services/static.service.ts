@@ -1,6 +1,6 @@
 import {Injectable, Injector} from "@angular/core";
 import {APIService} from "./api.service";
-import {StaticServer} from "../models/static";
+import {StaticServer} from "app/models/static";
 import {Observable} from "rxjs";
 
 @Injectable({

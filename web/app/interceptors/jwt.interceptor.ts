@@ -2,9 +2,9 @@ import {HttpErrorResponse, HttpInterceptorFn, HttpRequest} from '@angular/common
 import {inject, NgZone} from '@angular/core';
 import {Router} from '@angular/router';
 import {BehaviorSubject, catchError, filter, Observable, of, switchMap, take, throwError} from 'rxjs';
-import {OAuthService} from '../services/oauth.service';
-import {OIDCToken} from '../models/shared';
-import {NotificationService} from '../services/notification.service';
+import {OAuthService} from 'app/services/oauth.service';
+import {OIDCToken} from 'app/models/shared';
+import {NotificationService} from 'app/services/notification.service';
 
 let isRefreshing = false;
 const refreshTokenSubject = new BehaviorSubject<string | null>(null);

@@ -1,8 +1,8 @@
 import { HttpClient, HttpParams } from '@angular/common/http';
 import { Injectable, Injector } from '@angular/core';
 import {  Observable } from 'rxjs';
-import { APIOperations, Page, PageMeta } from '../models/shared';
-import { REST_API_URL } from '../app.config';
+import { APIOperations, Page, PageMeta } from 'app/models/shared';
+import { REST_API_URL } from 'app/app.config';
 
 
 export abstract class APIService<T, ID> implements APIOperations<T, ID> {

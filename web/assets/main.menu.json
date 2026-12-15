@@ -10,7 +10,7 @@
       },
       {
         "label": "VIEW.TRANSACTION.LINK",
-        "route": "/trn",
+        "route": "/transactions",
         "icon": "receipt_long"
       }
     ]
@@ -21,17 +21,17 @@
     "menu": [
       {
         "label": "VIEW.SERVICE.LINK",
-        "route": "/service",
+        "route": "/services",
         "icon": "cloud_queue"
       },
       {
         "label": "VIEW.UPSTREAM.LINK",
-        "route": "/ups",
+        "route": "/upstreams",
         "icon": "alt_route"
       },
       {
         "label": "VIEW.CERTIFICATE.LINK",
-        "route": "/certificate",
+        "route": "/certificates",
         "icon": "verified_user"
       }
     ]
@@ -42,12 +42,12 @@
     "menu": [
       {
         "label": "VIEW.SENSOR.LINK",
-        "route": "/sensor",
+        "route": "/sensors",
         "icon": "security"
       },
       {
         "label": "VIEW.RULECAT.LINK",
-        "route": "/rulecat",
+        "route": "/rule-categories",
         "icon": "policy"
       }
     ]

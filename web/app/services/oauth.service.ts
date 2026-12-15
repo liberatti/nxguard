@@ -4,8 +4,8 @@ import {catchError, map, Observable, of, tap} from 'rxjs';
 import {HttpParams} from '@angular/common/http';
 import {Router} from '@angular/router';
 import {jwtDecode} from 'jwt-decode';
-import {User} from '../models/oauth';
-import {OIDCToken} from '../models/shared';
+import {User} from 'app/models/oauth';
+import {OIDCToken} from 'app/models/shared';
 
 @Injectable({
     providedIn: 'root'

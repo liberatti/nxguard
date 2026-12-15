@@ -1,9 +1,9 @@
 import {Injectable, Injector} from "@angular/core";
 import {APIService} from "./api.service";
-import {RuleCategory, SecRule, Sensor} from "../models/sensor";
+import {RuleCategory, SecRule, Sensor} from "app/models/sensor";
 import {Observable, map} from "rxjs";
 import {HttpParams} from "@angular/common/http";
-import {Page} from "../models/shared";
+import {Page} from "app/models/shared";
 
 @Injectable({
     providedIn: 'root'

@@ -1,8 +1,8 @@
 import {Injectable, Injector} from "@angular/core";
 import {APIService} from "./api.service";
-import {Certificate} from "../models/certificate";
-import {LocalStorageService} from "./localstorage.service";
-import {Page, PageMeta} from "../models/shared";
+import {Certificate} from "app/models/certificate";
+import {LocalStorageService} from "app/services/local-storage.service";
+import {Page, PageMeta} from "app/models/shared";
 import {Observable} from "rxjs";
 import {HttpParams} from "@angular/common/http";
 

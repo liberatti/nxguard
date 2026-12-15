@@ -5,7 +5,7 @@ import { routes } from './app.routes';
 import { provideHttpClient, withFetch, withInterceptors } from '@angular/common/http';
 import { provideTranslateHttpLoader } from '@ngx-translate/http-loader';
 import { JwtInterceptor } from './interceptors/jwt.interceptor';
-import { OAuthService } from './services/oauth.service';
+import { OAuthService } from 'app/services/oauth.service';
 import { environment } from 'environments/environment';
 import { provideMomentDateAdapter } from "@angular/material-moment-adapter";
 import { provideHighlightOptions } from 'ngx-highlightjs';

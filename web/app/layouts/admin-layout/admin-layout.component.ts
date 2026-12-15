@@ -11,10 +11,10 @@ import { TranslatePipe, TranslateService } from '@ngx-translate/core';
 import * as moment from 'moment';
 import { filter, finalize, Subject, takeUntil } from 'rxjs';
 import { FrontendConfig, MenuLink } from 'app/models/shared';
-import { LocalStorageService } from 'app/services/localstorage.service';
+import { LocalStorageService } from 'app/services/local-storage.service';
 import { MatDialog, MatDialogRef } from '@angular/material/dialog';
-import { AboutDialogComponent } from 'app/components/about-dialog/about-dialog.component';
-import { ApplyDialogComponent } from 'app/components/apply-dialog/apply-dialog.component';
+import { AboutDialogComponent } from 'app/shared/components/about-dialog/about-dialog.component';
+import { ApplyDialogComponent } from 'app/shared/components/apply-dialog/apply-dialog.component';
 import { MatBadgeModule } from '@angular/material/badge';
 import { CommonModule } from '@angular/common';
 import { MatCardModule } from '@angular/material/card';
@@ -26,8 +26,9 @@ import { MatChipsModule } from '@angular/material/chips';
 import { MatTooltipModule } from '@angular/material/tooltip';
 import { HttpClient } from '@angular/common/http';
 import { environment } from 'environments/environment';
-import { ConfigService, HealthService } from '../../services/config.service';
-import { Health } from '../../models/config';
+import { ConfigService } from 'app/services/config.service';
+import { HealthService } from 'app/services/health.service';
+import { Health } from 'app/models/config';
 
 import mainMenuData from '../../../assets/main.menu.json';
 
