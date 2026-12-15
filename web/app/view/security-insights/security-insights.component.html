@@ -7,10 +7,23 @@
             </mat-card-title>
             <mat-card-subtitle>{{ 'SECURITY_INSIGHTS.SUBTITLE' | translate }}</mat-card-subtitle>
             <mat-card-actions class="align-right header-actions">
-                <span class="utc-range-pill" id="insights-utc-range">
-                    <mat-icon class="pill-icon">schedule</mat-icon>
-                    <span>{{ utcRangeLabel }}</span>
-                </span>
+                <button type="button" class="apm-date-range-trigger" id="insights-utc-range"
+                    (click)="openCustomRangeDialog()"
+                    [matTooltip]="'TRANSACTION.DATE_RANGE.TOOLTIP' | translate">
+                    <span class="apm-trigger-prefix">
+                        <mat-icon class="apm-trigger-cal">calendar_today</mat-icon>
+                        <mat-icon class="apm-trigger-caret">expand_more</mat-icon>
+                    </span>
+                    <span class="apm-trigger-body">
+                        @if (activeRangeLabelKey) {
+                        <span class="apm-trigger-preset-badge">{{ activeRangeLabelKey | translate }}</span>
+                        }
+                        <span class="apm-trigger-date">{{ utcStartLabel }}</span>
+                        <mat-icon class="apm-trigger-arrow">arrow_forward</mat-icon>
+                        <span class="apm-trigger-date">{{ utcEndLabel }}</span>
+                        <span class="apm-trigger-tz">UTC</span>
+                    </span>
+                </button>
                 <button mat-stroked-button type="button" (click)="resetFilters()" [disabled]="isLoading" id="insights-reset-btn">
                     <mat-icon>restart_alt</mat-icon>
                     <span>{{ 'SECURITY_INSIGHTS.RESET_FILTERS' | translate }}</span>
@@ -63,17 +76,6 @@
         }
 
         <mat-card-content class="filters-bar">
-            <div class="time-range-group">
-                <mat-button-toggle-group [value]="selectedRange" (change)="onTimeRangeChange($event.value)"
-                    aria-label="Time range" id="insights-time-range-toggle">
-                    <mat-button-toggle value="15m">15m</mat-button-toggle>
-                    <mat-button-toggle value="1h">1h</mat-button-toggle>
-                    <mat-button-toggle value="24h">24h</mat-button-toggle>
-                    <mat-button-toggle value="7d">7d</mat-button-toggle>
-                    <mat-button-toggle value="custom">{{ 'SECURITY_INSIGHTS.CUSTOM_RANGE' | translate }}</mat-button-toggle>
-                </mat-button-toggle-group>
-            </div>
-
             <div class="dimension-filters">
                 <mat-form-field appearance="outline" subscriptSizing="dynamic" class="filter-field">
                     <mat-label>{{ 'SECURITY_INSIGHTS.FILTERS.SERVICE' | translate }}</mat-label>

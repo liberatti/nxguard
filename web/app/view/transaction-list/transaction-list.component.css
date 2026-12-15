@@ -33,9 +33,9 @@
 }
 
 .filter-toolbar .filter-dialog-btn,
-.filter-toolbar .date-range-btn,
+.filter-toolbar .apm-date-range-trigger,
 .filter-toolbar .export-btn,
-.filter-toolbar .search-btn {
+.filter-toolbar .refresh-control-pill {
     margin: 0;
     height: 38px;
     min-height: 38px;
@@ -43,63 +43,195 @@
     align-items: center;
     justify-content: center;
     vertical-align: middle;
-    gap: 6px;
     white-space: nowrap;
 }
 
+.filter-toolbar .filter-dialog-btn,
+.filter-toolbar .export-btn {
+    gap: 6px;
+}
+
 .export-btn,
-.filter-dialog-btn,
-.search-btn {
+.filter-dialog-btn {
     font-weight: 600;
     font-size: 0.8125rem;
     padding: 0 12px;
 }
 
-.date-range-btn {
-    font-weight: 600 !important;
-    font-size: var(--font-size-sm) !important;
-    padding: 0 12px !important;
-    border: 1px solid var(--border-dim) !important;
-    background: var(--surface) !important;
-    color: var(--text-main) !important;
-    transition: all var(--transition);
+.refresh-control-pill {
+    border: 1px solid var(--border-bright, #cbd5e1);
+    border-radius: 8px;
+    background: var(--surface, #ffffff);
+    overflow: hidden;
+    box-sizing: border-box;
+    transition: border-color 0.15s ease, box-shadow 0.15s ease;
 }
 
-.date-range-btn:hover {
-    border-color: var(--primary) !important;
-    background: rgba(37, 99, 235, 0.05) !important;
+.refresh-control-pill:hover {
+    border-color: var(--primary, #2563eb);
+    box-shadow: 0 1px 4px rgba(37, 99, 235, 0.12);
 }
 
-.date-range-icon {
-    font-size: 16px;
-    width: 16px;
-    height: 16px;
+.manual-refresh-btn {
+    width: 36px;
+    height: 36px;
+    padding: 0;
+    border: none;
+    background: transparent;
+    cursor: pointer;
     display: inline-flex;
     align-items: center;
-    line-height: 1;
-    color: var(--primary);
+    justify-content: center;
+    color: var(--text-dim, #475569);
+    transition: color 0.15s ease, background 0.15s ease;
 }
 
-.date-range-label {
-    font-family: var(--font-mono);
-    font-size: var(--font-size-xs);
+.manual-refresh-btn:hover {
+    color: var(--primary, #2563eb);
+    background: var(--bg-main, #f8fafc);
+}
+
+.refresh-control-divider {
+    width: 1px;
+    height: 20px;
+    background: var(--border-dim, #e2e8f0);
+}
+
+.refresh-menu-trigger {
+    height: 36px;
+    padding: 0 8px 0 10px;
+    border: none;
+    background: transparent;
+    cursor: pointer;
+    font-family: inherit;
+    font-size: 0.8125rem;
     font-weight: 600;
+    color: var(--text-main, #0f172a);
     display: inline-flex;
     align-items: center;
-    line-height: 1;
-    color: var(--text-main);
+    gap: 4px;
+    transition: background 0.15s ease;
 }
 
-.date-range-arrow {
+.refresh-menu-trigger:hover {
+    background: var(--bg-main, #f8fafc);
+}
+
+.refresh-label {
+    white-space: nowrap;
+}
+
+.dropdown-caret {
     font-size: 16px;
     width: 16px;
     height: 16px;
+    color: var(--text-dim, #475569);
+}
+
+.refresh-icon {
+    font-size: 18px;
+    width: 18px;
+    height: 18px;
+    color: var(--primary, #2563eb);
+}
+
+.refresh-icon.spinning {
+    animation: spin-refresh 0.8s cubic-bezier(0.4, 0, 0.2, 1) infinite;
+}
+
+@keyframes spin-refresh {
+    from {
+        transform: rotate(0deg);
+    }
+    to {
+        transform: rotate(360deg);
+    }
+}
+
+.menu-check-icon {
+    font-size: 18px;
+    width: 18px;
+    height: 18px;
+    margin-right: 8px;
+    color: var(--primary, #2563eb);
+}
+
+/* Elastic APM SuperDatePicker Trigger */
+.apm-date-range-trigger {
+    padding: 0;
+    border: 1px solid var(--border-bright, #cbd5e1);
+    border-radius: 8px;
+    background: var(--surface, #ffffff);
+    color: var(--text-main, #0f172a);
+    cursor: pointer;
+    overflow: hidden;
+    font-family: inherit;
+    transition: border-color 0.15s ease, box-shadow 0.15s ease;
+}
+
+.apm-date-range-trigger:hover {
+    border-color: var(--primary, #2563eb);
+    box-shadow: 0 1px 4px rgba(37, 99, 235, 0.12);
+}
+
+.apm-date-range-trigger:focus-visible {
+    outline: 2px solid var(--primary, #2563eb);
+    outline-offset: 1px;
+}
+
+.apm-trigger-prefix {
     display: inline-flex;
     align-items: center;
-    line-height: 1;
-    color: var(--text-dim);
-    margin-left: -2px;
-    margin-right: 0 !important;
+    gap: 2px;
+    height: 100%;
+    padding: 0 8px 0 10px;
+    background: var(--bg-main, #f8fafc);
+    border-right: 1px solid var(--border-dim, #e2e8f0);
+    color: var(--primary, #2563eb);
+}
+
+.apm-trigger-cal {
+    font-size: 16px;
+    width: 16px;
+    height: 16px;
+}
+
+.apm-trigger-caret {
+    font-size: 16px;
+    width: 16px;
+    height: 16px;
+    color: var(--text-dim, #475569);
+}
+
+.apm-trigger-body {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 0 12px;
+    height: 100%;
+}
+
+.apm-trigger-preset-badge {
+    font-size: 0.72rem;
+    font-weight: 700;
+    color: var(--primary, #2563eb);
+    background: rgba(37, 99, 235, 0.1);
+    padding: 2px 7px;
+    border-radius: 4px;
+}
+
+.apm-trigger-date {
+    font-family: var(--font-mono, monospace);
+    font-size: var(--font-size-xs, 0.75rem);
+    font-weight: 600;
+    color: var(--text-main, #0f172a);
+}
+
+.apm-trigger-arrow {
+    font-size: 14px;
+    width: 14px;
+    height: 14px;
+    color: var(--text-muted, #94a3b8);
 }
 
 .active-filters-container {

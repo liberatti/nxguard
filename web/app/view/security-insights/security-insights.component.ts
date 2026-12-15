@@ -4,7 +4,6 @@ import { FormsModule } from '@angular/forms';
 import { Router } from '@angular/router';
 import { MatCardModule } from '@angular/material/card';
 import { MatButtonModule } from '@angular/material/button';
-import { MatButtonToggleModule } from '@angular/material/button-toggle';
 import { MatIconModule } from '@angular/material/icon';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatSelectModule } from '@angular/material/select';
@@ -29,7 +28,6 @@ import {
     SecurityInsightsDecision,
     SecurityInsightsFilter,
     SecurityInsightsResponse,
-    SecurityInsightsTimeRange,
     SilentSignalRouteItem,
 } from '../../models/transaction';
 import { DateRangeDialogComponent } from '../../components/date-range-dialog/date-range-dialog.component';
@@ -44,7 +42,6 @@ import { ByteFormatPipe } from '../../pipes/format_bytes.pipe';
         FormsModule,
         MatCardModule,
         MatButtonModule,
-        MatButtonToggleModule,
         MatIconModule,
         MatFormFieldModule,
         MatSelectModule,
@@ -68,7 +65,8 @@ export class SecurityInsightsComponent implements OnInit, OnDestroy {
     refreshIntervalSeconds = 0;
     private autoRefreshTimer: any = null;
 
-    selectedRange: SecurityInsightsTimeRange = '15m';
+    activeRangeLabelKey: string | null = 'TRANSACTION.DATE_RANGE.PRESET_15M';
+    private activeRangeDurationMs: number | null = 15 * 60 * 1000;
     startDate: Date = moment.utc().subtract(15, 'minutes').toDate();
     endDate: Date = moment.utc().toDate();
 
@@ -95,7 +93,7 @@ export class SecurityInsightsComponent implements OnInit, OnDestroy {
     ) {}
 
     ngOnInit(): void {
-        this.applyTimePreset('15m');
+        this.applyDefaultRange();
     }
 
     ngOnDestroy(): void {
@@ -146,15 +144,29 @@ export class SecurityInsightsComponent implements OnInit, OnDestroy {
 
     refresh(): void {
         this.isRefreshing = true;
-        if (this.selectedRange !== 'custom') {
-            this.applyTimePreset(this.selectedRange);
-        } else {
-            this.loadInsights();
+        if (this.activeRangeDurationMs !== null) {
+            const now = moment.utc();
+            this.endDate = now.toDate();
+            this.startDate = now.clone().subtract(this.activeRangeDurationMs, 'milliseconds').toDate();
         }
+        this.loadInsights();
         setTimeout(() => {
             this.isRefreshing = false;
             this.cdr.markForCheck();
         }, 600);
+    }
+
+    get utcStartLabel(): string {
+        return moment.utc(this.startDate).format('YYYY-MM-DD HH:mm');
+    }
+
+    get utcEndLabel(): string {
+        const startM = moment.utc(this.startDate);
+        const endM = moment.utc(this.endDate);
+        if (startM.isSame(endM, 'day')) {
+            return endM.format('HH:mm');
+        }
+        return endM.format('YYYY-MM-DD HH:mm');
     }
 
     get utcRangeLabel(): string {
@@ -202,39 +214,18 @@ export class SecurityInsightsComponent implements OnInit, OnDestroy {
             .reduce((acc, d) => acc + d.count, 0);
     }
 
-    onTimeRangeChange(range: SecurityInsightsTimeRange): void {
-        if (range === 'custom') {
-            this.openCustomRangeDialog();
-            return;
-        }
-        this.applyTimePreset(range);
-    }
-
-    private applyTimePreset(range: Exclude<SecurityInsightsTimeRange, 'custom'>): void {
-        this.selectedRange = range;
+    private applyDefaultRange(): void {
+        this.activeRangeLabelKey = 'TRANSACTION.DATE_RANGE.PRESET_15M';
+        this.activeRangeDurationMs = 15 * 60 * 1000;
         const now = moment.utc();
         this.endDate = now.toDate();
-        switch (range) {
-            case '15m':
-                this.startDate = now.clone().subtract(15, 'minutes').toDate();
-                break;
-            case '1h':
-                this.startDate = now.clone().subtract(1, 'hour').toDate();
-                break;
-            case '7d':
-                this.startDate = now.clone().subtract(7, 'days').toDate();
-                break;
-            case '24h':
-            default:
-                this.startDate = now.clone().subtract(24, 'hours').toDate();
-                break;
-        }
+        this.startDate = now.clone().subtract(15, 'minutes').toDate();
         this.loadInsights();
     }
 
     openCustomRangeDialog(): void {
         const dialogRef = this.dialog.open(DateRangeDialogComponent, {
-            width: '640px',
+            width: '680px',
             maxWidth: '95vw',
             data: {
                 start: this.startDate,
@@ -243,11 +234,16 @@ export class SecurityInsightsComponent implements OnInit, OnDestroy {
             },
         });
 
-        dialogRef.afterClosed().subscribe((result: { start?: Date; end?: Date } | undefined) => {
+        dialogRef.afterClosed().subscribe((result: { start?: Date; end?: Date; presetLabelKey?: string | null } | undefined) => {
             if (result?.start && result?.end) {
-                this.selectedRange = 'custom';
                 this.startDate = moment.utc(result.start).toDate();
                 this.endDate = moment.utc(result.end).toDate();
+                this.activeRangeLabelKey = result.presetLabelKey ?? null;
+                if (result.presetLabelKey && result.presetLabelKey !== 'TRANSACTION.DATE_RANGE.PRESET_YESTERDAY') {
+                    this.activeRangeDurationMs = Math.max(60_000, moment.utc(this.endDate).diff(moment.utc(this.startDate)));
+                } else {
+                    this.activeRangeDurationMs = null;
+                }
                 this.loadInsights();
             }
         });
@@ -263,7 +259,7 @@ export class SecurityInsightsComponent implements OnInit, OnDestroy {
         this.selectedSensor = '';
         this.selectedAuditMode = '';
         this.selectedDecision = 'all';
-        this.applyTimePreset('15m');
+        this.applyDefaultRange();
     }
 
     loadInsights(): void {

@@ -36,7 +36,8 @@
         }
 
         <mat-card-content class="rulecat-table-container">
-            <table mat-table [dataSource]="dataSource" matSort id="rulecat-table" class="premium-table full-width">
+            <div class="table-responsive-container">
+                <table mat-table [dataSource]="dataSource" matSort id="rulecat-table" class="premium-table full-width">
                 <tr mat-header-row *matHeaderRowDef="displayedColumns"></tr>
                 <tr mat-row *matRowDef="let row; columns: displayedColumns;" class="rulecat-table-row"></tr>
 
@@ -157,9 +158,12 @@
                         </div>
                     </td>
                 </tr>
-            </table>
+                </table>
+            </div>
 
-            <mat-paginator [pageSizeOptions]="[10, 25, 50, 100]" [pageSize]="50" id="rulecat-paginator" class="rulecat-paginator"></mat-paginator>
+            <mat-paginator [pageSizeOptions]="pageSizeOptions" [pageSize]="pageSize"
+                [length]="dataSource.filteredData.length" (page)="onPageChange($event)"
+                showFirstLastButtons id="rulecat-paginator" class="rulecat-paginator"></mat-paginator>
         </mat-card-content>
     </mat-card>
 </ng-container>

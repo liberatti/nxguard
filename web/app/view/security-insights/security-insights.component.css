@@ -119,24 +119,97 @@
     color: var(--primary, #2563eb);
 }
 
-.utc-range-pill {
+.apm-date-range-trigger {
+    height: 38px;
+    min-height: 38px;
+    padding: 0;
     display: inline-flex;
     align-items: center;
-    gap: 6px;
-    padding: 6px 10px;
-    border-radius: 6px;
-    background: #f1f5f9;
-    border: 1px solid #e2e8f0;
-    font-family: var(--font-mono, monospace);
-    font-size: 0.78rem;
-    color: #334155;
+    border: 1px solid var(--border-bright, #cbd5e1);
+    border-radius: 8px;
+    background: var(--surface, #ffffff);
+    color: var(--text-main, #0f172a);
+    cursor: pointer;
+    overflow: hidden;
+    font-family: inherit;
+    white-space: nowrap;
+    transition: border-color 0.15s ease, box-shadow 0.15s ease;
 }
 
-.pill-icon {
+.apm-date-range-trigger:hover {
+    border-color: var(--primary, #2563eb);
+    box-shadow: 0 1px 4px rgba(37, 99, 235, 0.12);
+}
+
+.apm-date-range-trigger:focus-visible {
+    outline: 2px solid var(--primary, #2563eb);
+    outline-offset: 1px;
+}
+
+.apm-trigger-prefix {
+    display: inline-flex;
+    align-items: center;
+    gap: 2px;
+    height: 100%;
+    padding: 0 8px 0 10px;
+    background: var(--bg-main, #f8fafc);
+    border-right: 1px solid var(--border-dim, #e2e8f0);
+    color: var(--primary, #2563eb);
+}
+
+.apm-trigger-cal {
     font-size: 16px;
     width: 16px;
     height: 16px;
+}
+
+.apm-trigger-caret {
+    font-size: 16px;
+    width: 16px;
+    height: 16px;
+    color: var(--text-dim, #475569);
+}
+
+.apm-trigger-body {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 0 10px;
+    height: 100%;
+}
+
+.apm-trigger-preset-badge {
+    font-size: 0.72rem;
+    font-weight: 700;
     color: var(--primary, #2563eb);
+    background: rgba(37, 99, 235, 0.1);
+    padding: 2px 7px;
+    border-radius: 4px;
+}
+
+.apm-trigger-date {
+    font-family: var(--font-mono, monospace);
+    font-size: var(--font-size-xs, 0.75rem);
+    font-weight: 600;
+    color: var(--text-main, #0f172a);
+}
+
+.apm-trigger-arrow {
+    font-size: 14px;
+    width: 14px;
+    height: 14px;
+    color: var(--text-muted, #94a3b8);
+}
+
+.apm-trigger-tz {
+    font-family: var(--font-mono, monospace);
+    font-size: 0.6875rem;
+    font-weight: 700;
+    color: var(--text-dim, #475569);
+    background: var(--bg-darker, #f1f5f9);
+    border: 1px solid var(--border-dim, #e2e8f0);
+    border-radius: 4px;
+    padding: 1px 6px;
 }
 
 .filters-bar {
@@ -144,13 +217,6 @@
     flex-direction: column;
     gap: 12px;
     padding-top: 12px !important;
-}
-
-.time-range-group {
-    display: flex;
-    align-items: center;
-    flex-wrap: wrap;
-    gap: 8px;
 }
 
 .dimension-filters {

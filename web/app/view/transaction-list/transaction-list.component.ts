@@ -1,4 +1,4 @@
-import {Component, OnInit, signal, ViewChild} from '@angular/core';
+import {Component, OnDestroy, OnInit, signal, ViewChild} from '@angular/core';
 import {MatTableDataSource, MatTableModule} from '@angular/material/table';
 import {MatPaginatorModule, PageEvent} from '@angular/material/paginator';
 import {MatDialog} from '@angular/material/dialog';
@@ -14,6 +14,7 @@ import {MatIconModule} from '@angular/material/icon';
 import {MatInputModule} from '@angular/material/input';
 import {MatListModule} from '@angular/material/list';
 import {MatMenuModule} from '@angular/material/menu';
+import {MatDividerModule} from '@angular/material/divider';
 import {MatProgressBarModule} from '@angular/material/progress-bar';
 import {MatSelectModule} from '@angular/material/select';
 import {MatSidenavModule} from '@angular/material/sidenav';
@@ -79,13 +80,13 @@ export interface ActionStat {
         MatMomentDateModule, ByteFormatPipe, DateFormatPipe, TimeFormatPipe,
         MatSidenavModule, MatIconModule, MatButtonModule, MatGridListModule,
         MatListModule, MatCardModule, MatProgressBarModule, MatInputModule,
-        MatTableModule, MatMenuModule, MatSortModule, MatExpansionModule,
+        MatTableModule, MatMenuModule, MatDividerModule, MatSortModule, MatExpansionModule,
         MatTooltipModule, MatSelectModule, MatPaginatorModule, MatSlideToggleModule,
         MatFormFieldModule, MatChipsModule, MatRipple, FormsModule, MatSnackBarModule],
     templateUrl: './transaction-list.component.html',
     styleUrl: './transaction-list.component.css',
 })
-export class TransactionListComponent implements OnInit {
+export class TransactionListComponent implements OnInit, OnDestroy {
     readonly panelOpenState = signal(false);
     input_regex: string = "";
     logtime_start: Date = moment().subtract(1, 'day').toDate();
@@ -103,10 +104,32 @@ export class TransactionListComponent implements OnInit {
     isLoading: boolean = false;
     isLoadingChart: boolean = false;
     isExporting: boolean = false;
+    refreshIntervalSeconds: number = 0;
+    isRefreshing: boolean = false;
+    private autoRefreshTimer: ReturnType<typeof setInterval> | null = null;
+    activeRangeLabelKey: string | null = null;
     savedDateRange: { start: Date; end: Date } = {
         start: moment().subtract(1, 'day').toDate(),
         end: moment().toDate(),
     };
+
+    get formattedStartDate(): string {
+        const start = this.form.get('start')?.value;
+        if (!start) return '—';
+        return moment(start).format('DD/MM/YY HH:mm');
+    }
+
+    get formattedEndDate(): string {
+        const end = this.form.get('end')?.value;
+        if (!end) return '—';
+        const start = this.form.get('start')?.value;
+        const startM = start ? moment(start) : null;
+        const endM = moment(end);
+        if (startM && startM.isSame(endM, 'day')) {
+            return endM.format('HH:mm');
+        }
+        return endM.format('DD/MM/YY HH:mm');
+    }
 
     get formattedDateRange(): string {
         const start = this.form.get('start')?.value;
@@ -241,6 +264,7 @@ export class TransactionListComponent implements OnInit {
                         onZoomComplete: (chartUpdate: any) => {
                             const xAxis = chartUpdate['chart'].scales['x'];
                             this.isChartZoomed = true;
+                            this.activeRangeLabelKey = null;
                             this.form.get('start')?.setValue(xAxis.min);
                             this.form.get('end')?.setValue(xAxis.max);
                             this.onSearch();
@@ -362,7 +386,55 @@ export class TransactionListComponent implements OnInit {
         this.onSearch();
     }
 
+    ngOnDestroy(): void {
+        this.stopAutoRefresh();
+    }
+
+    get currentRefreshLabel(): string {
+        switch (this.refreshIntervalSeconds) {
+            case 5:
+                return 'SECURITY_INSIGHTS.REFRESH.5S';
+            case 10:
+                return 'SECURITY_INSIGHTS.REFRESH.10S';
+            case 15:
+                return 'SECURITY_INSIGHTS.REFRESH.15S';
+            case 30:
+                return 'SECURITY_INSIGHTS.REFRESH.30S';
+            case 60:
+                return 'SECURITY_INSIGHTS.REFRESH.60S';
+            default:
+                return 'SECURITY_INSIGHTS.REFRESH.OFF';
+        }
+    }
+
+    onRefreshIntervalChange(seconds: number): void {
+        this.refreshIntervalSeconds = seconds;
+        this.stopAutoRefresh();
+        if (this.refreshIntervalSeconds > 0) {
+            this.startAutoRefresh();
+        }
+    }
+
+    private startAutoRefresh(): void {
+        this.stopAutoRefresh();
+        if (this.refreshIntervalSeconds > 0) {
+            this.autoRefreshTimer = setInterval(() => {
+                if (!this.isLoading) {
+                    this.onRefresh();
+                }
+            }, this.refreshIntervalSeconds * 1000);
+        }
+    }
+
+    private stopAutoRefresh(): void {
+        if (this.autoRefreshTimer) {
+            clearInterval(this.autoRefreshTimer);
+            this.autoRefreshTimer = null;
+        }
+    }
+
     onRefresh(): void {
+        this.isRefreshing = true;
         const now = moment().toDate();
         const start = this.form.get('start')?.value;
         const end = this.form.get('end')?.value;
@@ -380,6 +452,9 @@ export class TransactionListComponent implements OnInit {
         }
         this.isChartZoomed = false;
         this.onSearch();
+        setTimeout(() => {
+            this.isRefreshing = false;
+        }, 600);
     }
 
     onExportJson(): void {
@@ -410,7 +485,7 @@ export class TransactionListComponent implements OnInit {
 
     openDateRangeDialog(): void {
         const dialogRef = this.confirmDialog.open(DateRangeDialogComponent, {
-            width: '640px',
+            width: '680px',
             maxWidth: '95vw',
             data: {
                 start: this.form.get('start')?.value,
@@ -418,9 +493,10 @@ export class TransactionListComponent implements OnInit {
             }
         });
 
-        dialogRef.afterClosed().subscribe((result: { start: Date; end: Date } | undefined) => {
+        dialogRef.afterClosed().subscribe((result: { start: Date; end: Date; presetLabelKey?: string | null } | undefined) => {
             if (result) {
                 this.savedDateRange = { start: result.start, end: result.end };
+                this.activeRangeLabelKey = result.presetLabelKey ?? null;
                 this.isChartZoomed = false;
                 this.form.get('start')?.setValue(result.start);
                 this.form.get('end')?.setValue(result.end);
@@ -432,6 +508,7 @@ export class TransactionListComponent implements OnInit {
     resetChartZoom(): void {
         this.form.get('start')?.setValue(this.savedDateRange.start);
         this.form.get('end')?.setValue(this.savedDateRange.end);
+        this.activeRangeLabelKey = null;
         this.isChartZoomed = false;
         this.onSearch();
     }

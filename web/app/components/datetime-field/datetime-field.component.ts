@@ -7,6 +7,7 @@ import { MatDatepickerModule } from '@angular/material/datepicker';
 import { MatMomentDateModule } from '@angular/material-moment-adapter';
 import { MatIconModule } from '@angular/material/icon';
 import { MatButtonModule } from '@angular/material/button';
+import { MatSelectModule } from '@angular/material/select';
 import { TranslatePipe } from '@ngx-translate/core';
 import moment from 'moment';
 
@@ -42,9 +43,9 @@ export class DatetimeFieldComponent implements ControlValueAccessor {
   disabled = false;
   datetimeValue: any = moment();
   dateInput: Date = new Date();
-  hours = Array.from({length: 24}, (_, i) => i.toString().padStart(2, '0'));
-  minutes = Array.from({length: 60}, (_, i) => i.toString().padStart(2, '0'));
-  seconds = Array.from({length: 60}, (_, i) => i.toString().padStart(2, '0'));
+  readonly hours = Array.from({ length: 24 }, (_, i) => i.toString().padStart(2, '0'));
+  readonly minutes = Array.from({ length: 60 }, (_, i) => i.toString().padStart(2, '0'));
+  readonly seconds = Array.from({ length: 60 }, (_, i) => i.toString().padStart(2, '0'));
 
   selectedHour = '00';
   selectedMinute = '00';
@@ -52,6 +53,12 @@ export class DatetimeFieldComponent implements ControlValueAccessor {
 
   private onChange: any = () => {};
   private onTouched: any = () => {};
+
+  get formattedValue(): string {
+    return this.datetimeValue && moment.isMoment(this.datetimeValue)
+      ? this.datetimeValue.format('YYYY-MM-DD HH:mm:ss')
+      : '';
+  }
 
   writeValue(value: Date | null): void {
     if (value) {
@@ -66,10 +73,20 @@ export class DatetimeFieldComponent implements ControlValueAccessor {
   onDateChange(event: any): void {
     if (event && event.value) {
       this.dateInput = event.value;
+      this.updateValue();
     }
   }
 
   onTimeChange(): void {
+    this.updateValue();
+  }
+
+  setNow(): void {
+    const now = moment();
+    this.dateInput = now.toDate();
+    this.selectedHour = now.format('HH');
+    this.selectedMinute = now.format('mm');
+    this.selectedSecond = now.format('ss');
     this.updateValue();
   }
 
@@ -78,11 +95,16 @@ export class DatetimeFieldComponent implements ControlValueAccessor {
   }
 
   private updateValue(): void {
-    this.datetimeValue = moment.utc(this.dateInput)
-      .hours(parseInt(this.selectedHour))
-      .minutes(parseInt(this.selectedMinute))
-      .seconds(parseInt(this.selectedSecond))
-      .milliseconds(0);
+    const base = moment(this.dateInput);
+    this.datetimeValue = moment.utc({
+      year: base.year(),
+      month: base.month(),
+      day: base.date(),
+      hour: parseInt(this.selectedHour, 10) || 0,
+      minute: parseInt(this.selectedMinute, 10) || 0,
+      second: parseInt(this.selectedSecond, 10) || 0,
+      millisecond: 0
+    });
     this.confirm.emit(this.datetimeValue);
     this.onChange(this.datetimeValue);
     this.onTouched();
@@ -106,4 +128,4 @@ export class DatetimeFieldComponent implements ControlValueAccessor {
       hour: '2-digit', minute: '2-digit', second: '2-digit'
     }).format(date) : '';
   }
-} 
+}

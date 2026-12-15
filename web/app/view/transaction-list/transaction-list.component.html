@@ -20,11 +20,21 @@
                     <span>{{ 'TRANSACTION.FILTER.ADD_FILTER' | translate }}</span>
                 </button>
 
-                <button mat-stroked-button class="date-range-btn" (click)="openDateRangeDialog()"
-                    [matTooltip]="'TRANSACTION.DATE_RANGE.TOOLTIP' | translate">
-                    <mat-icon class="date-range-icon">calendar_month</mat-icon>
-                    <span class="date-range-label">{{ formattedDateRange }}</span>
-                    <mat-icon class="date-range-arrow">arrow_drop_down</mat-icon>
+                <button type="button" class="apm-date-range-trigger" (click)="openDateRangeDialog()"
+                    [matTooltip]="'TRANSACTION.DATE_RANGE.TOOLTIP' | translate"
+                    id="trn-date-range-btn">
+                    <span class="apm-trigger-prefix">
+                        <mat-icon class="apm-trigger-cal">calendar_today</mat-icon>
+                        <mat-icon class="apm-trigger-caret">expand_more</mat-icon>
+                    </span>
+                    <span class="apm-trigger-body">
+                        @if (activeRangeLabelKey) {
+                        <span class="apm-trigger-preset-badge">{{ activeRangeLabelKey | translate }}</span>
+                        }
+                        <span class="apm-trigger-date">{{ formattedStartDate }}</span>
+                        <mat-icon class="apm-trigger-arrow">arrow_forward</mat-icon>
+                        <span class="apm-trigger-date">{{ formattedEndDate }}</span>
+                    </span>
                 </button>
 
                 <button mat-stroked-button class="export-btn" (click)="onExportJson()"
@@ -35,11 +45,46 @@
                     <span>{{ (isExporting ? 'TRANSACTION.EXPORT.EXPORTING' : 'TRANSACTION.EXPORT.BUTTON') | translate }}</span>
                 </button>
 
-                <button mat-flat-button color="primary" class="search-btn" (click)="onRefresh()"
-                    [matTooltip]="'ACTIONS.REFRESH' | translate">
-                    <mat-icon>refresh</mat-icon>
-                    <span>{{ 'ACTIONS.REFRESH' | translate }}</span>
-                </button>
+                <div class="refresh-control-pill" id="trn-refresh-control">
+                    <button type="button" class="manual-refresh-btn" (click)="onRefresh()"
+                        [matTooltip]="'SECURITY_INSIGHTS.REFRESH.LABEL' | translate" id="trn-refresh-btn">
+                        <mat-icon class="refresh-icon" [class.spinning]="isRefreshing">autorenew</mat-icon>
+                    </button>
+                    <div class="refresh-control-divider"></div>
+                    <button type="button" class="refresh-menu-trigger" [matMenuTriggerFor]="refreshMenu"
+                        [matTooltip]="'SECURITY_INSIGHTS.REFRESH.LABEL' | translate" id="trn-refresh-menu-btn">
+                        <span class="refresh-label">{{ currentRefreshLabel | translate }}</span>
+                        <mat-icon class="dropdown-caret">expand_more</mat-icon>
+                    </button>
+                </div>
+
+                <mat-menu #refreshMenu="matMenu" xPosition="before" class="refresh-dropdown-panel">
+                    <button mat-menu-item (click)="onRefreshIntervalChange(5)" [class.selected-interval]="refreshIntervalSeconds === 5">
+                        <mat-icon class="menu-check-icon">{{ refreshIntervalSeconds === 5 ? 'check' : '' }}</mat-icon>
+                        <span>{{ 'SECURITY_INSIGHTS.REFRESH.5S' | translate }}</span>
+                    </button>
+                    <button mat-menu-item (click)="onRefreshIntervalChange(10)" [class.selected-interval]="refreshIntervalSeconds === 10">
+                        <mat-icon class="menu-check-icon">{{ refreshIntervalSeconds === 10 ? 'check' : '' }}</mat-icon>
+                        <span>{{ 'SECURITY_INSIGHTS.REFRESH.10S' | translate }}</span>
+                    </button>
+                    <button mat-menu-item (click)="onRefreshIntervalChange(15)" [class.selected-interval]="refreshIntervalSeconds === 15">
+                        <mat-icon class="menu-check-icon">{{ refreshIntervalSeconds === 15 ? 'check' : '' }}</mat-icon>
+                        <span>{{ 'SECURITY_INSIGHTS.REFRESH.15S' | translate }}</span>
+                    </button>
+                    <button mat-menu-item (click)="onRefreshIntervalChange(30)" [class.selected-interval]="refreshIntervalSeconds === 30">
+                        <mat-icon class="menu-check-icon">{{ refreshIntervalSeconds === 30 ? 'check' : '' }}</mat-icon>
+                        <span>{{ 'SECURITY_INSIGHTS.REFRESH.30S' | translate }}</span>
+                    </button>
+                    <button mat-menu-item (click)="onRefreshIntervalChange(60)" [class.selected-interval]="refreshIntervalSeconds === 60">
+                        <mat-icon class="menu-check-icon">{{ refreshIntervalSeconds === 60 ? 'check' : '' }}</mat-icon>
+                        <span>{{ 'SECURITY_INSIGHTS.REFRESH.60S' | translate }}</span>
+                    </button>
+                    <mat-divider></mat-divider>
+                    <button mat-menu-item (click)="onRefreshIntervalChange(0)" [class.selected-interval]="refreshIntervalSeconds === 0">
+                        <mat-icon class="menu-check-icon">{{ refreshIntervalSeconds === 0 ? 'check' : '' }}</mat-icon>
+                        <span>{{ 'SECURITY_INSIGHTS.REFRESH.OFF' | translate }}</span>
+                    </button>
+                </mat-menu>
             </div>
 
             @if (form.value.filters && form.value.filters.length > 0) {

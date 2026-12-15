@@ -1,141 +1,225 @@
-<div class="date-range-dialog-container">
-    <!-- Header -->
-    <div class="dialog-header">
-        <div class="header-icon-box">
-            <mat-icon>calendar_month</mat-icon>
+<div class="apm-popover-shell">
+    <!-- Compact Elastic-inspired Header -->
+    <div class="apm-header">
+        <div class="apm-header-left">
+            <span class="apm-header-badge">
+                <mat-icon>calendar_today</mat-icon>
+            </span>
+            <div class="apm-header-titles">
+                <h2 class="apm-title">{{ 'TRANSACTION.DATE_RANGE.TITLE' | translate }}</h2>
+                <p class="apm-subtitle">{{ 'TRANSACTION.DATE_RANGE.SUBTITLE' | translate }}</p>
+            </div>
         </div>
-        <div class="header-titles">
-            <h2 class="dialog-title">{{ 'TRANSACTION.DATE_RANGE.TITLE' | translate }}</h2>
-            <p class="dialog-subtitle">{{ 'TRANSACTION.DATE_RANGE.SUBTITLE' | translate }}</p>
+        <div class="apm-header-right">
+            @if (useUtc) {
+            <span class="apm-tz-pill">UTC</span>
+            }
+            <button mat-icon-button type="button" (click)="onCancel()" class="apm-close-btn"
+                [matTooltip]="'ACTIONS.CLOSE' | translate">
+                <mat-icon>close</mat-icon>
+            </button>
         </div>
-        <button mat-icon-button type="button" (click)="onCancel()" class="close-btn" [matTooltip]="'ACTIONS.CLOSE' | translate">
-            <mat-icon>close</mat-icon>
+    </div>
+
+    <!-- Elastic-style Mode Switcher -->
+    <div class="apm-tabs-bar" role="tablist">
+        <button type="button" role="tab" class="apm-tab-btn"
+            [class.active]="activeTab === 'quick'"
+            [attr.aria-selected]="activeTab === 'quick'"
+            (click)="selectTab('quick')" id="date-tab-quick">
+            <mat-icon>bolt</mat-icon>
+            <span>{{ 'TRANSACTION.DATE_RANGE.TAB_QUICK' | translate }}</span>
+        </button>
+        <button type="button" role="tab" class="apm-tab-btn"
+            [class.active]="activeTab === 'absolute'"
+            [attr.aria-selected]="activeTab === 'absolute'"
+            (click)="selectTab('absolute')" id="date-tab-absolute">
+            <mat-icon>date_range</mat-icon>
+            <span>{{ 'TRANSACTION.DATE_RANGE.TAB_ABSOLUTE' | translate }}</span>
+        </button>
+        <button type="button" role="tab" class="apm-tab-btn"
+            [class.active]="activeTab === 'relative'"
+            [attr.aria-selected]="activeTab === 'relative'"
+            (click)="selectTab('relative')" id="date-tab-relative">
+            <mat-icon>history</mat-icon>
+            <span>{{ 'TRANSACTION.DATE_RANGE.TAB_RELATIVE' | translate }}</span>
         </button>
     </div>
 
-    <mat-dialog-content class="dialog-content">
-        <form [formGroup]="rangeForm" class="date-range-form">
-            <!-- Quick Presets -->
-            <div class="presets-section">
-                <span class="presets-section-title">{{ 'TRANSACTION.DATE_RANGE.PRESETS' | translate }}:</span>
-                <div class="presets-grid">
-                    @for (preset of presets; track preset.labelKey) {
-                    <button type="button" mat-stroked-button class="preset-btn"
-                        [class.active]="activePresetKey === preset.labelKey"
-                        (click)="applyPreset(preset)">
-                        <mat-icon class="preset-icon">{{ preset.icon }}</mat-icon>
-                        <span>{{ preset.labelKey | translate }}</span>
-                    </button>
-                    }
+    <mat-dialog-content class="apm-content">
+        <!-- TAB 1: QUICK SELECT -->
+        @if (activeTab === 'quick') {
+        <div class="apm-quick-panel">
+            <div class="apm-section-label">{{ 'TRANSACTION.DATE_RANGE.COMMONLY_USED' | translate }}</div>
+
+            <div class="apm-commonly-grid">
+                @for (preset of presets; track preset.labelKey) {
+                <button type="button" class="apm-shortcut-link"
+                    [class.active]="activePresetKey === preset.labelKey"
+                    (click)="applyPreset(preset, true)">
+                    <mat-icon class="apm-shortcut-icon">{{ preset.icon }}</mat-icon>
+                    <span>{{ preset.labelKey | translate }}</span>
+                </button>
+                }
+            </div>
+        </div>
+        }
+
+        <!-- TAB 2: ABSOLUTE -->
+        @if (activeTab === 'absolute') {
+        <form [formGroup]="rangeForm" class="apm-absolute-panel">
+            <!-- Boundary Switcher (Start -> End) -->
+            <div class="apm-boundary-switcher">
+                <button type="button" class="apm-boundary-card"
+                    [class.active]="activeBoundary === 'start'"
+                    (click)="selectBoundary('start')" id="boundary-start-btn">
+                    <span class="apm-boundary-kicker">{{ 'TRANSACTION.DATE_RANGE.START' | translate }}</span>
+                    <span class="apm-boundary-value">{{ startBoundaryFormatted }}</span>
+                </button>
+
+                <mat-icon class="apm-boundary-arrow">arrow_forward</mat-icon>
+
+                <button type="button" class="apm-boundary-card"
+                    [class.active]="activeBoundary === 'end'"
+                    (click)="selectBoundary('end')" id="boundary-end-btn">
+                    <span class="apm-boundary-kicker">{{ 'TRANSACTION.DATE_RANGE.END' | translate }}</span>
+                    <span class="apm-boundary-value">{{ endBoundaryFormatted }}</span>
+                </button>
+            </div>
+
+            <!-- Dual Pane: Inline Calendar + Scrollable Time Slots -->
+            <div class="apm-calendar-time-grid">
+                <div class="apm-calendar-pane">
+                    <mat-calendar [selected]="activeCalendarDate" (selectedChange)="onCalendarDateSelected($event)"></mat-calendar>
+                </div>
+
+                <div class="apm-timeslots-pane">
+                    <div class="apm-timeslots-header">
+                        <span>{{ 'TRANSACTION.DATE_RANGE.TIME_LABEL' | translate }}</span>
+                        <button type="button" class="apm-now-link" (click)="setBoundaryToNow()" id="absolute-set-now-btn">
+                            {{ 'TRANSACTION.DATE_RANGE.SET_TO_NOW' | translate }}
+                        </button>
+                    </div>
+                    <div class="apm-timeslots-list">
+                        @for (slot of timeSlots; track slot) {
+                        <button type="button" class="apm-timeslot-item"
+                            [class.active]="activeTimeSlotValue === slot"
+                            (click)="onTimeSlotSelect(slot)">
+                            {{ slot }}
+                        </button>
+                        }
+                    </div>
                 </div>
             </div>
 
-            <div class="custom-range-divider">
-                <span>{{ 'TRANSACTION.DATE_RANGE.CUSTOM_RANGE' | translate }}</span>
-            </div>
-
-            <!-- Custom Date & Time Controls -->
-            <div class="range-pickers-grid">
-                <!-- Start Date & Time Column -->
-                <div class="picker-column">
-                    <div class="column-header">
-                        <div class="column-icon-box">
-                            <mat-icon class="column-icon">start</mat-icon>
-                        </div>
-                        <span class="column-title">{{ 'TRANSACTION.DATE_RANGE.START_DATE' | translate }}</span>
-                    </div>
-
-                    <mat-form-field appearance="outline" subscriptSizing="dynamic" class="full-width">
-                        <mat-label>{{ 'TRANSACTION.DATE_RANGE.START_DATE' | translate }}</mat-label>
-                        <input matInput [matDatepicker]="startPicker" formControlName="startDate" readonly>
-                        <mat-datepicker-toggle matIconSuffix [for]="startPicker"></mat-datepicker-toggle>
-                        <mat-datepicker #startPicker></mat-datepicker>
+            <!-- Exact HH:MM:SS Fine Control -->
+            <div class="apm-exact-time-bar">
+                <span class="apm-exact-label">
+                    {{ (activeBoundary === 'start' ? 'TRANSACTION.DATE_RANGE.START_DATE' : 'TRANSACTION.DATE_RANGE.END_DATE') | translate }}:
+                </span>
+                <div class="apm-hms-inputs">
+                    <mat-form-field appearance="outline" subscriptSizing="dynamic" class="apm-compact-field apm-hms-field">
+                        <mat-select [formControlName]="activeHourControlName">
+                            @for (h of hours; track h) {
+                            <mat-option [value]="h">{{ h }}</mat-option>
+                            }
+                        </mat-select>
                     </mat-form-field>
-
-                    <div class="time-picker-row">
-                        <mat-form-field appearance="outline" subscriptSizing="dynamic" class="time-select">
-                            <mat-label>HH</mat-label>
-                            <mat-select formControlName="startHour">
-                                @for (h of hours; track h) {
-                                <mat-option [value]="h">{{ h }}</mat-option>
-                                }
-                            </mat-select>
-                        </mat-form-field>
-                        <span class="time-sep">:</span>
-                        <mat-form-field appearance="outline" subscriptSizing="dynamic" class="time-select">
-                            <mat-label>MM</mat-label>
-                            <mat-select formControlName="startMinute">
-                                @for (m of minutes; track m) {
-                                <mat-option [value]="m">{{ m }}</mat-option>
-                                }
-                            </mat-select>
-                        </mat-form-field>
-                    </div>
-                </div>
-
-                <!-- End Date & Time Column -->
-                <div class="picker-column">
-                    <div class="column-header">
-                        <div class="column-icon-box">
-                            <mat-icon class="column-icon">flag</mat-icon>
-                        </div>
-                        <span class="column-title">{{ 'TRANSACTION.DATE_RANGE.END_DATE' | translate }}</span>
-                    </div>
-
-                    <mat-form-field appearance="outline" subscriptSizing="dynamic" class="full-width">
-                        <mat-label>{{ 'TRANSACTION.DATE_RANGE.END_DATE' | translate }}</mat-label>
-                        <input matInput [matDatepicker]="endPicker" formControlName="endDate" readonly>
-                        <mat-datepicker-toggle matIconSuffix [for]="endPicker"></mat-datepicker-toggle>
-                        <mat-datepicker #endPicker></mat-datepicker>
+                    <span class="apm-hms-sep">:</span>
+                    <mat-form-field appearance="outline" subscriptSizing="dynamic" class="apm-compact-field apm-hms-field">
+                        <mat-select [formControlName]="activeMinuteControlName">
+                            @for (m of minutes; track m) {
+                            <mat-option [value]="m">{{ m }}</mat-option>
+                            }
+                        </mat-select>
                     </mat-form-field>
-
-                    <div class="time-picker-row">
-                        <mat-form-field appearance="outline" subscriptSizing="dynamic" class="time-select">
-                            <mat-label>HH</mat-label>
-                            <mat-select formControlName="endHour">
-                                @for (h of hours; track h) {
-                                <mat-option [value]="h">{{ h }}</mat-option>
-                                }
-                            </mat-select>
-                        </mat-form-field>
-                        <span class="time-sep">:</span>
-                        <mat-form-field appearance="outline" subscriptSizing="dynamic" class="time-select">
-                            <mat-label>MM</mat-label>
-                            <mat-select formControlName="endMinute">
-                                @for (m of minutes; track m) {
-                                <mat-option [value]="m">{{ m }}</mat-option>
-                                }
-                            </mat-select>
-                        </mat-form-field>
-                    </div>
+                    <span class="apm-hms-sep">:</span>
+                    <mat-form-field appearance="outline" subscriptSizing="dynamic" class="apm-compact-field apm-hms-field">
+                        <mat-select [formControlName]="activeSecondControlName">
+                            @for (s of seconds; track s) {
+                            <mat-option [value]="s">{{ s }}</mat-option>
+                            }
+                        </mat-select>
+                    </mat-form-field>
                 </div>
             </div>
+        </form>
+        }
 
-            @if (rangeForm.hasError('invalidRange')) {
-            <div class="range-error-banner" role="alert" id="date-range-error-banner">
-                <mat-icon>error_outline</mat-icon>
-                <span>{{ 'TRANSACTION.DATE_RANGE.INVALID_RANGE' | translate }}</span>
+        <!-- TAB 3: RELATIVE -->
+        @if (activeTab === 'relative') {
+        <div class="apm-relative-panel">
+            <div class="apm-relative-row">
+                <span class="apm-relative-label">{{ 'TRANSACTION.DATE_RANGE.RELATIVE_FROM' | translate }}</span>
+                <mat-form-field appearance="outline" subscriptSizing="dynamic" class="apm-compact-field apm-qty-field">
+                    <input matInput type="number" min="0" max="9999" [(ngModel)]="relativeStartAmount"
+                        (ngModelChange)="syncRelativeToForm()" id="rel-start-amount">
+                </mat-form-field>
+                <mat-form-field appearance="outline" subscriptSizing="dynamic" class="apm-compact-field apm-rel-unit-field">
+                    <mat-select [(ngModel)]="relativeStartUnit" (selectionChange)="syncRelativeToForm()" id="rel-start-unit">
+                        <mat-option value="seconds">{{ 'TRANSACTION.DATE_RANGE.UNIT_SECONDS_AGO' | translate }}</mat-option>
+                        <mat-option value="minutes">{{ 'TRANSACTION.DATE_RANGE.UNIT_MINUTES_AGO' | translate }}</mat-option>
+                        <mat-option value="hours">{{ 'TRANSACTION.DATE_RANGE.UNIT_HOURS_AGO' | translate }}</mat-option>
+                        <mat-option value="days">{{ 'TRANSACTION.DATE_RANGE.UNIT_DAYS_AGO' | translate }}</mat-option>
+                    </mat-select>
+                </mat-form-field>
             </div>
-            } @else if (rangePreview; as preview) {
-            <div class="range-preview-banner" id="date-range-preview-banner">
-                <mat-icon>schedule</mat-icon>
-                <span class="preview-label">{{ 'TRANSACTION.DATE_RANGE.SELECTED_RANGE' | translate }}:</span>
-                <span class="preview-value">{{ preview.label }}</span>
-                <span class="preview-duration">{{ preview.duration }}</span>
+
+            <div class="apm-relative-row">
+                <span class="apm-relative-label">{{ 'TRANSACTION.DATE_RANGE.RELATIVE_TO' | translate }}</span>
+                <mat-slide-toggle [(ngModel)]="relativeEndNow" (change)="syncRelativeToForm()" color="primary" id="rel-end-now-toggle">
+                    {{ 'TRANSACTION.DATE_RANGE.END_AT_NOW' | translate }}
+                </mat-slide-toggle>
+            </div>
+
+            @if (!relativeEndNow) {
+            <div class="apm-relative-row apm-relative-end-offset">
+                <span class="apm-relative-label"></span>
+                <mat-form-field appearance="outline" subscriptSizing="dynamic" class="apm-compact-field apm-qty-field">
+                    <input matInput type="number" min="0" max="9999" [(ngModel)]="relativeEndAmount"
+                        (ngModelChange)="syncRelativeToForm()" id="rel-end-amount">
+                </mat-form-field>
+                <mat-form-field appearance="outline" subscriptSizing="dynamic" class="apm-compact-field apm-rel-unit-field">
+                    <mat-select [(ngModel)]="relativeEndUnit" (selectionChange)="syncRelativeToForm()" id="rel-end-unit">
+                        <mat-option value="seconds">{{ 'TRANSACTION.DATE_RANGE.UNIT_SECONDS_AGO' | translate }}</mat-option>
+                        <mat-option value="minutes">{{ 'TRANSACTION.DATE_RANGE.UNIT_MINUTES_AGO' | translate }}</mat-option>
+                        <mat-option value="hours">{{ 'TRANSACTION.DATE_RANGE.UNIT_HOURS_AGO' | translate }}</mat-option>
+                        <mat-option value="days">{{ 'TRANSACTION.DATE_RANGE.UNIT_DAYS_AGO' | translate }}</mat-option>
+                    </mat-select>
+                </mat-form-field>
             </div>
             }
-        </form>
+        </div>
+        }
+
+        <!-- Live Preview / Validation Strip -->
+        @if (isRangeInvalid) {
+        <div class="apm-error-banner" role="alert" id="date-range-error-banner">
+            <mat-icon>error_outline</mat-icon>
+            <span>{{ 'TRANSACTION.DATE_RANGE.INVALID_RANGE' | translate }}</span>
+        </div>
+        } @else if (rangePreview; as preview) {
+        <div class="apm-preview-strip" id="date-range-preview-banner">
+            <mat-icon class="apm-preview-icon">schedule</mat-icon>
+            <span class="apm-preview-dates">{{ preview.startLabel }}</span>
+            <mat-icon class="apm-preview-arrow">arrow_forward</mat-icon>
+            <span class="apm-preview-dates">{{ preview.endLabel }}</span>
+            @if (preview.tzSuffix) {
+            <span class="apm-tz-pill">{{ preview.tzSuffix }}</span>
+            }
+            <span class="apm-preview-duration">{{ preview.duration }}</span>
+        </div>
+        }
     </mat-dialog-content>
 
-    <!-- Dialog Actions -->
-    <mat-dialog-actions align="end" class="dialog-actions">
-        <button mat-stroked-button type="button" (click)="onCancel()" class="action-btn">
-            <mat-icon>keyboard_return</mat-icon>
+    <!-- Right-Aligned Actions -->
+    <mat-dialog-actions align="end" class="apm-actions">
+        <button mat-stroked-button type="button" (click)="onCancel()">
             {{ 'TRANSACTION.DATE_RANGE.CANCEL' | translate }}
         </button>
-        <button mat-flat-button color="primary" type="button" (click)="onApply()" [disabled]="rangeForm.invalid" class="action-btn">
+        <button mat-flat-button color="primary" type="button" (click)="onApply()" [disabled]="isRangeInvalid" id="date-range-apply-btn">
             <mat-icon>check</mat-icon>
-            {{ 'TRANSACTION.DATE_RANGE.APPLY' | translate }}
+            <span>{{ 'TRANSACTION.DATE_RANGE.APPLY' | translate }}</span>
         </button>
     </mat-dialog-actions>
 </div>

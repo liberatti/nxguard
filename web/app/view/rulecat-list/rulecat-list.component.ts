@@ -4,7 +4,7 @@ import { FormsModule, ReactiveFormsModule } from '@angular/forms';
 import { Router, RouterModule } from '@angular/router';
 import { TranslatePipe } from '@ngx-translate/core';
 import { MatTableDataSource, MatTableModule } from '@angular/material/table';
-import { MatPaginator, MatPaginatorModule } from '@angular/material/paginator';
+import { MatPaginator, MatPaginatorModule, PageEvent } from '@angular/material/paginator';
 import { MatSort, MatSortModule } from '@angular/material/sort';
 import { MatCardModule } from '@angular/material/card';
 import { MatButtonModule } from '@angular/material/button';
@@ -54,6 +54,8 @@ import { ConfirmDialogComponent } from '../../components/confirm-dialog/confirm-
 export class RuleCategoryListComponent implements OnInit, AfterViewInit {
     displayedColumns: string[] = ['_id', 'name', 'phase', 'scope', 'seq', 'provider', 'action'];
     dataSource = new MatTableDataSource<RuleCategory>([]);
+    readonly pageSizeOptions: number[] = [10, 25, 50, 100];
+    pageSize = 50;
     isLoading = false;
     searchQuery = '';
     selectedPhase: number | null = null;
@@ -75,8 +77,6 @@ export class RuleCategoryListComponent implements OnInit, AfterViewInit {
     }
 
     ngAfterViewInit(): void {
-        this.dataSource.paginator = this.paginator;
-        this.dataSource.sort = this.sort;
         this.dataSource.sortData = (data: RuleCategory[], sort: MatSort): RuleCategory[] => {
             const active = sort?.active;
             const direction = sort?.direction;
@@ -107,6 +107,11 @@ export class RuleCategoryListComponent implements OnInit, AfterViewInit {
             const srctypeMatch = (data.srctype || '').toLowerCase().includes(term);
             return idMatch || nameMatch || fileMatch || scopeMatch || phaseMatch || seqMatch || providerMatch || srctypeMatch;
         };
+        if (this.paginator) {
+            this.paginator.pageSize = this.pageSize;
+            this.dataSource.paginator = this.paginator;
+        }
+        this.dataSource.sort = this.sort;
     }
 
     loadCategories(): void {
@@ -115,7 +120,10 @@ export class RuleCategoryListComponent implements OnInit, AfterViewInit {
             next: (data: RuleCategory[]) => {
                 this.dataSource.data = (data || []).slice().sort((a, b) => this.compareBySeqAsc(a, b));
                 if (this.paginator) {
-                    this.dataSource.paginator = this.paginator;
+                    this.paginator.pageSize = this.pageSize;
+                    if (this.dataSource.paginator !== this.paginator) {
+                        this.dataSource.paginator = this.paginator;
+                    }
                 }
                 this.isLoading = false;
                 this.cdr.detectChanges();
@@ -125,6 +133,10 @@ export class RuleCategoryListComponent implements OnInit, AfterViewInit {
                 this.cdr.detectChanges();
             }
         });
+    }
+
+    onPageChange(event: PageEvent): void {
+        this.pageSize = event.pageSize;
     }
 
     onImportZipSelected(event: Event): void {
