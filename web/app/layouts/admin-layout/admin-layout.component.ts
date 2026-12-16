@@ -21,7 +21,7 @@ import { MatCardModule } from '@angular/material/card';
 import { MatProgressBarModule } from '@angular/material/progress-bar';
 import { OAuthService } from 'app/services/oauth.service';
 import { io } from 'socket.io-client';
-import { REST_API_URL } from 'app/app.config';
+import { REST_API_URL } from 'app/app.tokens';
 import { MatChipsModule } from '@angular/material/chips';
 import { MatTooltipModule } from '@angular/material/tooltip';
 import { HttpClient } from '@angular/common/http';

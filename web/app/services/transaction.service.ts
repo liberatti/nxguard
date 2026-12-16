@@ -6,7 +6,7 @@ import {SecurityInsightsFilter, SecurityInsightsResponse, TransactionFilter, Tra
 import {APIService} from './api.service';
 import {LocalStorageService} from 'app/services/local-storage.service';
 import moment from 'moment';
-import {API_DATA_FORMAT} from "app/app.config";
+import {API_DATA_FORMAT} from "app/app.tokens";
 
 @Injectable({
     providedIn: 'root'

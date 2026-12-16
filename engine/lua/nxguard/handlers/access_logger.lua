@@ -13,6 +13,17 @@ local status_code = tonumber(ngx.var.status) or 0
 local upstream_status = ngx.var.upstream_status
 local is_upstream = (upstream_status ~= nil and upstream_status ~= "" and upstream_status ~= "-")
 
+local req_headers = nil
+local function get_req_header(name)
+    if req_headers == nil then
+        req_headers = ngx.req.get_headers() or false
+    end
+    if not req_headers then
+        return nil
+    end
+    return req_headers[name]
+end
+
 local blocked_by = "none"
 if status_code == 403 then
     if is_upstream then
@@ -26,6 +37,11 @@ if status_code == 403 then
     end
 elseif status_code == 429 then
     blocked_by = "rate_limit"
+end
+
+local trusted_val = ngx.ctx.trusted
+if trusted_val == nil then
+    trusted_val = get_req_header("x-nxg-trusted")
 end
 
 local log_data = {
@@ -63,27 +79,32 @@ local log_data = {
         action = rate_limit_action
     },
     geoip = {
-        country_code = ngx.ctx.country_code or (ngx.req.get_headers() and ngx.req.get_headers()["x-nxg-country-code"]) or "--",
-        action = ngx.ctx.geoip_action or (ngx.req.get_headers() and ngx.req.get_headers()["x-nxg-geoip-action"])
+        country_code = ngx.ctx.country_code or get_req_header("x-nxg-country-code") or "--",
+        action = ngx.ctx.geoip_action or get_req_header("x-nxg-geoip-action")
     },
     reputation = {
-        score = tonumber(ngx.ctx.risk_score or (ngx.req.get_headers() and ngx.req.get_headers()["x-nxg-risk-score"])) or 0,
-        action = ngx.ctx.reputation_action or (ngx.req.get_headers() and ngx.req.get_headers()["x-nxg-reputation-action"]),
-        trusted = (string.lower(tostring(ngx.ctx.trusted ~= nil and ngx.ctx.trusted or (ngx.req.get_headers() and ngx.req.get_headers()["x-nxg-trusted"]))) == "true"),
-        reasons = ngx.ctx.reasons or (ngx.req.get_headers() and ngx.req.get_headers()["x-nxg-reasons"])
+        score = tonumber(ngx.ctx.risk_score or get_req_header("x-nxg-risk-score")) or 0,
+        action = ngx.ctx.reputation_action or get_req_header("x-nxg-reputation-action"),
+        trusted = (string.lower(tostring(trusted_val)) == "true"),
+        reasons = ngx.ctx.reasons or get_req_header("x-nxg-reasons")
     },
     mtls = {
         enabled = ngx.var.ssl_client_verify and true or false,
         verified = ngx.var.ssl_client_verify == "SUCCESS"
     },
-    ipxa = ngx.ctx.ipxa or (ngx.req.get_headers() and ngx.req.get_headers()["x-nxg-ipxa"]) or "failed",
+    ipxa = ngx.ctx.ipxa or get_req_header("x-nxg-ipxa") or "failed",
 }
 
 local json_line = cjson.encode(log_data)
-
-local service_file = ngx.var.service_render or ngx.var.service or "default"
-local key = service_file .. ":" .. ngx.now() .. ":" .. math.random()
-local ok, err = log_buffer:set(key, json_line)
-if not ok then
-    ngx.log(ngx.ERR, "log buffer set failed: ", err)
+if json_line and log_buffer then
+    local service_file = ngx.var.service_render or ngx.var.service or "default"
+    local payload = service_file .. "\t" .. json_line
+    local len, err = log_buffer:rpush("queue", payload)
+    if not len and err == "no memory" then
+        log_buffer:lpop("queue")
+        len, err = log_buffer:rpush("queue", payload)
+    end
+    if not len then
+        ngx.log(ngx.ERR, "log buffer rpush failed: ", err)
+    end
 end

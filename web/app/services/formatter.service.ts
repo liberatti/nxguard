@@ -1,7 +1,7 @@
 import {Injectable, Injector} from '@angular/core';
 import {LocalStorageService} from './local-storage.service';
 import moment from 'moment';
-import {API_DATA_FORMAT} from "app/app.config";
+import {API_DATA_FORMAT} from "app/app.tokens";
 
 interface Abbreviations {
     [key: string]: number;

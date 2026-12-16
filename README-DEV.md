@@ -179,11 +179,8 @@ Measure the additional latency overhead introduced by NXGuard by comparing direc
 # Install Locust
 pip install locust
 
-# Headless mode (50 concurrent users, 10/s spawn rate, 1 minute)
-locust -f tests/locustfile.py --headless -u 50 -r 10 -t 1m
-
-# Web UI mode (http://localhost:8089)
-locust -f tests/locustfile.py
+# Official benchmark (100 concurrent users, 20/s ramp-up with automatic warm-up reset, 1 minute)
+locust -f tests/locustfile.py --headless -u 100 -r 20 -t 1m --reset-stats
 ```
 
 When the test stops, Locust prints a summary table with the extra latency (`nxguard - direct`) for Min, Avg, Median (p50), p95, p99, and Max.
@@ -194,6 +191,8 @@ When the test stops, Locust prints a summary table with the extra latency (`nxgu
 | `NXG_GATEWAY_URL` | `http://localhost:8080/ipxa` | NXGuard-proxied URL |
 | `NXG_WAIT_MIN` | `0.1` | Minimum wait time between tasks (seconds) |
 | `NXG_WAIT_MAX` | `0.3` | Maximum wait time between tasks (seconds) |
+| `NXG_IP_POOL_SIZE` | `200` | Number of simulated client IPs via `X-Forwarded-For` (`0` disables) |
+| `NXG_UPDATE_DOCS` | `1` | Automatically update `README.md`, `locust_benchmark.svg`, and `.github/pages` metrics on exit (`0` disables) |
 
 ---
 

@@ -55,7 +55,7 @@ def clean(data, output_dir=config.BASE_PATH, test=False):
             f"{output_dir}/keystore/test-*",
             f"{conf_dir}/*",
         ]:
-            #logger.info(f"[{output_dir}] - [MUST ENABLE] Cleanup pattern: {pattern}")
+            # logger.info(f"[{output_dir}] - [MUST ENABLE] Cleanup pattern: {pattern}")
             for file_path in glob.glob(pattern):
                 _remove_file(file_path)
     else:
@@ -126,15 +126,20 @@ def _generate_sensors(
 
     for sensor in data["sensors"]:
         sensor_name = sensor["render_name"]
+        security = sensor.get("security") or {}
+        geo_codes = security.get("geo_codes") or []
+        reputation = security.get("reputation") or []
+        trusted = security.get("trusted") or []
+
         if isinstance(ipxa, dict) and ipxa.get("url"):
             sensor.update(
                 {
                     "ipxa_enabled": True,
                     "ipxa_url": ipxa.get("url"),
                     "ipxa_key": ipxa.get("key"),
-                    "blq_geo": ",".join(sensor["security"]["geo_codes"]),
-                    "blq_rbl": ",".join(sensor["security"]["reputation"]),
-                    "trusted": ",".join(sensor["security"]["trusted"]),
+                    "blq_geo": ",".join(geo_codes),
+                    "blq_rbl": ",".join(reputation),
+                    "trusted": ",".join(trusted),
                 }
             )
             _render_template_to_file(
@@ -159,7 +164,7 @@ def _generate_sensors(
         ]
 
         trusted_ipsets = []
-        for t in sensor["security"]["trusted"]:
+        for t in trusted:
             if os.path.exists(f"{output_dir}/modsec/coreruleset/IPSET-{t}.data"):
                 trusted_ipsets.append(t)
             else:

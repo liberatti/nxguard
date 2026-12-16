@@ -1,4 +1,4 @@
-import { ApplicationConfig, provideZoneChangeDetection, InjectionToken, provideAppInitializer, inject } from '@angular/core';
+import { ApplicationConfig, provideZoneChangeDetection, provideAppInitializer, inject } from '@angular/core';
 import { APP_BASE_HREF } from '@angular/common';
 import { provideRouter } from '@angular/router';
 import { routes } from './app.routes';
@@ -11,8 +11,8 @@ import { provideMomentDateAdapter } from "@angular/material-moment-adapter";
 import { provideHighlightOptions } from 'ngx-highlightjs';
 import { provideAnimationsAsync } from '@angular/platform-browser/animations/async';
 
-export const REST_API_URL = new InjectionToken<string>('REST_API_URL');
-export const API_DATA_FORMAT = new InjectionToken<string>('API_DATA_FORMAT');
+import { REST_API_URL, API_DATA_FORMAT } from './app.tokens';
+export { REST_API_URL, API_DATA_FORMAT } from './app.tokens';
 
 import { MAT_FORM_FIELD_DEFAULT_OPTIONS } from '@angular/material/form-field';
 import { provideTranslateService } from "@ngx-translate/core";
