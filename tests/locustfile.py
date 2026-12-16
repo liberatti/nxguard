@@ -19,6 +19,7 @@ UPDATE_DOCS = os.getenv("NXG_UPDATE_DOCS", "1").strip().lower() not in (
 )
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
+COMPOSE_PATH = REPO_ROOT / "docker-compose.yml"
 SVG_PATH = REPO_ROOT / ".github/pages/src/assets/locust_benchmark.svg"
 README_PATH = REPO_ROOT / "README.md"
 PAGES_EN_PATH = REPO_ROOT / ".github/pages/src/assets/i18n/en_US.json"
@@ -99,6 +100,22 @@ def _format_duration(environment: Any, direct: Any, nxguard: Any) -> str:
     if secs >= 60 and secs % 60 == 0:
         return f"{secs // 60}m"
     return f"{secs}s" if secs > 0 else "custom"
+
+
+def _detect_compose_resources(compose_path: Path = COMPOSE_PATH) -> tuple[str, str]:
+    workers = os.getenv("NXG_BENCH_WORKERS", "").strip()
+    memory = os.getenv("NXG_BENCH_MEMORY", "").strip()
+    if (not workers or not memory) and compose_path.exists():
+        content = compose_path.read_text(encoding="utf-8")
+        main_match = re.search(r"(?m)^  main:\s*\n(.*?)(?=^  \S|\Z)", content, re.DOTALL)
+        block = main_match.group(1) if main_match else content
+        if not workers:
+            w_match = re.search(r"NGINX_WORKER_PROCESSES\s*=\s*([^\s#]+)", block)
+            workers = w_match.group(1) if w_match else "4"
+        if not memory:
+            m_match = re.search(r"(?m)^\s*memory:\s*([^\s#]+)", block)
+            memory = m_match.group(1) if m_match else "1536M"
+    return workers or "4", memory or "1536M"
 
 
 def _bar_width(val_ms: float, scale_max: float) -> int:
@@ -209,7 +226,7 @@ def _render_svg(summary: dict[str, Any]) -> str:
   <text x="676" y="315" class="note-text">Direct {summary["direct_p95"]:.2f} ms ({summary["p95_diff"]:+.2f} ms)</text>
 
   <!-- Footer -->
-  <text x="816" y="368" text-anchor="end" class="footer">Generated from Locust benchmark (tests/locustfile.py)</text>
+  <text x="816" y="368" text-anchor="end" class="footer">Generated from Locust benchmark (tests/locustfile.py) · {summary["workers"]} NGINX workers · {summary["memory"]} RAM limit</text>
 </svg>
 """
 
@@ -221,14 +238,17 @@ def _update_readme(summary: dict[str, Any], readme_path: Path = README_PATH) -> 
     content = readme_path.read_text(encoding="utf-8")
     new_section = (
         "### Gateway Performance & Latency Overhead\n"
-        f"Tested with **{summary['users']} simultaneous users** over {summary['duration']} "
-        f"(`tests/locustfile.py`, {summary['total_reqs']:,} total requests): "
+        f"Tested with **{summary['users']} simultaneous users** over {summary['duration']} on "
+        f"**{summary['workers']} NGINX workers** (`{summary['memory']}` RAM limit, "
+        f"`tests/locustfile.py`, {summary['total_reqs']:,} total requests): "
         f"**{summary['nxg_rps']:.2f} req/s** proxied throughput "
         f"(`{summary['agg_rps']:.2f} req/s` aggregated), "
         f"**{summary['p50_diff']:+.2f} ms** median (p50) / "
         f"**{summary['avg_diff']:+.2f} ms** average WAF overhead, and "
         f"**{summary['nxg_ok_pct']:.2f}% success rate**.\n\n"
         "![NXGuard Gateway Load Test](.github/pages/src/assets/locust_benchmark.svg)\n\n"
+        f"* **Environment:** `{summary['workers']} NGINX workers` with `{summary['memory']}` "
+        "container memory limit (`docker-compose.yml`).\n"
         f"* **Throughput (`req/s`):** Proxied requests handled per second through NXGuard "
         f"(`{summary['nxg_rps']:.2f} req/s`) alongside direct baseline (`{summary['direct_rps']:.2f} req/s`).\n"
         f"* **Min / Avg:** Fastest (`{summary['nxg_min']:.2f} ms` vs `{summary['direct_min']:.2f} ms` direct) "
@@ -262,8 +282,8 @@ def _update_pages_i18n(
 
     updated_files: list[Path] = []
     targets = [
-        (en_path, f"{rps_int} req/s · {pct_str} success ({summary['users']} users)"),
-        (pt_path, f"{rps_int} req/s · {pct_str} sucesso ({summary['users']} usuários)"),
+        (en_path, f"{rps_int} req/s · {pct_str} success · {summary['workers']} workers · {summary['memory']}"),
+        (pt_path, f"{rps_int} req/s · {pct_str} sucesso · {summary['workers']} workers · {summary['memory']}"),
     ]
     for path, caption in targets:
         if not path.exists():
@@ -350,9 +370,12 @@ def print_nxguard_overhead(environment, **kwargs) -> None:
     print("==================================================================\n")
 
     if UPDATE_DOCS:
+        workers, memory = _detect_compose_resources()
         summary = {
             "users": _resolve_user_count(environment) or 100,
             "duration": _format_duration(environment, direct, nxguard),
+            "workers": workers,
+            "memory": memory,
             "direct_reqs": direct.num_requests,
             "nxg_reqs": nxguard.num_requests,
             "total_reqs": direct.num_requests + nxguard.num_requests,

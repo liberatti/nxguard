@@ -37,8 +37,8 @@
       },
       "LATENCY": {
         "LABEL": "Overhead do WAF",
-        "VALUE": "+18 ms p50",
-        "CAPTION": "418 req/s · 100% sucesso (100 usuários)"
+        "VALUE": "+14 ms p50",
+        "CAPTION": "426 req/s · 100% sucesso · 4 workers · 1536M"
       },
       "ENGINE": {
         "LABEL": "Núcleo do Gateway",

@@ -16,7 +16,7 @@ class RouteDao(DuckDAO):
         )
         self.upstreamDao = UpstreamDao(conn=self.conn)
         self.sensorDao = SensorDao(conn=self.conn)
-        self.create_schema()
+        self.ensure_schema(self.create_schema)
 
     def create_schema(self):
         self.ddl(

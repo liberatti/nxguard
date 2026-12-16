@@ -757,11 +757,10 @@ class LogParserTool:
                 es_service.persist_many(records)
         else:
             with TransactionDao() as model:
-                for record in records:
-                    try:
-                        model.upsert_by_unique_id(record)
-                    except Exception as e:
-                        logger.error(f"Error persisting merged transaction: {e}")
+                try:
+                    model.upsert_many_by_unique_id(records)
+                except Exception as e:
+                    logger.error(f"Error persisting merged transaction batch: {e}")
         logger.debug(
             f"Processed {len(records)} merged transactions for {service_name} (mode: {mode})"
         )

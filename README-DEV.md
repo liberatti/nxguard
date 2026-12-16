@@ -179,7 +179,7 @@ Measure the additional latency overhead introduced by NXGuard by comparing direc
 # Install Locust
 pip install locust
 
-# Official benchmark (100 concurrent users, 20/s ramp-up with automatic warm-up reset, 1 minute)
+# Official benchmark (100 concurrent users, 40/s ramp-up with automatic warm-up reset, 1 minute)
 locust -f tests/locustfile.py --headless -u 100 -r 20 -t 1m --reset-stats
 ```
 
@@ -193,6 +193,8 @@ When the test stops, Locust prints a summary table with the extra latency (`nxgu
 | `NXG_WAIT_MAX` | `0.3` | Maximum wait time between tasks (seconds) |
 | `NXG_IP_POOL_SIZE` | `200` | Number of simulated client IPs via `X-Forwarded-For` (`0` disables) |
 | `NXG_UPDATE_DOCS` | `1` | Automatically update `README.md`, `locust_benchmark.svg`, and `.github/pages` metrics on exit (`0` disables) |
+| `NXG_BENCH_WORKERS` | *(from `docker-compose.yml`)* | Override the NGINX worker count recorded in generated benchmark docs (defaults to `main.environment.NGINX_WORKER_PROCESSES`) |
+| `NXG_BENCH_MEMORY` | *(from `docker-compose.yml`)* | Override the container memory limit recorded in generated benchmark docs (defaults to `main.deploy.resources.limits.memory`) |
 
 ---
 

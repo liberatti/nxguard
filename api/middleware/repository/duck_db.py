@@ -1,11 +1,18 @@
 import os
 import re
+import threading
 import duckdb
 
 from marshmallow import Schema, fields
 
 from api.middleware.logging_manager import logger
 from api.middleware.repository.schemas.page_meta_schema import PageMetaSchema
+
+_REGISTRY_LOCK = threading.RLock()
+_MASTER_CONNECTIONS: dict[str, duckdb.DuckDBPyConnection] = {}
+_WRITE_LOCKS: dict[str, threading.RLock] = {}
+_INITIALIZED_SCHEMAS: set[tuple[str, str]] = set()
+_READ_ONLY_PREFIXES = ("SELECT", "WITH", "PRAGMA", "EXPLAIN", "DESCRIBE", "SHOW")
 
 
 def validate_identifier(name: str) -> str:
@@ -61,6 +68,7 @@ class DuckDAO:
         self.db_path = db_path
         self.db_name = db_name
         self.conn = conn
+        self._owns_conn = conn is None
         self.auto_commit = auto_commit
 
         if schema:
@@ -76,13 +84,68 @@ class DuckDAO:
         if not self.is_connected():
             self.connect()
 
+    def _get_db_file(self) -> str:
+        """Returns the canonical absolute path to the DuckDB database file."""
+        return os.path.abspath(os.path.join(self.db_path, self.db_name))
+
+    @classmethod
+    def _get_master_connection(cls, db_file: str) -> duckdb.DuckDBPyConnection:
+        """Returns the process-wide singleton master connection for a DuckDB file."""
+        with _REGISTRY_LOCK:
+            master = _MASTER_CONNECTIONS.get(db_file)
+            if master is None:
+                os.makedirs(os.path.dirname(db_file), exist_ok=True)
+                master = duckdb.connect(db_file)
+                _MASTER_CONNECTIONS[db_file] = master
+                _WRITE_LOCKS.setdefault(db_file, threading.RLock())
+            return master
+
+    @classmethod
+    def get_write_lock(cls, db_file: str) -> threading.RLock:
+        """Returns the per-file reentrant write lock for DuckDB writes."""
+        abs_path = os.path.abspath(db_file)
+        with _REGISTRY_LOCK:
+            return _WRITE_LOCKS.setdefault(abs_path, threading.RLock())
+
+    def _write_lock(self) -> threading.RLock:
+        """Returns the write lock associated with this DAO's database file."""
+        return self.get_write_lock(self._get_db_file())
+
+    @classmethod
+    def close_database(cls, db_file: str) -> None:
+        """Closes and removes the cached master connection and schema flags for db_file."""
+        abs_path = os.path.abspath(db_file)
+        with _REGISTRY_LOCK:
+            master = _MASTER_CONNECTIONS.pop(abs_path, None)
+            if master is not None:
+                try:
+                    master.close()
+                except Exception:
+                    pass
+            stale_keys = {entry for entry in _INITIALIZED_SCHEMAS if entry[0] == abs_path}
+            _INITIALIZED_SCHEMAS.difference_update(stale_keys)
+
+    def ensure_schema(self, schema_fn) -> None:
+        """Runs schema initialization once per process per database file and table."""
+        schema_key = (self._get_db_file(), self.table_name)
+        if schema_key in _INITIALIZED_SCHEMAS:
+            return
+        with self._write_lock():
+            with _REGISTRY_LOCK:
+                if schema_key in _INITIALIZED_SCHEMAS:
+                    return
+            schema_fn()
+            with _REGISTRY_LOCK:
+                _INITIALIZED_SCHEMAS.add(schema_key)
+
     def connect(self) -> None:
-        """Establishes connection to the DuckDB database."""
+        """Establishes a lightweight cursor from the shared DuckDB master connection."""
         if not self.is_connected():
-            db_file = f"{self.db_path}/{self.db_name}"
+            db_file = self._get_db_file()
             logger.debug(f"DuckDAO: {db_file}")
-            os.makedirs(self.db_path, exist_ok=True)
-            self.conn = duckdb.connect(db_file)
+            master = self._get_master_connection(db_file)
+            self.conn = master.cursor()
+            self._owns_conn = True
 
     def is_connected(self) -> bool:
         """Checks if the connection to DuckDB is established."""
@@ -98,13 +161,19 @@ class DuckDAO:
         try:
             if exc_type is not None:
                 try:
-                    self.conn.rollback()
+                    if self.conn is not None:
+                        self.conn.rollback()
                 except Exception:
                     pass
             elif self.auto_commit:
                 self.commit()
         finally:
-            self.conn.close()
+            if self._owns_conn and self.conn is not None:
+                try:
+                    self.conn.close()
+                except Exception:
+                    pass
+                self.conn = None
 
     def commit(self):
         """Commits the current transaction."""
@@ -190,18 +259,8 @@ class DuckDAO:
         except Exception as e:
             return f"{sql} | PARAMS: {params} | {e}"
 
-    def _query(self, sql, params=(), fetch=False):
-        """
-        Executes a SQL query.
-
-        Args:
-            sql (str): SQL query to execute.
-            params (tuple, optional): Parameters for the query. Defaults to ().
-            fetch (bool): Whether to fetch results. Defaults to False.
-
-        Returns:
-            list[dict]|None: List of rows if fetch is True, otherwise None.
-        """
+    def _execute_cursor(self, sql, params=(), fetch=False):
+        """Executes a SQL statement using an ephemeral cursor."""
         cursor = self.conn.cursor()
         logger.debug(self._interpolate_sql(sql, params))
         try:
@@ -213,6 +272,28 @@ class DuckDAO:
                 return [dict(zip(columns, row)) for row in rows]
         finally:
             cursor.close()
+
+    def _query(self, sql, params=(), fetch=False):
+        """
+        Executes a SQL query.
+
+        Read-only statements run lock-free for MVCC parallelism, while write
+        statements are serialized per database file.
+
+        Args:
+            sql (str): SQL query to execute.
+            params (tuple, optional): Parameters for the query. Defaults to ().
+            fetch (bool): Whether to fetch results. Defaults to False.
+
+        Returns:
+            list[dict]|None: List of rows if fetch is True, otherwise None.
+        """
+        stripped = sql.lstrip()
+        first_word = stripped.split(None, 1)[0].upper() if stripped else ""
+        if first_word in _READ_ONLY_PREFIXES:
+            return self._execute_cursor(sql, params, fetch=fetch)
+        with self._write_lock():
+            return self._execute_cursor(sql, params, fetch=fetch)
 
     def get_all(self, pagination=None, order_by=None):
         """
@@ -313,9 +394,10 @@ class DuckDAO:
         keys = ", ".join([f"{quote_identifier(k)} = ?" for k in vo.keys()])
         sql = f"UPDATE {self.table_name} SET {keys} WHERE _id = ?"
         values = list(vo.values()) + [_id]
-        self._query(sql, values)
-        if self.auto_commit:
-            self.commit()
+        with self._write_lock():
+            self._query(sql, values)
+            if self.auto_commit:
+                self.commit()
         return True
 
     def persist(self, vo):
@@ -334,21 +416,22 @@ class DuckDAO:
         sql = f"INSERT INTO {self.table_name} ({keys}) VALUES ({values_placeholder}) RETURNING _id"
         values = list(vo.values())
         logger.debug(self._interpolate_sql(sql, values))
-        cursor = self.conn.cursor()
-        try:
-            # nosemgrep: python.sqlalchemy.security.sqlalchemy-execute-raw-query.sqlalchemy-execute-raw-query
-            cursor.execute(sql, values)
-            row = cursor.fetchone()
-            lastrowid = row[0] if row else None
-            if self.auto_commit:
-                self.commit()
-            return lastrowid
-        finally:
-            cursor.close()
+        with self._write_lock():
+            cursor = self.conn.cursor()
+            try:
+                # nosemgrep: python.sqlalchemy.security.sqlalchemy-execute-raw-query.sqlalchemy-execute-raw-query
+                cursor.execute(sql, values)
+                row = cursor.fetchone()
+                lastrowid = row[0] if row else None
+                if self.auto_commit:
+                    self.commit()
+                return lastrowid
+            finally:
+                cursor.close()
 
     def persist_many(self, arr):
         """
-        Inserts multiple records.
+        Inserts multiple records inside a single transaction.
 
         Args:
             arr (list[dict]): List of dictionaries with record data.
@@ -359,29 +442,39 @@ class DuckDAO:
         if not arr:
             return False
 
-        first_vo = self.from_dict(arr[0])
-        keys = ", ".join([quote_identifier(k) for k in first_vo.keys()])
-        values_placeholder = ", ".join(["?"] * len(first_vo))
-        sql = f"INSERT INTO {self.table_name} ({keys}) VALUES ({values_placeholder})"
-
-        values_list = [tuple(self.from_dict(vo).values()) for vo in arr]
-        logger.debug(self._interpolate_sql(sql, values_list))
-        cursor = self.conn.cursor()
-        try:
-            # nosemgrep: python.sqlalchemy.security.sqlalchemy-execute-raw-query.sqlalchemy-execute-raw-query
-            cursor.executemany(sql, values_list)
-            if self.auto_commit:
-                self.commit()
-            return len(arr)
-        except Exception as e:
-            logger.error(f"Error in persist_many: {e}")
-            try:
-                self.conn.rollback()
-            except Exception:
-                pass
+        converted = [self.from_dict(vo) for vo in arr]
+        col_names = list(dict.fromkeys(k for row in converted for k in row.keys()))
+        if not col_names:
             return False
-        finally:
-            cursor.close()
+
+        keys = ", ".join([quote_identifier(k) for k in col_names])
+        values_placeholder = ", ".join(["?"] * len(col_names))
+        sql = f"INSERT INTO {self.table_name} ({keys}) VALUES ({values_placeholder})"
+        values_list = [tuple(row.get(k) for k in col_names) for row in converted]
+        logger.debug(self._interpolate_sql(sql, values_list[:1]))
+        with self._write_lock():
+            cursor = self.conn.cursor() if self.auto_commit else self.conn
+            try:
+                if self.auto_commit:
+                    cursor.execute("BEGIN TRANSACTION")
+                # nosemgrep: python.sqlalchemy.security.sqlalchemy-execute-raw-query.sqlalchemy-execute-raw-query
+                cursor.executemany(sql, values_list)
+                if self.auto_commit:
+                    cursor.execute("COMMIT")
+                return len(arr)
+            except Exception as e:
+                logger.error(f"Error in persist_many: {e}")
+                try:
+                    if self.auto_commit:
+                        cursor.execute("ROLLBACK")
+                    else:
+                        self.conn.rollback()
+                except Exception:
+                    pass
+                return False
+            finally:
+                if self.auto_commit:
+                    cursor.close()
 
     def delete_by_id(self, _id):
         """
@@ -394,9 +487,10 @@ class DuckDAO:
             bool: True if operation completed successfully.
         """
         sql = f"DELETE FROM {self.table_name} WHERE _id = ?"
-        self._query(sql, (_id,))
-        if self.auto_commit:
-            self.commit()
+        with self._write_lock():
+            self._query(sql, (_id,))
+            if self.auto_commit:
+                self.commit()
         return True
 
     def delete_all(self):
@@ -407,9 +501,10 @@ class DuckDAO:
             bool: True if operation completed successfully.
         """
         sql = f"DELETE FROM {self.table_name}"
-        self._query(sql)
-        if self.auto_commit:
-            self.commit()
+        with self._write_lock():
+            self._query(sql)
+            if self.auto_commit:
+                self.commit()
         return True
 
     def ddl(self, sql):
@@ -420,35 +515,40 @@ class DuckDAO:
             sql (str): DDL statement to execute.
         """
         sql_upper = sql.upper()
-        if "AUTOINCREMENT" in sql_upper:
-            # Extract table name from: CREATE TABLE IF NOT EXISTS table_name ( ...
-            match = re.search(
-                r"CREATE\s+TABLE\s+(?:IF\s+NOT\s+EXISTS\s+)?([a-zA-Z_][a-zA-Z0-9_]*)",
-                sql,
-                re.IGNORECASE,
-            )
-            if match:
-                table_name = validate_identifier(match.group(1))
-                seq_name = f"seq_{table_name}"
-                quoted_seq = quote_identifier(seq_name)
-                seq_sql = f"CREATE SEQUENCE IF NOT EXISTS {quoted_seq} START 1;"
-                logger.debug(seq_sql)
-                cursor = self.conn.cursor()
-                # nosemgrep: python.sqlalchemy.security.sqlalchemy-execute-raw-query.sqlalchemy-execute-raw-query, python.lang.security.audit.formatted-sql-query.formatted-sql-query
-                cursor.execute(seq_sql)
-                cursor.close()
-                # Now replace AUTOINCREMENT and standard SQLite definition
-                sql = re.sub(
-                    r"INTEGER\s+PRIMARY\s+KEY\s+AUTOINCREMENT",
-                    f"INTEGER PRIMARY KEY DEFAULT nextval('{seq_name}')",
+        with self._write_lock():
+            if "AUTOINCREMENT" in sql_upper:
+                # Extract table name from: CREATE TABLE IF NOT EXISTS table_name ( ...
+                match = re.search(
+                    r"CREATE\s+TABLE\s+(?:IF\s+NOT\s+EXISTS\s+)?([a-zA-Z_][a-zA-Z0-9_]*)",
                     sql,
-                    flags=re.IGNORECASE,
+                    re.IGNORECASE,
                 )
-        logger.debug(sql)
-        cursor = self.conn.cursor()
-        # nosemgrep: python.sqlalchemy.security.sqlalchemy-execute-raw-query.sqlalchemy-execute-raw-query, python.lang.security.audit.formatted-sql-query.formatted-sql-query
-        cursor.execute(sql)
-        cursor.close()
+                if match:
+                    table_name = validate_identifier(match.group(1))
+                    seq_name = f"seq_{table_name}"
+                    quoted_seq = quote_identifier(seq_name)
+                    seq_sql = f"CREATE SEQUENCE IF NOT EXISTS {quoted_seq} START 1;"
+                    logger.debug(seq_sql)
+                    cursor = self.conn.cursor()
+                    try:
+                        # nosemgrep: python.sqlalchemy.security.sqlalchemy-execute-raw-query.sqlalchemy-execute-raw-query, python.lang.security.audit.formatted-sql-query.formatted-sql-query
+                        cursor.execute(seq_sql)
+                    finally:
+                        cursor.close()
+                    # Now replace AUTOINCREMENT and standard SQLite definition
+                    sql = re.sub(
+                        r"INTEGER\s+PRIMARY\s+KEY\s+AUTOINCREMENT",
+                        f"INTEGER PRIMARY KEY DEFAULT nextval('{seq_name}')",
+                        sql,
+                        flags=re.IGNORECASE,
+                    )
+            logger.debug(sql)
+            cursor = self.conn.cursor()
+            try:
+                # nosemgrep: python.sqlalchemy.security.sqlalchemy-execute-raw-query.sqlalchemy-execute-raw-query, python.lang.security.audit.formatted-sql-query.formatted-sql-query
+                cursor.execute(sql)
+            finally:
+                cursor.close()
 
     def count_all(self, where_clause=None, params=None):
         """

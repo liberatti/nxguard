@@ -4,7 +4,7 @@ from typing import Dict, Any, Iterator, List, Optional, Tuple
 
 import config
 from api.middleware.logging_manager import logger
-from api.middleware.repository.duck_db import DuckDAO
+from api.middleware.repository.duck_db import DuckDAO, quote_identifier
 from api.model.transaction_model import TransactionSchema
 from api.tools.type_parse_tool import to_int as _to_int
 
@@ -47,7 +47,7 @@ class TransactionDao(DuckDAO):
             schema=TransactionSchema,
             db_name="log.duckdb",
         )
-        self.create_schema()
+        self.ensure_schema(self.create_schema)
 
     def create_schema(self):
         self.ddl(
@@ -370,32 +370,124 @@ class TransactionDao(DuckDAO):
             return self.to_dict(res[0])
         return None
 
+    @staticmethod
+    def _merge_with_existing(existing: Dict[str, Any], vo: Dict[str, Any]) -> Dict[str, Any]:
+        """Merges audit, reputation, and score fields from an existing record into vo."""
+        merged = dict(vo)
+        if existing.get("audit") and not merged.get("audit"):
+            merged["audit"] = existing["audit"]
+            existing_rbl = _to_int(
+                (existing.get("reputation") or {}).get("score", 0), 0
+            )
+            existing_score = _to_int(existing.get("score", 0), 0)
+            existing_modsec = max(0, existing_score - existing_rbl)
+            vo_rbl = _to_int(
+                (merged.get("reputation") or {}).get("score", merged.get("score", 0)), 0
+            )
+            merged["score"] = vo_rbl + existing_modsec
+        elif existing.get("reputation") and not merged.get("reputation"):
+            merged["reputation"] = existing["reputation"]
+            existing_rbl = _to_int(
+                (existing.get("reputation") or {}).get("score", 0), 0
+            )
+            vo_modsec = _to_int(merged.get("score", 0), 0)
+            merged["score"] = existing_rbl + vo_modsec
+        return merged
+
     def upsert_by_unique_id(self, vo: Dict[str, Any]):
         unique_id = vo.get("unique_id")
         if unique_id:
             existing = self.get_by_unique_id(unique_id)
             if existing and "_id" in existing:
-                if existing.get("audit") and not vo.get("audit"):
-                    vo["audit"] = existing["audit"]
-                    existing_rbl = _to_int(
-                        (existing.get("reputation") or {}).get("score", 0), 0
-                    )
-                    existing_score = _to_int(existing.get("score", 0), 0)
-                    existing_modsec = max(0, existing_score - existing_rbl)
-                    vo_rbl = _to_int(
-                        (vo.get("reputation") or {}).get("score", vo.get("score", 0)), 0
-                    )
-                    vo["score"] = vo_rbl + existing_modsec
-                elif existing.get("reputation") and not vo.get("reputation"):
-                    vo["reputation"] = existing["reputation"]
-                    existing_rbl = _to_int(
-                        (existing.get("reputation") or {}).get("score", 0), 0
-                    )
-                    vo_modsec = _to_int(vo.get("score", 0), 0)
-                    vo["score"] = existing_rbl + vo_modsec
-                self.update_by_id(existing["_id"], vo)
+                merged = self._merge_with_existing(existing, vo)
+                self.update_by_id(existing["_id"], merged)
                 return existing["_id"]
         return self.persist(vo)
+
+    def upsert_many_by_unique_id(self, records: List[Dict[str, Any]]) -> int:
+        """Upserts a batch of transaction records inside a single DuckDB transaction."""
+        if not records:
+            return 0
+
+        records_without_uid: List[Dict[str, Any]] = []
+        merged_by_uid: Dict[str, Dict[str, Any]] = {}
+        for rec in records:
+            uid = rec.get("unique_id")
+            if not uid:
+                records_without_uid.append(dict(rec))
+            elif uid not in merged_by_uid:
+                merged_by_uid[uid] = dict(rec)
+            else:
+                merged_by_uid[uid] = self._merge_with_existing(merged_by_uid[uid], rec)
+
+        existing_by_uid: Dict[str, Dict[str, Any]] = {}
+        uids = list(merged_by_uid.keys())
+        chunk_size = 500
+        for idx in range(0, len(uids), chunk_size):
+            chunk = uids[idx: idx + chunk_size]
+            placeholders = ", ".join(["?"] * len(chunk))
+            sql = f"SELECT * FROM {self.table_name} WHERE unique_id IN ({placeholders})"
+            rs = self._query(sql, tuple(chunk), fetch=True) or []
+            for row in rs:
+                row_dict = self.to_dict(row)
+                row_uid = row_dict.get("unique_id")
+                if row_uid and row_uid not in existing_by_uid:
+                    existing_by_uid[row_uid] = row_dict
+
+        to_insert: List[Dict[str, Any]] = list(records_without_uid)
+        to_update: List[Tuple[Any, Dict[str, Any]]] = []
+        for uid, vo in merged_by_uid.items():
+            existing = existing_by_uid.get(uid)
+            if existing and "_id" in existing:
+                to_update.append((existing["_id"], self._merge_with_existing(existing, vo)))
+            else:
+                to_insert.append(vo)
+
+        with self._write_lock():
+            cursor = self.conn.cursor()
+            try:
+                cursor.execute("BEGIN TRANSACTION")
+                if to_insert:
+                    converted_inserts = [self.from_dict(item) for item in to_insert]
+                    col_names = list(
+                        dict.fromkeys(k for row in converted_inserts for k in row.keys())
+                    )
+                    if col_names:
+                        keys_sql = ", ".join([quote_identifier(k) for k in col_names])
+                        placeholders = ", ".join(["?"] * len(col_names))
+                        insert_sql = (
+                            f"INSERT INTO {self.table_name} ({keys_sql}) VALUES ({placeholders})"
+                        )
+                        values_list = [
+                            tuple(row.get(k) for k in col_names) for row in converted_inserts
+                        ]
+                        # nosemgrep: python.sqlalchemy.security.sqlalchemy-execute-raw-query.sqlalchemy-execute-raw-query
+                        cursor.executemany(insert_sql, values_list)
+
+                for row_id, vo in to_update:
+                    clean_vo = dict(vo)
+                    clean_vo.pop("_id", None)
+                    clean_vo = self.from_dict(clean_vo)
+                    if not clean_vo:
+                        continue
+                    set_sql = ", ".join(
+                        [f"{quote_identifier(k)} = ?" for k in clean_vo.keys()]
+                    )
+                    update_sql = f"UPDATE {self.table_name} SET {set_sql} WHERE _id = ?"
+                    # nosemgrep: python.sqlalchemy.security.sqlalchemy-execute-raw-query.sqlalchemy-execute-raw-query
+                    cursor.execute(update_sql, list(clean_vo.values()) + [row_id])
+
+                cursor.execute("COMMIT")
+            except Exception:
+                try:
+                    cursor.execute("ROLLBACK")
+                except Exception:
+                    pass
+                raise
+            finally:
+                cursor.close()
+
+        return len(records)
 
     def update(self, _id, vo):
         return self.update_by_id(_id, vo)

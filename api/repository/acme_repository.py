@@ -15,7 +15,7 @@ class ChallengeDao(DuckDAO):
             table_name="challenge",
             schema=ChallengeSchema,
         )
-        self.create_schema()
+        self.ensure_schema(self.create_schema)
 
     def create_schema(self):
         self.ddl(

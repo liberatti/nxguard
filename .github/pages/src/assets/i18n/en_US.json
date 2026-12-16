@@ -37,8 +37,8 @@
       },
       "LATENCY": {
         "LABEL": "WAF Overhead",
-        "VALUE": "+18 ms p50",
-        "CAPTION": "418 req/s · 100% success (100 users)"
+        "VALUE": "+14 ms p50",
+        "CAPTION": "426 req/s · 100% success · 4 workers · 1536M"
       },
       "ENGINE": {
         "LABEL": "Gateway Core",

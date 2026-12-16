@@ -8,6 +8,7 @@ import traceback
 import requests
 from api.middleware.common_utils import get_server_id, replace_tz
 from api.middleware.logging_manager import logger
+from api.middleware.repository.duck_db import DuckDAO
 
 import config
 import engine.admin as c_admin
@@ -213,6 +214,7 @@ def install():
     logger.info("Installing NXGuard")
     os.makedirs(config.DB_PATH, exist_ok=True)
     db_file = os.path.join(config.DB_PATH, "app.duckdb")
+    DuckDAO.close_database(db_file)
     if os.path.exists(db_file):
         try:
             os.remove(db_file)
