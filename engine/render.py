@@ -406,7 +406,13 @@ def generate(data, output_dir=config.BASE_PATH, test=False):
         os.makedirs(f"{output_dir}/temp/{t}", exist_ok=True)
 
     _normalize_entities(data)
-    data.update({"IS_TEST": test, "config.BASE_PATH": config.BASE_PATH})
+    data.update(
+        {
+            "IS_TEST": test,
+            "config.BASE_PATH": config.BASE_PATH,
+            "NGINX_WORKER_PROCESSES": config.NGINX_WORKER_PROCESSES,
+        }
+    )
     # Safe: Jinja2 is used exclusively to generate Nginx/ModSecurity server configuration files, not HTML.
     # nosemgrep: python.flask.security.xss.audit.direct-use-of-jinja2.direct-use-of-jinja2
     env = Environment(loader=FileSystemLoader("engine/templates"))

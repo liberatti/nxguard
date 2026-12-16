@@ -88,6 +88,7 @@ services:
     environment:
       - JWT_SECRET_KEY=${JWT_SECRET_KEY:-dev}
       - NXGUARD_ROLE=main
+      - NGINX_WORKER_PROCESSES=${NGINX_WORKER_PROCESSES:-auto}
       - TZ=UTC
     ports:
       - 5000:5000

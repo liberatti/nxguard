@@ -28,6 +28,12 @@ ELASTICSEARCH_SSL_VERIFY = bool(os.environ.get("ELASTICSEARCH_SSL_VERIFY", "fals
 
 ENGINE_BASE = f"{BASE_PATH}/nginx"
 ENGINE_VERSION = "1.27.1"
+_raw_worker_processes = (os.environ.get("NGINX_WORKER_PROCESSES") or "").strip().lower()
+NGINX_WORKER_PROCESSES = (
+    str(int(_raw_worker_processes))
+    if (_raw_worker_processes.isdigit() and int(_raw_worker_processes) > 0)
+    else "auto"
+)
 
 REPLICATE_MAX_RETRIES = 3
 DATETIME_FMT = "%Y-%m-%dT%H:%M:%S.%fZ"
