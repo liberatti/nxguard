@@ -139,20 +139,39 @@ services:
       - ipxa
     environment:
       NXGUARD_ROLE: "main"
+      NGINX_WORKER_PROCESSES: "auto"
       JWT_SECRET_KEY: "replace-with-a-strong-random-secret"
       TZ: "UTC"
+    ulimits:
+      nofile:
+        soft: 65535
+        hard: 65535
+    tmpfs:
+      - /opt/nxguard/temp:rw,noexec,nosuid,size=64m,mode=1777
+      - /opt/nxguard/logs:rw,noexec,nosuid,size=128m,mode=1777
     ports:
       - "5000:5000"   # Management Console & REST API
       - "80:80"       # HTTP Gateway
       - "443:443"     # HTTPS Gateway
     volumes:
       - nxguard_data:/data
+    deploy:
+      resources:
+        limits:
+          memory: 2G
 
   ipxa:
     image: liberatti/ipxa:latest
     restart: unless-stopped
+    environment:
+      LOGLEVEL: "INFO"
+      TZ: "UTC"
     volumes:
       - ipxa_data:/data
+    deploy:
+      resources:
+        limits:
+          memory: 512M
 
 volumes:
   nxguard_data:
@@ -182,6 +201,7 @@ Key environment variables supported by the `nxguard` service:
 | Variable | Default | Description |
 |:---------|:--------|:------------|
 | `NXGUARD_ROLE` | `main` | Node role in the cluster (`main` for control+data plane, `replica` for data-plane nodes) |
+| `NGINX_WORKER_PROCESSES` | `auto` | Number of NGINX worker processes (align with available CPU cores and container memory) |
 | `JWT_SECRET_KEY` | *(auto-generated)* | Shared secret used to sign administrative JWT tokens across Gunicorn workers |
 | `APP_CONTEXT` | `/nxg` | Base URL path where the management UI and `/api` endpoints are served |
 | `NXGUARD_ENDPOINT` | `http://localhost:5000/nxg` | Control-plane URL used by replica nodes to pull active configuration |
