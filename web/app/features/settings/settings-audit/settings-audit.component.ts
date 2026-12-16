@@ -13,16 +13,16 @@ import { MatTooltipModule } from '@angular/material/tooltip';
 import { TranslatePipe, TranslateService } from '@ngx-translate/core';
 import { Clipboard } from '@angular/cdk/clipboard';
 
-import { ConfigDiffDialogComponent } from 'app/features/config/dialogs/config-diff-dialog/config-diff-dialog.component';
+import { ConfigDiffDialogComponent } from 'app/features/settings/dialogs/config-diff-dialog/config-diff-dialog.component';
 import { ConfirmDialogComponent } from 'app/shared/components/confirm-dialog/confirm-dialog.component';
-import { ImportConfigDialogComponent } from 'app/features/config/dialogs/import-config-dialog/import-config-dialog.component';
+import { ImportConfigDialogComponent } from 'app/features/settings/dialogs/import-config-dialog/import-config-dialog.component';
 import { ConfigAuditHistoryItem } from 'app/models/config';
 import { ConfigService } from 'app/services/config.service';
 import { NotificationService } from 'app/services/notification.service';
 import { OAuthService } from 'app/services/oauth.service';
 
 @Component({
-    selector: 'app-config-audit',
+    selector: 'app-settings-audit',
     standalone: true,
     imports: [
         CommonModule,
@@ -38,10 +38,10 @@ import { OAuthService } from 'app/services/oauth.service';
         MatProgressBarModule,
         MatDialogModule,
     ],
-    templateUrl: './config-audit.component.html',
-    styleUrl: './config-audit.component.css'
+    templateUrl: './settings-audit.component.html',
+    styleUrl: './settings-audit.component.css'
 })
-export class ConfigAuditComponent implements OnInit {
+export class SettingsAuditComponent implements OnInit {
     protected readonly configService = inject(ConfigService);
     protected readonly notificationService = inject(NotificationService);
     protected readonly translate = inject(TranslateService);

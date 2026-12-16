@@ -41,8 +41,8 @@ import {MatGridListModule} from '@angular/material/grid-list';
 import {MatExpansionModule} from '@angular/material/expansion';
 import {animate, state, style, transition, trigger} from '@angular/animations';
 import {TimeFormatPipe} from 'app/shared/pipes/time-format.pipe';
-import {ThreatDetectionDetailsDialogComponent} from 'app/features/transactions/dialogs/threat-detection-details-dialog/threat-detection-details-dialog.component';
-import {TransactionFilterDialogComponent} from 'app/features/transactions/dialogs/transaction-filter-dialog/transaction-filter-dialog.component';
+import {ThreatDetectionDetailsDialogComponent} from 'app/features/threat-detection/dialogs/threat-detection-details-dialog/threat-detection-details-dialog.component';
+import {ThreatDetectionFilterDialogComponent} from 'app/features/threat-detection/dialogs/threat-detection-filter-dialog/threat-detection-filter-dialog.component';
 import {MatRipple} from "@angular/material/core";
 import {RuleFormDialogComponent} from "app/shared/components/rule-form-dialog/rule-form-dialog.component";
 import {RuleService} from "app/services/sensor.service";
@@ -51,8 +51,8 @@ import {MatSnackBarModule} from '@angular/material/snack-bar';
 import {HighlightModule} from 'ngx-highlightjs';
 import {HighlightLineNumbers} from 'ngx-highlightjs/line-numbers';
 import {DateRangeDialogComponent} from 'app/shared/components/date-range-dialog/date-range-dialog.component';
-import {GeoipDetailsDialogComponent} from 'app/features/transactions/dialogs/geoip-details-dialog/geoip-details-dialog.component';
-import {RblDetailsDialogComponent} from 'app/features/transactions/dialogs/rbl-details-dialog/rbl-details-dialog.component';
+import {GeoipDetailsDialogComponent} from 'app/features/threat-detection/dialogs/geoip-details-dialog/geoip-details-dialog.component';
+import {RblDetailsDialogComponent} from 'app/features/threat-detection/dialogs/rbl-details-dialog/rbl-details-dialog.component';
 import {NotificationService} from 'app/services/notification.service';
 
 export interface ActionStat {
@@ -63,7 +63,7 @@ export interface ActionStat {
 }
 
 @Component({
-    selector: 'app-transaction-list',
+    selector: 'app-threat-detection-log',
     standalone: true,
     animations: [
         trigger('detailExpand', [
@@ -83,10 +83,10 @@ export interface ActionStat {
         MatTableModule, MatMenuModule, MatDividerModule, MatSortModule, MatExpansionModule,
         MatTooltipModule, MatSelectModule, MatPaginatorModule, MatSlideToggleModule,
         MatFormFieldModule, MatChipsModule, MatRipple, FormsModule, MatSnackBarModule],
-    templateUrl: './transaction-list.component.html',
-    styleUrl: './transaction-list.component.css',
+    templateUrl: './threat-detection-log.component.html',
+    styleUrl: './threat-detection-log.component.css',
 })
-export class TransactionListComponent implements OnInit, OnDestroy {
+export class ThreatDetectionLogComponent implements OnInit, OnDestroy {
     readonly panelOpenState = signal(false);
     input_regex: string = "";
     logtime_start: Date = moment().subtract(1, 'day').toDate();
@@ -188,7 +188,7 @@ export class TransactionListComponent implements OnInit, OnDestroy {
 
     chart: any;
     chartConfig = {
-        type: 'line',
+        type: 'bar',
         plugins: [ChartDataLabels],
         data: {
             labels: [],
@@ -206,18 +206,7 @@ export class TransactionListComponent implements OnInit, OnDestroy {
             },
             plugins: {
                 legend: {
-                    display: true,
-                    position: 'top',
-                    align: 'end',
-                    labels: {
-                        boxWidth: 8,
-                        boxHeight: 8,
-                        usePointStyle: true,
-                        pointStyle: 'circle',
-                        color: '#64748b',
-                        font: { size: 11, weight: '600' },
-                        padding: 12,
-                    }
+                    display: false,
                 },
                 datalabels: {
                     display: false
@@ -227,6 +216,7 @@ export class TransactionListComponent implements OnInit, OnDestroy {
                     backgroundColor: '#0f172a',
                     titleColor: '#f8fafc',
                     bodyColor: '#e2e8f0',
+                    footerColor: '#94a3b8',
                     borderColor: 'rgba(255, 255, 255, 0.1)',
                     borderWidth: 1,
                     padding: 10,
@@ -235,6 +225,10 @@ export class TransactionListComponent implements OnInit, OnDestroy {
                     boxWidth: 8,
                     boxHeight: 8,
                     usePointStyle: true,
+                    filter: (item: any) => {
+                        const dsCount = this.chartConfig.data?.datasets?.length ?? 0;
+                        return dsCount <= 1 || (item.parsed?.y ?? 0) > 0;
+                    },
                     callbacks: {
                         title: (tooltipItems: any[]) => {
                             if (!tooltipItems || tooltipItems.length === 0) return '';
@@ -252,13 +246,24 @@ export class TransactionListComponent implements OnInit, OnDestroy {
                         label: (context: any) => {
                             const val = context.parsed.y ?? 0;
                             return ` ${context.dataset.label}: ${this.formatService.tpm(val)}`;
+                        },
+                        footer: (tooltipItems: any[]) => {
+                            if (!tooltipItems || tooltipItems.length <= 1) return '';
+                            const sum = tooltipItems.reduce(
+                                (acc: number, it: any) => acc + (it.parsed?.y ?? 0),
+                                0
+                            );
+                            return `Total: ${this.formatService.tpm(sum)}`;
                         }
                     }
                 },
                 zoom: {
                     zoom: {
                         drag: {
-                            enabled: true
+                            enabled: true,
+                            backgroundColor: 'rgba(37, 99, 235, 0.14)',
+                            borderColor: 'rgba(37, 99, 235, 0.45)',
+                            borderWidth: 1,
                         },
                         mode: 'x',
                         onZoomComplete: (chartUpdate: any) => {
@@ -275,8 +280,10 @@ export class TransactionListComponent implements OnInit, OnDestroy {
             scales: {
                 x: {
                     type: 'time',
+                    stacked: true,
+                    offset: true,
                     grid: {
-                        color: 'rgba(148, 163, 184, 0.08)',
+                        display: false,
                     },
                     ticks: {
                         color: '#64748b',
@@ -302,8 +309,9 @@ export class TransactionListComponent implements OnInit, OnDestroy {
                     }
                 },
                 y: {
+                    stacked: true,
                     grid: {
-                        color: 'rgba(148, 163, 184, 0.08)',
+                        color: 'rgba(148, 163, 184, 0.14)',
                     },
                     ticks: {
                         color: '#64748b',
@@ -548,7 +556,6 @@ export class TransactionListComponent implements OnInit, OnDestroy {
         const statsMap: Record<string, number> = {};
 
         const canvas = document.getElementById('trn-chart') as HTMLCanvasElement;
-        const ctx = canvas ? canvas.getContext('2d') : null;
 
         if (data && Array.isArray(data) && data.length > 0) {
             for (let i = 0; i < data.length; i++) {
@@ -610,30 +617,18 @@ export class TransactionListComponent implements OnInit, OnDestroy {
                         return 0;
                     });
 
-                    let bgFill: any = colorConfig.bg;
-                    if (ctx) {
-                        const grad = ctx.createLinearGradient(0, 0, 0, 190);
-                        grad.addColorStop(0, this.hexToRgba(colorConfig.border, 0.22));
-                        grad.addColorStop(0.75, this.hexToRgba(colorConfig.border, 0.03));
-                        grad.addColorStop(1, this.hexToRgba(colorConfig.border, 0.0));
-                        bgFill = grad;
-                    }
-
                     return {
                         label: action,
                         data: seriesData,
+                        backgroundColor: this.hexToRgba(colorConfig.border, 0.85),
+                        hoverBackgroundColor: colorConfig.border,
                         borderColor: colorConfig.border,
-                        backgroundColor: bgFill,
-                        fill: true,
-                        tension: 0.35,
-                        borderWidth: 2,
-                        pointRadius: 0,
-                        pointHoverRadius: 6,
-                        pointBackgroundColor: colorConfig.point,
-                        pointBorderColor: '#ffffff',
-                        pointBorderWidth: 2,
-                        pointHoverBorderWidth: 2,
-                        pointHoverBorderColor: '#ffffff',
+                        borderWidth: 0,
+                        borderRadius: { topLeft: 3, topRight: 3 },
+                        maxBarThickness: 26,
+                        barPercentage: 0.85,
+                        categoryPercentage: 0.9,
+                        stack: 'traffic',
                     };
                 });
             } else {
@@ -647,29 +642,19 @@ export class TransactionListComponent implements OnInit, OnDestroy {
                     }
                 ];
 
-                let bgFill: any = 'rgba(2, 132, 199, 0.15)';
-                if (ctx) {
-                    const grad = ctx.createLinearGradient(0, 0, 0, 190);
-                    grad.addColorStop(0, 'rgba(2, 132, 199, 0.25)');
-                    grad.addColorStop(0.75, 'rgba(2, 132, 199, 0.03)');
-                    grad.addColorStop(1, 'rgba(2, 132, 199, 0.0)');
-                    bgFill = grad;
-                }
-
                 datasets = [
                     {
                         label: 'TPM',
                         data: data.map((d: any) => d.count || 0),
+                        backgroundColor: this.hexToRgba('#0284c7', 0.85),
+                        hoverBackgroundColor: '#0284c7',
                         borderColor: '#0284c7',
-                        backgroundColor: bgFill,
-                        fill: true,
-                        tension: 0.35,
-                        borderWidth: 2,
-                        pointRadius: 0,
-                        pointHoverRadius: 6,
-                        pointBackgroundColor: '#0284c7',
-                        pointBorderColor: '#ffffff',
-                        pointBorderWidth: 2,
+                        borderWidth: 0,
+                        borderRadius: { topLeft: 3, topRight: 3 },
+                        maxBarThickness: 26,
+                        barPercentage: 0.85,
+                        categoryPercentage: 0.9,
+                        stack: 'traffic',
                     },
                 ];
             }
@@ -850,7 +835,7 @@ export class TransactionListComponent implements OnInit, OnDestroy {
     }
 
     openFilterDialog(): void {
-        const dialogRef = this.confirmDialog.open(TransactionFilterDialogComponent, {
+        const dialogRef = this.confirmDialog.open(ThreatDetectionFilterDialogComponent, {
             width: '800px',
             maxWidth: '95vw',
         });

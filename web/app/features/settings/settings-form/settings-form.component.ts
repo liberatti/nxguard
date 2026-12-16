@@ -68,7 +68,7 @@ function optionalPemValidator(expectedMarker: 'CERTIFICATE' | 'KEY'): ValidatorF
 }
 
 @Component({
-    selector: 'app-config-form',
+    selector: 'app-settings-form',
     standalone: true,
     imports: [
         RouterModule,
@@ -87,10 +87,10 @@ function optionalPemValidator(expectedMarker: 'CERTIFICATE' | 'KEY'): ValidatorF
         MatTabsModule,
         TextFieldModule
     ],
-    templateUrl: './config-form.component.html',
-    styleUrl: './config-form.component.css'
+    templateUrl: './settings-form.component.html',
+    styleUrl: './settings-form.component.css'
 })
-export class ConfigFormComponent implements OnInit, OnDestroy {
+export class SettingsFormComponent implements OnInit, OnDestroy {
     isLoading = false;
     submitted = false;
     isSubmitting = false;

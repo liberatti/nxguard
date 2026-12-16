@@ -1,6 +1,5 @@
 volumes:
   ipxa_data:
-  elasticsearch_data:
 
 services:
   ipxa:
@@ -41,12 +40,12 @@ services:
       - 8443:443
     volumes:
       - "./api:/opt/nxguard/admin/api"
-      # - "./engine/render.py:/opt/nxguard/admin/engine/render.py"
-      #- "./config.py:/opt/nxguard/admin/config.py"
-      #- "./cli.py:/opt/nxguard/admin/cli.py"
-      #- "./main.py:/opt/nxguard/admin/main.py"
-      #- "./engine/lua/nxguard:/opt/nxguard/luajit/share/lua/5.1/nxguard"
       - "./data:/data"
       #- "./logs:/opt/nxguard/logs"
     extra_hosts:
       - "host.docker.internal:host-gateway"
+    deploy:
+      resources:
+        limits:
+          memory: 256M
+      replicas: 1

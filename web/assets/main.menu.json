@@ -10,7 +10,7 @@
       },
       {
         "label": "VIEW.TRANSACTION.LINK",
-        "route": "/transactions",
+        "route": "/threat-detection",
         "icon": "receipt_long"
       }
     ]
@@ -63,13 +63,13 @@
       },
       {
         "label": "VIEW.CONFIG.LINK",
-        "route": "/config",
+        "route": "/settings",
         "icon": "settings",
         "exact": true
       },
       {
         "label": "VIEW.CONFIG_AUDIT.LINK",
-        "route": "/config/audit",
+        "route": "/settings/audit",
         "icon": "history",
         "exact": true
       }

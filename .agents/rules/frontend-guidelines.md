@@ -37,9 +37,9 @@ do not migrate neighboring code just to adopt a newer style.
   cross-directory imports (`app/models/...`, `app/services/...`, `app/shared/...`,
   `app/features/...`).
 - Register page routes in `web/app/app.routes.ts` using lazy `loadComponent` and
-  canonical plural `kebab-case` paths (`/transactions`, `/services`, `/upstreams`,
+  canonical plural `kebab-case` paths (`/threat-detection`, `/services`, `/upstreams`,
   `/sensors`, `/certificates`, `/rule-categories`, `/users`, `/security-insights`,
-  `/account`, `/config`, `/config/audit`). Keep `web/assets/main.menu.json`
+  `/account`, `/settings`, `/settings/audit`). Keep `web/assets/main.menu.json`
   synchronized and preserve backwards-compatible redirects whenever an existing route
   changes.
 

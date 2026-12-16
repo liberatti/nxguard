@@ -388,7 +388,7 @@ export class SecurityInsightsComponent implements OnInit, OnDestroy {
             filters.push({ 'sensor.name': item.sensor });
         }
         filters.push({ 'audit.mode': 'DetectionOnly' });
-        this.router.navigate(['/transactions'], {
+        this.router.navigate(['/threat-detection'], {
             state: {
                 prefillInsights: {
                     start: this.startDate,
@@ -407,7 +407,7 @@ export class SecurityInsightsComponent implements OnInit, OnDestroy {
         } else if (ruleCodes.length > 1) {
             filters.push({ 'audit.messages.rule_code': ruleCodes });
         }
-        this.router.navigate(['/transactions'], {
+        this.router.navigate(['/threat-detection'], {
             state: {
                 prefillInsights: {
                     start: this.startDate,
@@ -423,7 +423,7 @@ export class SecurityInsightsComponent implements OnInit, OnDestroy {
         if (sourceIp && sourceIp !== 'unknown') {
             filters.push({ 'source.ip': sourceIp });
         }
-        this.router.navigate(['/transactions'], {
+        this.router.navigate(['/threat-detection'], {
             state: {
                 prefillInsights: {
                     start: this.startDate,
@@ -442,7 +442,7 @@ export class SecurityInsightsComponent implements OnInit, OnDestroy {
         if (route && route !== 'unknown' && !this.selectedRoute) {
             filters.push({ route_name: route });
         }
-        this.router.navigate(['/transactions'], {
+        this.router.navigate(['/threat-detection'], {
             state: {
                 prefillInsights: {
                     start: this.startDate,
@@ -461,7 +461,7 @@ export class SecurityInsightsComponent implements OnInit, OnDestroy {
         if (service && service !== 'unknown') {
             filters.push({ 'service.name': service });
         }
-        this.router.navigate(['/transactions'], {
+        this.router.navigate(['/threat-detection'], {
             state: {
                 prefillInsights: {
                     start: this.startDate,
@@ -486,7 +486,7 @@ export class SecurityInsightsComponent implements OnInit, OnDestroy {
         if (item.uri && item.uri !== 'unknown') {
             filters.push({ 'http.request.uri': item.uri });
         }
-        this.router.navigate(['/transactions'], {
+        this.router.navigate(['/threat-detection'], {
             state: {
                 prefillInsights: {
                     start: this.startDate,

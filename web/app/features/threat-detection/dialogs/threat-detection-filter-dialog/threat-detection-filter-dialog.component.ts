@@ -23,7 +23,7 @@ export interface FilterFieldOption {
 }
 
 @Component({
-    selector: 'app-transaction-filter-dialog',
+    selector: 'app-threat-detection-filter-dialog',
     standalone: true,
     imports: [
         CommonModule,
@@ -39,10 +39,10 @@ export interface FilterFieldOption {
         MatTooltipModule,
         TranslatePipe,
     ],
-    templateUrl: './transaction-filter-dialog.component.html',
-    styleUrl: './transaction-filter-dialog.component.css',
+    templateUrl: './threat-detection-filter-dialog.component.html',
+    styleUrl: './threat-detection-filter-dialog.component.css',
 })
-export class TransactionFilterDialogComponent implements OnInit {
+export class ThreatDetectionFilterDialogComponent implements OnInit {
     filterForm!: FormGroup;
 
     readonly fields: FilterFieldOption[] = [
@@ -270,7 +270,7 @@ export class TransactionFilterDialogComponent implements OnInit {
 
     constructor(
         private fb: FormBuilder,
-        public dialogRef: MatDialogRef<TransactionFilterDialogComponent>,
+        public dialogRef: MatDialogRef<ThreatDetectionFilterDialogComponent>,
         @Inject(MAT_DIALOG_DATA) public data: any
     ) { }
 

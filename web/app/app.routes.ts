@@ -27,10 +27,10 @@ export const routes: Routes = [
                     ),
             },
             {
-                path: 'transactions',
+                path: 'threat-detection',
                 loadComponent: () =>
-                    import('./features/transactions/transaction-list/transaction-list.component').then(
-                        m => m.TransactionListComponent
+                    import('./features/threat-detection/threat-detection-log/threat-detection-log.component').then(
+                        m => m.ThreatDetectionLogComponent
                     ),
             },
             {
@@ -197,22 +197,25 @@ export const routes: Routes = [
                     ),
             },
             {
-                path: 'config',
+                path: 'settings',
                 loadComponent: () =>
-                    import('./features/config/config-form/config-form.component').then(
-                        m => m.ConfigFormComponent
+                    import('./features/settings/settings-form/settings-form.component').then(
+                        m => m.SettingsFormComponent
                     ),
             },
             {
-                path: 'config/audit',
+                path: 'settings/audit',
                 loadComponent: () =>
-                    import('./features/config/config-audit/config-audit.component').then(
-                        m => m.ConfigAuditComponent
+                    import('./features/settings/settings-audit/settings-audit.component').then(
+                        m => m.SettingsAuditComponent
                     ),
             },
 
             // Legacy route redirects for backwards compatibility
-            { path: 'trn', redirectTo: 'transactions', pathMatch: 'full' },
+            { path: 'trn', redirectTo: 'threat-detection', pathMatch: 'full' },
+            { path: 'transactions', redirectTo: 'threat-detection', pathMatch: 'full' },
+            { path: 'config', redirectTo: 'settings', pathMatch: 'full' },
+            { path: 'config/audit', redirectTo: 'settings/audit', pathMatch: 'full' },
             {
                 path: 'service',
                 children: [

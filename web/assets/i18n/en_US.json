@@ -65,7 +65,7 @@
   },
   "VIEW": {
     "TRANSACTION": {
-      "LINK": "Transaction Logs",
+      "LINK": "Threat Detection Log",
       "TITLE": "Threat Detection Log",
       "SUBTITLE": "List all transaction logs in parsed and raw format"
     },

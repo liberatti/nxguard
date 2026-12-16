@@ -81,7 +81,7 @@
                         <div class="submenu-container" [class.has-active]="isGroupActive(link)">
                             @for (subLink of link.menu; track subLink.label) {
                             <a [routerLink]="[subLink.route]" routerLinkActive="active-link"
-                                [routerLinkActiveOptions]="{ exact: subLink.exact ?? (subLink.route === '/config') }"
+                                [routerLinkActiveOptions]="{ exact: subLink.exact ?? (subLink.route === '/settings') }"
                                 (click)="onMenuClick()" class="subnav-link-item">
                                 <mat-icon class="subnav-link-icon">{{ subLink.icon }}</mat-icon>
                                 <span class="subnav-link-title">{{ subLink.label | translate }}</span>
