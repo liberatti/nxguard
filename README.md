@@ -109,15 +109,15 @@ Continuously evaluated against **GoTestWAF** attack and false-positive suites ac
 ![WAF Evaluation Report](.github/pages/src/assets/benchmarks.png)
 
 ### Attack Load Simulation & Latency Overhead
-Tested with **200 simultaneous users** over 1m on **2 NGINX workers** (`4096M` RAM limit, `tests/locust_attack.py`, 58,809 total requests): **524.62 req/s** proxied throughput (`1049.48 req/s` aggregated), **+179.00 ms** median (p50) / **+178.17 ms** average WAF overhead, **7,622 / 9,392** attacks blocked by NXGuard (`81.15%` vs `0 / 9,398` direct).
+Tested with **200 simultaneous users** over 1m on **4 NGINX workers** (`4096M` RAM limit, `tests/locust_attack.py`, 74,474 total requests): **664.20 req/s** proxied throughput (`1328.48 req/s` aggregated), **+73.00 ms** median (p50) / **+96.52 ms** average WAF overhead, **9,322 / 11,580** attacks blocked by NXGuard (`80.50%` vs `0 / 11,579` direct).
 
 ![NXGuard Attack Load Simulation](.github/pages/src/assets/locust_attack_benchmark.svg)
 
-* **Test Setup (`docker-compose.yml`):** NXGuard `main` (`2 NGINX workers`, `cpuset 0-3`, `4096M` RAM) compared against direct `perf-backend` (`nginx:alpine`, `2` replicas, `64M` RAM each) under mixed `30%` attack + legitimate traffic with `200` simulated client IPs (`X-Forwarded-For`) and `ipxa` (`512M` RAM) active.
-* **Throughput (`req/s`):** Proxied requests handled per second through NXGuard (`524.62 req/s`) alongside direct NGINX baseline (`524.86 req/s`).
-* **Latency Overhead:** `Min` (`19.75 ms` vs `0.28 ms` direct), `Avg` (`178.98 ms` vs `0.81 ms`, `+178.17 ms`), `p50` (`180.00 ms` vs `1.00 ms`, `+179.00 ms`), and `p95` (`300.00 ms` vs `2.00 ms`, `+298.00 ms`).
-* **Attacks Blocked:** NXGuard blocked `7,622 / 9,392` (`81.15%`) vs direct NGINX `0 / 9,398` (`0.00%`).
-* **Legitimate Traffic:** `100.00%` passed through NXGuard (`21,648 / 21,648`) vs `100.00%` direct.
+* **Test Setup (`docker-compose.yml`):** NXGuard `main` (`4 NGINX workers`, `cpuset 0-3`, `4096M` RAM) compared against direct `perf-backend` (`nginx:alpine`, `2` replicas, `64M` RAM each) under mixed `30%` attack + legitimate traffic with `200` simulated client IPs (`X-Forwarded-For`) and `ipxa` (`512M` RAM) active.
+* **Throughput (`req/s`):** Proxied requests handled per second through NXGuard (`664.20 req/s`) alongside direct NGINX baseline (`664.27 req/s`).
+* **Latency Overhead:** `Min` (`0.43 ms` vs `0.31 ms` direct), `Avg` (`97.93 ms` vs `1.41 ms`, `+96.52 ms`), `p50` (`74.00 ms` vs `1.00 ms`, `+73.00 ms`), and `p95` (`270.00 ms` vs `4.00 ms`, `+266.00 ms`).
+* **Attacks Blocked:** NXGuard blocked `9,322 / 11,580` (`80.50%`) vs direct NGINX `0 / 11,579` (`0.00%`).
+* **Legitimate Traffic:** `100.00%` passed through NXGuard (`27,492 / 27,492`) vs `100.00%` direct.
 
 ---
 

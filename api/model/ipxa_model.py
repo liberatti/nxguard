@@ -21,3 +21,13 @@ class FeedSchema(Schema):
     updated_on = fields.DateTime(
         format=config.DATETIME_FMT, allow_none=True, required=False
     )
+
+
+class IpxaTestRequestSchema(Schema):
+    """Schema for testing connectivity to an IPXA Threat Intelligence service."""
+
+    class Meta:
+        unknown = EXCLUDE
+
+    url = fields.String(required=True)
+    key = fields.String(required=False, load_default="", allow_none=True)

@@ -37,8 +37,8 @@
       },
       "LATENCY": {
         "LABEL": "Overhead do WAF",
-        "VALUE": "+179 ms p50",
-        "CAPTION": "525 req/s · 81.2% bloqueado · 2 workers · 4096M"
+        "VALUE": "+73 ms p50",
+        "CAPTION": "664 req/s · 80.5% bloqueado · 4 workers · 4096M"
       },
       "ENGINE": {
         "LABEL": "Núcleo do Gateway",
@@ -153,8 +153,8 @@
       "COPIED_BTN": "Copiado",
       "ATTACK_LOAD": {
         "TITLE": "Simulação de Ataque sob Carga",
-        "SUBTITLE": "NXGuard bloqueou 81.2% (7,622) vs Direto 0.0% (0) · +179.0 ms p50",
-        "SUMMARY": "525 req/s (200 usuários) · 2 workers · 4096M"
+        "SUBTITLE": "NXGuard bloqueou 80.5% (9,322) vs Direto 0.0% (0) · +73.0 ms p50",
+        "SUMMARY": "664 req/s (200 usuários) · 4 workers · 4096M"
       }
     },
     "QUICKSTART": {

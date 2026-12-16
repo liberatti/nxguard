@@ -19,6 +19,7 @@ import { TranslatePipe, TranslateService } from '@ngx-translate/core';
 import { ConfigService } from 'app/services/config.service';
 import { NotificationService } from 'app/services/notification.service';
 import { AiService } from 'app/services/ai.service';
+import { IpxaService } from 'app/services/ipxa.service';
 import { AiProvider, Config } from 'app/models/config';
 import { OAuthService } from 'app/services/oauth.service';
 
@@ -105,6 +106,8 @@ export class SettingsFormComponent implements OnInit, OnDestroy {
     aiConnecting = false;
     aiConnected = false;
     aiModels: string[] = ['gemini-2.5-flash'];
+    ipxaTesting = false;
+    ipxaConnected = false;
 
     private initialSnapshot = '';
     private savedFormValue: any = null;
@@ -176,6 +179,7 @@ export class SettingsFormComponent implements OnInit, OnDestroy {
         private notificationService: NotificationService,
         private configService: ConfigService,
         private aiService: AiService,
+        private ipxaService: IpxaService,
         private translate: TranslateService,
         protected oauth: OAuthService,
     ) {}
@@ -278,6 +282,18 @@ export class SettingsFormComponent implements OnInit, OnDestroy {
         );
 
         this.subscriptions.add(
+            this.form.get('ipxa.url')!.valueChanges.subscribe(() => {
+                this.ipxaConnected = false;
+            })
+        );
+
+        this.subscriptions.add(
+            this.form.get('ipxa.key')!.valueChanges.subscribe(() => {
+                this.ipxaConnected = false;
+            })
+        );
+
+        this.subscriptions.add(
             this.form.get('purge.enabled')!.valueChanges.subscribe(enabled => {
                 const purgeAfterCtrl = this.form.get('purge.purge_after');
                 if (!enabled && purgeAfterCtrl && (!purgeAfterCtrl.value || purgeAfterCtrl.value < 1)) {
@@ -357,6 +373,7 @@ export class SettingsFormComponent implements OnInit, OnDestroy {
                 this.form.patchValue(normalizedValue, { emitEvent: false });
                 const savedModel = normalizedValue.ai.model || 'gemini-2.5-flash';
                 this.aiModels = [savedModel];
+                this.ipxaConnected = false;
                 this.hideCaKey = Boolean(normalizedValue.ca_private.trim());
 
                 this.captureBaseline();
@@ -386,6 +403,7 @@ export class SettingsFormComponent implements OnInit, OnDestroy {
         this.auditLogPartsControl.setValue(partsArray, { emitEvent: false });
         this.hideCaKey = Boolean(this.savedFormValue.ca_private?.trim());
         this.aiConnected = false;
+        this.ipxaConnected = false;
         this.submitted = false;
         this.form.markAsPristine();
         this.form.markAsUntouched();
@@ -427,6 +445,38 @@ export class SettingsFormComponent implements OnInit, OnDestroy {
                 this.aiConnecting = false;
                 this.aiConnected = false;
                 this.notificationService.openSnackBar(this.translate.instant('CONFIG_PAGE.AI_CONNECT_ERROR'));
+            }
+        });
+    }
+
+    testIpxaConnection(): void {
+        if (this.ipxaTesting || !this.isSuperuser) {
+            return;
+        }
+        const urlCtrl = this.form.get('ipxa.url');
+        const url = (urlCtrl?.value || '').trim();
+        const key = (this.form.get('ipxa.key')?.value || '').trim();
+        if (!url || urlCtrl?.invalid) {
+            urlCtrl?.markAsTouched();
+            this.notificationService.openSnackBar(this.translate.instant('CONFIG_PAGE.ERR_INVALID_URL'));
+            return;
+        }
+
+        this.ipxaTesting = true;
+        this.ipxaConnected = false;
+        this.ipxaService.testConnection(url, key).subscribe({
+            next: () => {
+                this.ipxaTesting = false;
+                this.ipxaConnected = true;
+                this.notificationService.openSnackBar(this.translate.instant('CONFIG_PAGE.IPXA_TEST_SUCCESS'));
+            },
+            error: (err) => {
+                this.ipxaTesting = false;
+                this.ipxaConnected = false;
+                const msgKey = err?.error?.message === 'IPXA_AUTH_ERROR'
+                    ? 'CONFIG_PAGE.IPXA_TEST_AUTH_ERROR'
+                    : 'CONFIG_PAGE.IPXA_TEST_ERROR';
+                this.notificationService.openSnackBar(this.translate.instant(msgKey));
             }
         });
     }

@@ -656,20 +656,20 @@
                                     </div>
                                     <div class="section-header-right">
                                         <span class="status-badge"
-                                            [class.badge-ok]="isIpxaConfigured"
-                                            [class.badge-neutral]="!isIpxaConfigured">
+                                            [class.badge-ok]="ipxaConnected || isIpxaConfigured"
+                                            [class.badge-neutral]="!ipxaConnected && !isIpxaConfigured">
                                             <mat-icon class="badge-mini-icon">
-                                                {{ isIpxaConfigured ? 'check_circle' : 'radio_button_unchecked' }}
+                                                {{ ipxaConnected ? 'verified' : (isIpxaConfigured ? 'check_circle' : 'radio_button_unchecked') }}
                                             </mat-icon>
                                             <span>
-                                                {{ (isIpxaConfigured ? 'CONFIG_PAGE.STATUS_CONFIGURED' : 'CONFIG_PAGE.STATUS_NOT_CONFIGURED') | translate }}
+                                                {{ (ipxaConnected ? 'CONFIG_PAGE.IPXA_CONNECTED' : (isIpxaConfigured ? 'CONFIG_PAGE.STATUS_CONFIGURED' : 'CONFIG_PAGE.STATUS_NOT_CONFIGURED')) | translate }}
                                             </span>
                                         </span>
                                     </div>
                                 </div>
 
                                 <div class="section-body">
-                                    <div class="fields-grid">
+                                    <div class="fields-grid-single">
                                         <mat-form-field class="full-width">
                                             <mat-label>{{ 'CONFIG_PAGE.IPXA_URL' | translate }}</mat-label>
                                             <input matInput formControlName="url" id="ipxa-url-input" placeholder="http://ipxa:5000">
@@ -679,8 +679,10 @@
                                             <mat-error>{{ 'CONFIG_PAGE.ERR_INVALID_URL' | translate }}</mat-error>
                                             }
                                         </mat-form-field>
+                                    </div>
 
-                                        <mat-form-field class="full-width">
+                                    <div class="api-key-connect-group mt-2">
+                                        <mat-form-field class="api-key-field">
                                             <mat-label>{{ 'CONFIG_PAGE.IPXA_KEY' | translate }}</mat-label>
                                             <input matInput [type]="hideIpxaKey ? 'password' : 'text'" formControlName="key"
                                                 id="ipxa-key-input" autocomplete="off">
@@ -690,6 +692,15 @@
                                             </button>
                                             <mat-hint>{{ 'CONFIG_PAGE.IPXA_KEY_HINT' | translate }}</mat-hint>
                                         </mat-form-field>
+
+                                        @if (isSuperuser) {
+                                        <button type="button" mat-stroked-button color="primary" class="connect-api-btn"
+                                            id="ipxa-test-btn" [disabled]="ipxaTesting || !form.get('ipxa.url')?.value || form.get('ipxa.url')?.invalid"
+                                            (click)="testIpxaConnection()">
+                                            <mat-icon>{{ ipxaTesting ? 'hourglass_top' : (ipxaConnected ? 'check_circle' : 'cable') }}</mat-icon>
+                                            <span>{{ (ipxaTesting ? 'CONFIG_PAGE.IPXA_TESTING' : (ipxaConnected ? 'CONFIG_PAGE.IPXA_CONNECTED' : 'CONFIG_PAGE.IPXA_TEST')) | translate }}</span>
+                                        </button>
+                                        }
                                     </div>
                                 </div>
                             </section>

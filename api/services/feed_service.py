@@ -9,6 +9,18 @@ from api.tools.network_tool import NetworkTool
 from api.tools.type_parse_tool import parse_dt
 
 
+class IpxaConfigError(Exception):
+    """Raised when the provided IPXA URL configuration is invalid."""
+
+
+class IpxaAuthError(Exception):
+    """Raised when IPXA rejects the API key with 401 or 403."""
+
+
+class IpxaUpstreamError(Exception):
+    """Raised when IPXA cannot be reached or returns an unexpected status."""
+
+
 class FeedService:
     @staticmethod
     def get_api_config(path: str = ""):
@@ -35,6 +47,36 @@ class FeedService:
             headers["x-api-key"] = key
 
         return f"{url}{path}", headers
+
+    @staticmethod
+    def test_connection(url: str, key: str = "") -> Dict[str, Any]:
+        """Tests connectivity and authentication against an IPXA endpoint."""
+        cleaned_url = (url or "").strip().rstrip("/")
+        if not cleaned_url or not (
+            cleaned_url.startswith("http://") or cleaned_url.startswith("https://")
+        ):
+            raise IpxaConfigError("Invalid IPXA URL")
+
+        headers = {"Content-Type": "application/json"}
+        cleaned_key = (key or "").strip()
+        if cleaned_key:
+            headers["x-api-key"] = cleaned_key
+
+        try:
+            response = requests.get(
+                f"{cleaned_url}/api/config/stats",
+                headers=headers,
+                timeout=5,
+            )
+        except requests.RequestException as exc:
+            logger.warning(f"IPXA connection test failed for {cleaned_url}: {exc}")
+            raise IpxaUpstreamError(str(exc)) from exc
+
+        if response.status_code == 200:
+            return {"connected": True}
+        if response.status_code in (401, 403):
+            raise IpxaAuthError(f"IPXA returned HTTP {response.status_code}")
+        raise IpxaUpstreamError(f"IPXA returned HTTP {response.status_code}")
 
     def __init__(self):
         self.schema = FeedSchema()
