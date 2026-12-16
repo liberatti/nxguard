@@ -13,6 +13,8 @@ upstream {{ u.render_name if u.render_name else u.name }} {
   {%- for t in u.targets %}
   server {{t.host}}:{{t.port}} max_fails=3 weight={{t.weight}} fail_timeout=300 {{t.state}};
   {%- endfor %}
+  keepalive 64;
+  keepalive_requests 10000;
 }
 {%- endif %}
 {%- endfor %}

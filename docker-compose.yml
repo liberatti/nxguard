@@ -16,8 +16,7 @@ services:
     deploy:
       resources:
         limits:
-          memory: 256M
-      replicas: 1
+          memory: 512M
     ports:
       - "5001:5000"
 
@@ -32,8 +31,14 @@ services:
     environment:
       - JWT_SECRET_KEY=${JWT_SECRET_KEY:-dev}
       - NXGUARD_ROLE=main
-      - NGINX_WORKER_PROCESSES=2
+      - NGINX_WORKER_PROCESSES=4
       - TZ=UTC
+    ulimits:
+      nofile:
+        soft: 65535
+        hard: 65535
+    tmpfs:
+      - /opt/nxguard/temp:rw,noexec,nosuid,size=64m,mode=1777
     ports:
       - 5000:5000
       - 8080:80
@@ -47,5 +52,4 @@ services:
     deploy:
       resources:
         limits:
-          memory: 256M
-      replicas: 1
+          memory: 1536M
