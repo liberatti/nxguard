@@ -109,14 +109,14 @@ Continuously evaluated against **GoTestWAF** attack and false-positive suites ac
 ![WAF Evaluation Report](.github/pages/src/assets/benchmarks.png)
 
 ### Gateway Performance & Latency Overhead
-Tested with **100 simultaneous users** over 1m (`tests/locustfile.py`, 33,510 total requests): **330.53 req/s** proxied throughput (`660.91 req/s` aggregated), **+29.00 ms** median (p50) / **+32.69 ms** average WAF overhead, and **100.00% success rate**.
+Tested with **100 simultaneous users** over 1m (`tests/locustfile.py`, 39,398 total requests): **353.55 req/s** proxied throughput (`707.04 req/s` aggregated), **+26.00 ms** median (p50) / **+27.85 ms** average WAF overhead, and **100.00% success rate**.
 
 ![NXGuard Gateway Load Test](.github/pages/src/assets/locust_benchmark.svg)
 
-* **Throughput (`req/s`):** Proxied requests handled per second through NXGuard (`330.53 req/s`) alongside direct baseline (`330.37 req/s`).
-* **Min / Avg:** Fastest (`7.80 ms` vs `1.79 ms` direct) and overall average response time (`65.84 ms` vs `33.15 ms` direct).
-* **p95 Latency:** Response time under which `95%` of all requests finish (`140.00 ms` vs `79.00 ms` direct).
-* **Success Rate:** `100.00%` of requests completed without errors (`16,759 / 16,759` proxied).
+* **Throughput (`req/s`):** Proxied requests handled per second through NXGuard (`353.55 req/s`) alongside direct baseline (`353.48 req/s`).
+* **Min / Avg:** Fastest (`8.20 ms` vs `2.03 ms` direct) and overall average response time (`54.26 ms` vs `26.41 ms` direct).
+* **p95 Latency:** Response time under which `95%` of all requests finish (`110.00 ms` vs `63.00 ms` direct).
+* **Success Rate:** `100.00%` of requests completed without errors (`19,701 / 19,701` proxied).
 
 ---
 

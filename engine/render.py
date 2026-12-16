@@ -1,6 +1,7 @@
 import glob
 import os
 import re
+from typing import Optional
 
 from jinja2 import Environment, FileSystemLoader
 from api.middleware.logging_manager import logger
@@ -333,6 +334,33 @@ def __resolve_upstream_by_name(upstream_name, data):
     return None
 
 
+def _escape_nginx_double_quoted(expr: str) -> str:
+    """Escapes unescaped double quotes for an NGINX double-quoted directive token."""
+    return re.sub(r'(?<!\\)"', r'\"', expr)
+
+
+def _build_location_regex(paths) -> Optional[str]:
+    """Consolidates route paths into a single PCRE2 branch-reset regex preserving $1."""
+    if not paths:
+        return None
+    raw_list = [paths] if isinstance(paths, str) else list(paths)
+    clean_paths = list(
+        dict.fromkeys(str(p).strip() for p in raw_list if p is not None and str(p).strip())
+    )
+    if not clean_paths:
+        return None
+
+    if len(clean_paths) == 1:
+        single = clean_paths[0]
+        if any(ch.isspace() or ch in '{};"' for ch in single):
+            return f'"{_escape_nginx_double_quoted(single)}"'
+        return single
+
+    branches = "|".join(f"(?:{p})" for p in clean_paths)
+    combined = f"(?|{branches})"
+    return f'"{_escape_nginx_double_quoted(combined)}"'
+
+
 def _generate_services(
     env: Environment, output_dir: str, conf_dir: str, test: bool, data: dict
 ) -> None:
@@ -359,6 +387,7 @@ def _generate_services(
 
         has_sensor = False
         for r in service.get("routes", []):
+            r["location_regex"] = _build_location_regex(r.get("paths"))
             if r["type"] == RouteType.UPSTREAM:
                 r["upstream"] = __resolve_upstream_by_name(r.get("upstream"), data)
             if r["type"] == RouteType.STATIC:

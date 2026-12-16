@@ -93,8 +93,8 @@ server {
   {% endfor %}
 
   {% for r in routes %}
-  {% for p in r.paths %}
-  location ~ {{p}} {
+  {% if r.location_regex %}
+  location ~ {{ r.location_regex }} {
     set $route '{{r.name}}';
     set $sensor '{{r.sensor.name if r.sensor else "-"}}';
     set $sensor_id '{{r.sensor._id if r.sensor else "-"}}';
@@ -135,7 +135,7 @@ server {
     return 301 "{{r.redirect.url}}";
     {%- endif %}
   }
-  {% endfor %}
+  {% endif %}
   {% endfor %}
 
   error_page 404 403 500 502 503 504 @custom_error;
