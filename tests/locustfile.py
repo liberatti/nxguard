@@ -7,8 +7,12 @@ from typing import Any
 from locust import FastHttpUser, between, events, task
 from locust.runners import WorkerRunner
 
-DIRECT_URL = os.getenv("NXG_DIRECT_URL", "http://localhost:5001/ipxa")
-NXGUARD_URL = os.getenv("NXG_GATEWAY_URL", "http://localhost:8080/ipxa")
+DIRECT_URL_RAW = os.getenv(
+    "NXG_DIRECT_URL",
+    "http://localhost:8081/perf-test,http://localhost:8082/perf-test",
+)
+DIRECT_URLS = [u.strip() for u in DIRECT_URL_RAW.split(",") if u.strip()]
+NXGUARD_URL = os.getenv("NXG_GATEWAY_URL", "http://localhost:8080/perf-test")
 WAIT_MIN = float(os.getenv("NXG_WAIT_MIN", "0.1"))
 WAIT_MAX = float(os.getenv("NXG_WAIT_MAX", "0.3"))
 IP_POOL_SIZE = int(os.getenv("NXG_IP_POOL_SIZE", "200"))
@@ -38,17 +42,18 @@ def _build_ip_pool(size: int) -> list[str]:
 IP_POOL = _build_ip_pool(IP_POOL_SIZE)
 
 
-class IpxaBenchmarkUser(FastHttpUser):
-    """Compares direct backend latency against NXGuard gateway latency for /ipxa."""
+class PerfBenchmarkUser(FastHttpUser):
+    """Compares direct backend latency against NXGuard gateway latency for /perf-test."""
 
     host = NXGUARD_URL
     wait_time = between(WAIT_MIN, WAIT_MAX)
 
     @task
     def compare_direct_vs_nxguard(self) -> None:
+        direct_url = random.choice(DIRECT_URLS)
         targets = [
-            ("direct:/ipxa", DIRECT_URL),
-            ("nxguard:/ipxa", NXGUARD_URL),
+            ("direct:/perf-test", direct_url),
+            ("nxguard:/perf-test", NXGUARD_URL),
         ]
         # Randomize request order per iteration to avoid connection/cache ordering bias
         random.shuffle(targets)
@@ -159,7 +164,7 @@ def _render_svg(summary: dict[str, Any]) -> str:
   <rect x="1" y="1" width="838" height="388" rx="12" class="bg"/>
 
   <!-- Header -->
-  <text x="24" y="34" class="title">NXGuard Gateway Load Test — GET /ipxa (Direct vs NXGuard)</text>
+  <text x="24" y="34" class="title">NXGuard Gateway Load Test — GET /perf-test (Direct vs NXGuard)</text>
   <text x="24" y="54" class="subtitle">{summary["users"]} concurrent clients · {summary["total_reqs"]:,} total requests ({summary["direct_reqs"]:,} direct / {summary["nxg_reqs"]:,} proxied) · {summary["duration"]}</text>
 
   <!-- 4 KPI Cards -->
@@ -193,9 +198,9 @@ def _render_svg(summary: dict[str, Any]) -> str:
 
   <!-- Legend -->
   <rect x="24" y="158" width="10" height="10" rx="2" class="bar-direct"/>
-  <text x="39" y="167" class="legend-text">Direct (:5001)</text>
-  <rect x="132" y="158" width="10" height="10" rx="2" fill="#2563eb"/>
-  <text x="147" y="167" class="legend-text">Through NXGuard (:8080)</text>
+  <text x="39" y="167" class="legend-text">Direct (:8081-8082)</text>
+  <rect x="166" y="158" width="10" height="10" rx="2" fill="#2563eb"/>
+  <text x="181" y="167" class="legend-text">Through NXGuard (:8080)</text>
 
   <!-- Latency Bars -->
   <!-- Row 1: Min -->
@@ -319,8 +324,8 @@ def print_nxguard_overhead(environment, **kwargs) -> None:
     if isinstance(environment.runner, WorkerRunner):
         return
 
-    direct = environment.stats.get("direct:/ipxa", "GET")
-    nxguard = environment.stats.get("nxguard:/ipxa", "GET")
+    direct = environment.stats.get("direct:/perf-test", "GET")
+    nxguard = environment.stats.get("nxguard:/perf-test", "GET")
 
     if not direct or not nxguard or direct.num_requests == 0 or nxguard.num_requests == 0:
         print("\n[NXGuard Overhead] Insufficient data to compare direct vs nxguard.")

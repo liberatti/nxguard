@@ -109,15 +109,15 @@ Continuously evaluated against **GoTestWAF** attack and false-positive suites ac
 ![WAF Evaluation Report](.github/pages/src/assets/benchmarks.png)
 
 ### Gateway Performance & Latency Overhead
-Tested with **100 simultaneous users** over 1m on **4 NGINX workers** (`1536M` RAM limit, `tests/locustfile.py`, 47,596 total requests): **426.05 req/s** proxied throughput (`852.06 req/s` aggregated), **+14.00 ms** median (p50) / **+19.90 ms** average WAF overhead, and **100.00% success rate**.
+Tested with **200 simultaneous users** over 1m on **4 NGINX workers** (`1536M` RAM limit, `tests/locustfile.py`, 84,215 total requests): **751.28 req/s** proxied throughput (`1502.58 req/s` aggregated), **+53.00 ms** median (p50) / **+62.20 ms** average WAF overhead, and **99.95% success rate**.
 
 ![NXGuard Gateway Load Test](.github/pages/src/assets/locust_benchmark.svg)
 
 * **Environment:** `4 NGINX workers` with `1536M` container memory limit (`docker-compose.yml`).
-* **Throughput (`req/s`):** Proxied requests handled per second through NXGuard (`426.05 req/s`) alongside direct baseline (`426.01 req/s`).
-* **Min / Avg:** Fastest (`3.99 ms` vs `0.92 ms` direct) and overall average response time (`26.85 ms` vs `6.94 ms` direct).
-* **p95 Latency:** Response time under which `95%` of all requests finish (`78.00 ms` vs `20.00 ms` direct).
-* **Success Rate:** `100.00%` of requests completed without errors (`23,799 / 23,799` proxied).
+* **Throughput (`req/s`):** Proxied requests handled per second through NXGuard (`751.28 req/s`) alongside direct baseline (`751.30 req/s`).
+* **Min / Avg:** Fastest (`3.03 ms` vs `0.33 ms` direct) and overall average response time (`63.61 ms` vs `1.41 ms` direct).
+* **p95 Latency:** Response time under which `95%` of all requests finish (`150.00 ms` vs `4.00 ms` direct).
+* **Success Rate:** `99.95%` of requests completed without errors (`42,084 / 42,107` proxied).
 
 ---
 

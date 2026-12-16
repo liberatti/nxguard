@@ -173,28 +173,66 @@ inspection:
 
 ### Performance Benchmarking with Locust
 
-Measure the additional latency overhead introduced by NXGuard by comparing direct requests to IPXA (`http://localhost:5001/ipxa`) against requests proxied through NXGuard (`http://localhost:8080/ipxa`) using `tests/locustfile.py`:
+Measure the additional latency overhead introduced by NXGuard by comparing direct requests to the 2-replica `perf-backend` NGINX (`http://localhost:8081/perf-test,http://localhost:8082/perf-test`) against requests proxied through NXGuard (`http://localhost:8080/perf-test`) using `tests/locustfile.py`:
 
 ```bash
 # Install Locust
 pip install locust
 
-# Official benchmark (100 concurrent users, 40/s ramp-up with automatic warm-up reset, 1 minute)
-locust -f tests/locustfile.py --headless -u 100 -r 20 -t 1m --reset-stats
+# Standard benchmark (100 concurrent users, 40/s ramp-up with automatic warm-up reset, 1 minute)
+locust -f tests/locustfile.py --headless -u 100 -r 40 -t 1m --reset-stats
+
+# Low-contention benchmark (isolates Locust on cores 4-5 with lower CPU priority,
+# while docker-compose.yml pins NXGuard main to cores 0-3)
+nice -n 10 taskset -c 4-5 locust -f tests/locustfile.py --processes 2 --headless -u 200 -r 40 -t 1m --reset-stats --only-summary
 ```
+
+> **CPU Isolation Tip:** When running Locust and Docker on the same Linux host, `docker-compose.yml` pins `main` to `cpuset: "0-3"` (matching `NGINX_WORKER_PROCESSES=4`). Pairing `taskset -c 4-5` + `nice -n 10` prevents Locust from competing with NGINX/ModSecurity workers, `--processes 2` avoids saturating a single Python `gevent` loop, and `--only-summary` cuts periodic terminal rendering overhead. Adjust the `cpuset` / `taskset` core ranges according to `nproc` on your machine.
 
 When the test stops, Locust prints a summary table with the extra latency (`nxguard - direct`) for Min, Avg, Median (p50), p95, p99, and Max.
 
 | Variable | Default | Description |
 |---|---|---|
-| `NXG_DIRECT_URL` | `http://localhost:5001/ipxa` | Direct application URL |
-| `NXG_GATEWAY_URL` | `http://localhost:8080/ipxa` | NXGuard-proxied URL |
+| `NXG_DIRECT_URL` | `http://localhost:8081/perf-test,http://localhost:8082/perf-test` | Direct backend URL(s), comma-separated for multi-replica targets |
+| `NXG_GATEWAY_URL` | `http://localhost:8080/perf-test` | NXGuard-proxied URL |
 | `NXG_WAIT_MIN` | `0.1` | Minimum wait time between tasks (seconds) |
 | `NXG_WAIT_MAX` | `0.3` | Maximum wait time between tasks (seconds) |
 | `NXG_IP_POOL_SIZE` | `200` | Number of simulated client IPs via `X-Forwarded-For` (`0` disables) |
 | `NXG_UPDATE_DOCS` | `1` | Automatically update `README.md`, `locust_benchmark.svg`, and `.github/pages` metrics on exit (`0` disables) |
 | `NXG_BENCH_WORKERS` | *(from `docker-compose.yml`)* | Override the NGINX worker count recorded in generated benchmark docs (defaults to `main.environment.NGINX_WORKER_PROCESSES`) |
 | `NXG_BENCH_MEMORY` | *(from `docker-compose.yml`)* | Override the container memory limit recorded in generated benchmark docs (defaults to `main.deploy.resources.limits.memory`) |
+
+### Attack Load Simulation with Locust
+
+Simulate sustained mixed traffic (legitimate requests alongside OWASP CRS / GoTestWAF attack payloads) using `tests/locust_attack.py` to test WAF blocking behavior, false positives, and Threat Detection logging under load:
+
+```bash
+# Mixed traffic attack simulation (100 concurrent users, 30% attack traffic, 1 minute)
+locust -f tests/locust_attack.py --headless -u 100 -r 40 -t 1m --only-summary
+
+# Low-contention CPU-isolated attack simulation (pins Locust to cores 4-5)
+nice -n 10 taskset -c 4-5 locust -f tests/locust_attack.py --processes 2 --headless -u 200 -r 40 -t 1m --only-summary
+```
+
+To amplify official GoTestWAF testcases instead of only using built-in vectors, extract the YAML testcases from the `wallarm/gotestwaf` image and pass `NXG_GOTESTWAF_DIR`:
+
+```bash
+mkdir -p /tmp/gtw-testcases
+docker run --rm --entrypoint sh -v /tmp/gtw-testcases:/out wallarm/gotestwaf -c "cp -r /app/testcases/* /out/"
+NXG_GOTESTWAF_DIR=/tmp/gtw-testcases locust -f tests/locust_attack.py --headless -u 100 -r 40 -t 1m --only-summary
+```
+
+Locust marks any attack returning `< 400` as a `WAF bypass` failure and any legitimate request returning `403` / `>= 400` as a failure, printing a per-category breakdown on exit.
+
+| Variable | Default | Description |
+|---|---|---|
+| `NXG_ATTACK_URL` | `http://localhost:8080/perf-test` | Target gateway URL |
+| `NXG_ATTACK_RATIO` | `0.30` | Share of requests that carry attack payloads (`0.0`–`1.0`) |
+| `NXG_BLOCK_CODES` | `403` | Comma-separated HTTP status codes considered blocked |
+| `NXG_WAIT_MIN` | `0.05` | Minimum wait time between requests (seconds) |
+| `NXG_WAIT_MAX` | `0.20` | Maximum wait time between requests (seconds) |
+| `NXG_IP_POOL_SIZE` | `200` | Number of simulated attacker/client IPs via `X-Forwarded-For` (`0` disables) |
+| `NXG_GOTESTWAF_DIR` | *(empty)* | Optional directory with GoTestWAF `.yml`/`.yaml` testcases to include |
 
 ---
 
