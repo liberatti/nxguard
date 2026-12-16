@@ -314,6 +314,25 @@
         </div>
       </mat-card>
     </div>
+
+    <mat-card class="clarity-card benchmark-card benchmark-card-full">
+      <div class="benchmark-card-head-row">
+        <div class="card-head">
+          <div class="card-icon-box">
+            <mat-icon>speed</mat-icon>
+          </div>
+          <div>
+            <h3 class="card-head-title" translate="PAGES.BENCHMARKS.ATTACK_LOAD.TITLE"></h3>
+            <p class="card-head-sub" translate="PAGES.BENCHMARKS.ATTACK_LOAD.SUBTITLE"></p>
+          </div>
+        </div>
+        <span class="benchmark-summary-pill" translate="PAGES.BENCHMARKS.ATTACK_LOAD.SUMMARY"></span>
+      </div>
+      <div class="bench-image-wrapper">
+        <img src="assets/locust_attack_benchmark.svg" [alt]="'PAGES.BENCHMARKS.ATTACK_LOAD.TITLE' | translate"
+          class="benchmark-img benchmark-svg-img">
+      </div>
+    </mat-card>
   </section>
 
   <!-- Quick Start & Deployment -->

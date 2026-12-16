@@ -854,6 +854,33 @@
   display: block;
 }
 
+.benchmark-card-full {
+  margin-top: 20px;
+}
+
+.benchmark-card-head-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  flex-wrap: wrap;
+}
+
+.benchmark-summary-pill {
+  background: var(--bg-page);
+  border: 1px solid var(--border-subtle);
+  color: var(--text-body);
+  padding: 6px 12px;
+  border-radius: 999px;
+  font-size: 0.82rem;
+  font-weight: 600;
+}
+
+.benchmark-svg-img {
+  max-width: 840px;
+  margin: 0 auto;
+}
+
 .runner-desc {
   color: var(--text-body);
   margin: 0 0 14px;

@@ -61,10 +61,9 @@ class ServiceWatcher:
         self.w_threads.append(error_log)
 
         audit_log = threading.Thread(
-            target=LogParserTool.follow_file,
+            target=LogParserTool.follow_audit_dir,
             args=(
-                f"{LOGS_PATH}/audit-{service_name}.log",
-                "AUDIT",
+                f"{LOGS_PATH}/audit-{service_name}",
                 cache,
             ),
             daemon=True,

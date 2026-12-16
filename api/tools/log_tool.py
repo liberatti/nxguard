@@ -451,6 +451,84 @@ class LogParserTool:
         logger.info(f"Continuous watcher on {file_path} stopped")
 
     @classmethod
+    def _push_audit_batch(cls, cache, batch: List[Dict[str, Any]]) -> None:
+        if not batch:
+            return
+        if hasattr(cache, "push_many"):
+            cache.push_many("AUDIT", batch)
+        else:
+            with cache.lock:
+                cache.audit_log.extend(batch)
+
+    @classmethod
+    def follow_audit_dir(cls, dir_path: str, cache):
+        """Continuously ingests ModSecurity Concurrent JSON audit files from dir_path."""
+        cur_thread = threading.current_thread()
+        setattr(cur_thread, "active", True)
+        logger.info(f"Starting concurrent audit watcher on {dir_path}")
+        failed_since: Dict[str, float] = {}
+
+        while getattr(cur_thread, "active", True):
+            if not os.path.isdir(dir_path):
+                time.sleep(0.5)
+                continue
+
+            found_files = False
+            batch: List[Dict[str, Any]] = []
+            try:
+                now = time.time()
+                for dirpath, _dirnames, filenames in os.walk(dir_path, topdown=False):
+                    if not getattr(cur_thread, "active", True):
+                        break
+                    for fname in filenames:
+                        found_files = True
+                        full_path = os.path.join(dirpath, fname)
+                        try:
+                            with open(full_path, "r", encoding="utf-8", errors="replace") as f:
+                                content = f.read()
+                        except OSError:
+                            continue
+
+                        parsed = cls.audit_log(content)
+                        if parsed:
+                            if isinstance(parsed, list):
+                                batch.extend(parsed)
+                            else:
+                                batch.append(parsed)
+                            failed_since.pop(full_path, None)
+                            try:
+                                os.remove(full_path)
+                            except OSError:
+                                pass
+                            if len(batch) >= 250:
+                                cls._push_audit_batch(cache, batch)
+                                batch = []
+                        else:
+                            first_fail = failed_since.setdefault(full_path, now)
+                            if now - first_fail > 5.0:
+                                failed_since.pop(full_path, None)
+                                try:
+                                    os.remove(full_path)
+                                except OSError:
+                                    pass
+
+                    if dirpath != dir_path:
+                        try:
+                            if not os.listdir(dirpath) and now - os.path.getmtime(dirpath) > 120:
+                                os.rmdir(dirpath)
+                        except OSError:
+                            pass
+
+                if batch:
+                    cls._push_audit_batch(cache, batch)
+            except Exception as e:
+                logger.error(f"Concurrent audit watcher exception on {dir_path}: {e}")
+
+            time.sleep(0.02 if found_files else 0.15)
+
+        logger.info(f"Concurrent audit watcher on {dir_path} stopped")
+
+    @classmethod
     def _parse_and_cache_lines(cls, log_type: str, lines: List[str], cache):
         """Parses a batch of lines and updates the shared memory cache atomically."""
         parser = {

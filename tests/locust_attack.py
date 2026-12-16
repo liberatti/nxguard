@@ -212,7 +212,7 @@ BUILTIN_ATTACKS: list[AttackVector] = [
 
     # Local File Inclusion / Path Traversal (OWASP CRS 930)
     AttackVector(category="lfi", method="GET", query={"file": "../../../../etc/passwd"}),
-    AttackVector(category="lfi", method="GET", path_suffix="/..%2f..%2fetc/passwd"),
+    AttackVector(category="lfi", method="GET", query={"path": "../../../../etc/shadow"}),
     AttackVector(category="lfi", method="GET", query={"template": "/proc/self/environ"}),
 
     # Remote File Inclusion (OWASP CRS 931)
@@ -437,8 +437,8 @@ def _render_attack_svg(summary: dict[str, Any]) -> str:
     scale_max = max(summary["nxg_p95"], summary["direct_p95"], 1.0) * 1.15
     d_min_w = _bar_width(summary["direct_min"], scale_max)
     n_min_w = _bar_width(summary["nxg_min"], scale_max)
-    d_avg_w = _bar_width(summary["direct_avg"], scale_max)
-    n_avg_w = _bar_width(summary["nxg_avg"], scale_max)
+    d_p50_w = _bar_width(summary["direct_p50"], scale_max)
+    n_p50_w = _bar_width(summary["nxg_p50"], scale_max)
     d_p95_w = _bar_width(summary["direct_p95"], scale_max)
     n_p95_w = _bar_width(summary["nxg_p95"], scale_max)
     d_blk_w = _bar_width(summary["direct_block_pct"], 100.0)
@@ -449,7 +449,7 @@ def _render_attack_svg(summary: dict[str, Any]) -> str:
     memory = esc(str(summary["memory"]))
     duration = esc(str(summary["duration"]))
 
-    return f"""<svg xmlns="http://www.w3.org/2000/svg" width="840" height="430" viewBox="0 0 840 430" role="img" aria-label="NXGuard Attack Load Simulation — Direct NGINX vs NXGuard">
+    return f"""<svg xmlns="http://www.w3.org/2000/svg" width="840" height="475" viewBox="0 0 840 475" role="img" aria-label="NXGuard Attack Load Simulation — Direct NGINX vs NXGuard">
   <defs>
     <style>
       .bg {{ fill: #ffffff; stroke: #e2e8f0; stroke-width: 1.5; }}
@@ -459,13 +459,14 @@ def _render_attack_svg(summary: dict[str, Any]) -> str:
       .card-label {{ font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; font-size: 11px; font-weight: 600; fill: #64748b; }}
       .card-value {{ font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; font-size: 18px; font-weight: 700; fill: #0f172a; }}
       .card-sub {{ font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; font-size: 10.5px; fill: #64748b; }}
+      .group-title {{ font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; font-size: 11px; font-weight: 700; fill: #475569; text-transform: uppercase; letter-spacing: 0.4px; }}
       .row-label {{ font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; font-size: 13px; font-weight: 700; fill: #0f172a; }}
       .track {{ fill: #f1f5f9; }}
       .bar-direct {{ fill: #94a3b8; }}
-      .bar-nxg-min {{ fill: #10b981; }}
-      .bar-nxg-avg {{ fill: #3b82f6; }}
+      .bar-nxg-blk {{ fill: #10b981; }}
+      .bar-nxg-min {{ fill: #0ea5e9; }}
+      .bar-nxg-p50 {{ fill: #3b82f6; }}
       .bar-nxg-p95 {{ fill: #8b5cf6; }}
-      .bar-nxg-blk {{ fill: #2563eb; }}
       .val-text {{ font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; font-size: 12.5px; font-weight: 700; fill: #0f172a; }}
       .note-text {{ font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; font-size: 11.5px; fill: #64748b; }}
       .legend-text {{ font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; font-size: 11px; fill: #475569; }}
@@ -473,7 +474,7 @@ def _render_attack_svg(summary: dict[str, Any]) -> str:
     </style>
   </defs>
 
-  <rect x="1" y="1" width="838" height="428" rx="12" class="bg"/>
+  <rect x="1" y="1" width="838" height="473" rx="12" class="bg"/>
 
   <!-- Header -->
   <text x="24" y="34" class="title">NXGuard Attack Load Simulation — Direct NGINX vs NXGuard</text>
@@ -510,41 +511,44 @@ def _render_attack_svg(summary: dict[str, Any]) -> str:
   <rect x="206" y="158" width="10" height="10" rx="2" fill="#2563eb"/>
   <text x="221" y="167" class="legend-text">Through NXGuard (:8080)</text>
 
-  <!-- Comparison Bars -->
-  <text x="24" y="205" class="row-label">Min</text>
-  <rect x="108" y="185" width="480" height="12" rx="6" class="track"/>
-  <rect x="108" y="185" width="{d_min_w}" height="12" rx="6" class="bar-direct"/>
-  <rect x="108" y="201" width="480" height="14" rx="7" class="track"/>
-  <rect x="108" y="201" width="{n_min_w}" height="14" rx="7" class="bar-nxg-min"/>
-  <text x="604" y="205" class="val-text">{summary["nxg_min"]:.2f} ms</text>
-  <text x="676" y="205" class="note-text">Direct {summary["direct_min"]:.2f} ms ({summary["min_diff"]:+.2f} ms)</text>
+  <!-- Section 1: Security Gain -->
+  <text x="24" y="192" class="group-title">Security Gain (higher is better)</text>
+  <text x="24" y="222" class="row-label">Blocked</text>
+  <rect x="108" y="204" width="480" height="12" rx="6" class="track"/>
+  <rect x="108" y="204" width="{d_blk_w}" height="12" rx="6" class="bar-direct"/>
+  <rect x="108" y="220" width="480" height="14" rx="7" class="track"/>
+  <rect x="108" y="220" width="{n_blk_w}" height="14" rx="7" class="bar-nxg-blk"/>
+  <text x="604" y="222" class="val-text">{summary["nxg_block_pct"]:.1f}%</text>
+  <text x="668" y="222" class="note-text">{summary["nxg_attack_blocked"]:,}/{summary["nxg_attack_total"]:,} vs Direct {summary["direct_attack_blocked"]:,}/{summary["direct_attack_total"]:,}</text>
 
-  <text x="24" y="260" class="row-label">Avg</text>
-  <rect x="108" y="240" width="480" height="12" rx="6" class="track"/>
-  <rect x="108" y="240" width="{d_avg_w}" height="12" rx="6" class="bar-direct"/>
-  <rect x="108" y="256" width="480" height="14" rx="7" class="track"/>
-  <rect x="108" y="256" width="{n_avg_w}" height="14" rx="7" class="bar-nxg-avg"/>
-  <text x="604" y="260" class="val-text">{summary["nxg_avg"]:.2f} ms</text>
-  <text x="676" y="260" class="note-text">Direct {summary["direct_avg"]:.2f} ms ({summary["avg_diff"]:+.2f} ms)</text>
+  <!-- Section 2: Latency Cost -->
+  <text x="24" y="260" class="group-title">Latency Cost (lower is better)</text>
+  <text x="24" y="292" class="row-label">Min</text>
+  <rect x="108" y="274" width="480" height="12" rx="6" class="track"/>
+  <rect x="108" y="274" width="{d_min_w}" height="12" rx="6" class="bar-direct"/>
+  <rect x="108" y="290" width="480" height="14" rx="7" class="track"/>
+  <rect x="108" y="290" width="{n_min_w}" height="14" rx="7" class="bar-nxg-min"/>
+  <text x="604" y="292" class="val-text">{summary["nxg_min"]:.2f} ms</text>
+  <text x="676" y="292" class="note-text">Direct {summary["direct_min"]:.2f} ms ({summary["min_diff"]:+.2f} ms)</text>
 
-  <text x="24" y="315" class="row-label">p95</text>
-  <rect x="108" y="295" width="480" height="12" rx="6" class="track"/>
-  <rect x="108" y="295" width="{d_p95_w}" height="12" rx="6" class="bar-direct"/>
-  <rect x="108" y="311" width="480" height="14" rx="7" class="track"/>
-  <rect x="108" y="311" width="{n_p95_w}" height="14" rx="7" class="bar-nxg-p95"/>
-  <text x="604" y="315" class="val-text">{summary["nxg_p95"]:.2f} ms</text>
-  <text x="676" y="315" class="note-text">Direct {summary["direct_p95"]:.2f} ms ({summary["p95_diff"]:+.2f} ms)</text>
+  <text x="24" y="346" class="row-label">p50</text>
+  <rect x="108" y="328" width="480" height="12" rx="6" class="track"/>
+  <rect x="108" y="328" width="{d_p50_w}" height="12" rx="6" class="bar-direct"/>
+  <rect x="108" y="344" width="480" height="14" rx="7" class="track"/>
+  <rect x="108" y="344" width="{n_p50_w}" height="14" rx="7" class="bar-nxg-p50"/>
+  <text x="604" y="346" class="val-text">{summary["nxg_p50"]:.2f} ms</text>
+  <text x="676" y="346" class="note-text">Direct {summary["direct_p50"]:.2f} ms ({summary["p50_diff"]:+.2f} ms)</text>
 
-  <text x="24" y="370" class="row-label">Blocked</text>
-  <rect x="108" y="350" width="480" height="12" rx="6" class="track"/>
-  <rect x="108" y="350" width="{d_blk_w}" height="12" rx="6" class="bar-direct"/>
-  <rect x="108" y="366" width="480" height="14" rx="7" class="track"/>
-  <rect x="108" y="366" width="{n_blk_w}" height="14" rx="7" class="bar-nxg-blk"/>
-  <text x="604" y="370" class="val-text">{summary["nxg_block_pct"]:.1f}%</text>
-  <text x="676" y="370" class="note-text">{summary["nxg_attack_blocked"]:,}/{summary["nxg_attack_total"]:,} vs Direct {summary["direct_attack_blocked"]:,}/{summary["direct_attack_total"]:,}</text>
+  <text x="24" y="400" class="row-label">p95</text>
+  <rect x="108" y="382" width="480" height="12" rx="6" class="track"/>
+  <rect x="108" y="382" width="{d_p95_w}" height="12" rx="6" class="bar-direct"/>
+  <rect x="108" y="398" width="480" height="14" rx="7" class="track"/>
+  <rect x="108" y="398" width="{n_p95_w}" height="14" rx="7" class="bar-nxg-p95"/>
+  <text x="604" y="400" class="val-text">{summary["nxg_p95"]:.2f} ms</text>
+  <text x="676" y="400" class="note-text">Direct {summary["direct_p95"]:.2f} ms ({summary["p95_diff"]:+.2f} ms)</text>
 
   <!-- Footer -->
-  <text x="816" y="410" text-anchor="end" class="footer">Generated from Locust attack simulation (tests/locust_attack.py) · {workers} NGINX workers · {memory} RAM limit</text>
+  <text x="816" y="455" text-anchor="end" class="footer">Generated from Locust attack simulation (tests/locust_attack.py) · {workers} NGINX workers · {memory} RAM limit</text>
 </svg>
 """
 
@@ -555,38 +559,36 @@ def _update_readme(summary: dict[str, Any], readme_path: Path = README_PATH) -> 
 
     content = readme_path.read_text(encoding="utf-8")
     cpu_note = f", `cpuset {summary['cpuset']}`" if summary.get("cpuset") else ""
+    net_blocked = summary["nxg_attack_blocked"] - summary["direct_attack_blocked"]
+    legit_impact = (
+        "Zero disruption"
+        if summary["nxg_legit_pass_pct"] >= 99.99
+        else f"{summary['nxg_legit_total'] - summary['nxg_legit_ok']:,} errors"
+    )
     new_section = (
         "### Attack Load Simulation & Latency Overhead\n"
         f"Tested with **{summary['users']} simultaneous users** over {summary['duration']} on "
         f"**{summary['workers']} NGINX workers** (`{summary['memory']}` RAM limit, "
-        f"`tests/locust_attack.py`, {summary['total_reqs']:,} total requests): "
-        f"**{summary['nxg_rps']:.2f} req/s** proxied throughput "
-        f"(`{summary['agg_rps']:.2f} req/s` aggregated), "
-        f"**{summary['p50_diff']:+.2f} ms** median (p50) / "
-        f"**{summary['avg_diff']:+.2f} ms** average WAF overhead, "
-        f"**{summary['nxg_attack_blocked']:,} / {summary['nxg_attack_total']:,}** attacks blocked by NXGuard "
-        f"(`{summary['nxg_block_pct']:.2f}%` vs `{summary['direct_attack_blocked']:,} / {summary['direct_attack_total']:,}` direct).\n\n"
+        f"`tests/locust_attack.py`, {summary['total_reqs']:,} total requests) comparing direct NGINX against NXGuard:\n\n"
+        "| Metric | Direct NGINX (No WAF) | Through NXGuard | Net Impact |\n"
+        "|---|---|---|---|\n"
+        f"| **Attacks Blocked** | `{summary['direct_attack_blocked']:,} / {summary['direct_attack_total']:,}` (`{summary['direct_block_pct']:.1f}%`) | "
+        f"`{summary['nxg_attack_blocked']:,} / {summary['nxg_attack_total']:,}` (`{summary['nxg_block_pct']:.1f}%`) | **+{net_blocked:,} threats blocked** |\n"
+        f"| **Legitimate Traffic** | `{summary['direct_legit_pass_pct']:.2f}%` | "
+        f"`{summary['nxg_legit_pass_pct']:.2f}%` (`{summary['nxg_legit_ok']:,} / {summary['nxg_legit_total']:,}`) | **{legit_impact}** |\n"
+        f"| **Median Latency (`p50`)** | `{summary['direct_p50']:.2f} ms` | `{summary['nxg_p50']:.2f} ms` | **`{summary['p50_diff']:+.2f} ms` WAF overhead** |\n"
+        f"| **Throughput** | `{summary['direct_rps']:.2f} req/s` | `{summary['nxg_rps']:.2f} req/s` | **`{summary['agg_rps']:.2f} req/s` aggregated** |\n\n"
         "![NXGuard Attack Load Simulation](.github/pages/src/assets/locust_attack_benchmark.svg)\n\n"
         f"* **Test Setup (`docker-compose.yml`):** NXGuard `main` (`{summary['workers']} NGINX workers`{cpu_note}, "
         f"`{summary['memory']}` RAM) compared against direct `perf-backend` (`{summary['backend_image']}`, "
         f"`{summary['backend_replicas']}` replicas, `{summary['backend_memory']}` RAM each) under mixed "
         f"`{summary['attack_ratio']:.0%}` attack + legitimate traffic with `{summary['ip_pool_size']}` simulated client IPs "
-        f"(`X-Forwarded-For`) and `ipxa` (`{summary['ipxa_memory']}` RAM) active.\n"
-        f"* **Throughput (`req/s`):** Proxied requests handled per second through NXGuard "
-        f"(`{summary['nxg_rps']:.2f} req/s`) alongside direct NGINX baseline (`{summary['direct_rps']:.2f} req/s`).\n"
-        f"* **Latency Overhead:** `Min` (`{summary['nxg_min']:.2f} ms` vs `{summary['direct_min']:.2f} ms` direct), "
-        f"`Avg` (`{summary['nxg_avg']:.2f} ms` vs `{summary['direct_avg']:.2f} ms`, `{summary['avg_diff']:+.2f} ms`), "
-        f"`p50` (`{summary['nxg_p50']:.2f} ms` vs `{summary['direct_p50']:.2f} ms`, `{summary['p50_diff']:+.2f} ms`), and "
-        f"`p95` (`{summary['nxg_p95']:.2f} ms` vs `{summary['direct_p95']:.2f} ms`, `{summary['p95_diff']:+.2f} ms`).\n"
-        f"* **Attacks Blocked:** NXGuard blocked `{summary['nxg_attack_blocked']:,} / {summary['nxg_attack_total']:,}` "
-        f"(`{summary['nxg_block_pct']:.2f}%`) vs direct NGINX `{summary['direct_attack_blocked']:,} / {summary['direct_attack_total']:,}` "
-        f"(`{summary['direct_block_pct']:.2f}%`).\n"
-        f"* **Legitimate Traffic:** `{summary['nxg_legit_pass_pct']:.2f}%` passed through NXGuard "
-        f"(`{summary['nxg_legit_ok']:,} / {summary['nxg_legit_total']:,}`) vs `{summary['direct_legit_pass_pct']:.2f}%` direct."
+        f"(`X-Forwarded-For`) and `ipxa` (`{summary['ipxa_memory']}` RAM) active (`Min` `{summary['nxg_min']:.2f} ms`, "
+        f"`Avg` `{summary['nxg_avg']:.2f} ms`, `p95` `{summary['nxg_p95']:.2f} ms`)."
     )
 
     existing_pattern = re.compile(
-        r"### Attack Load Simulation[^\n]*\n.*?\* \*\*Legitimate Traffic:\*\*[^\n]*(?:\n\* \*\*Latency \(p50 / p95\):\*\*[^\n]*)?",
+        r"### Attack Load Simulation[^\n]*\n.*?(?=\n\n---)",
         re.DOTALL,
     )
     updated, count = existing_pattern.subn(new_section, content, count=1)

@@ -415,6 +415,12 @@ def _generate_services(
                     )
 
         if has_sensor:
+            audit_dir = f"{output_dir}/logs/audit-{svc_name}"
+            os.makedirs(audit_dir, exist_ok=True)
+            try:
+                os.chmod(audit_dir, 0o777)
+            except OSError:
+                pass
             service["service_policy_file"] = (
                 f"{output_dir}/modsec/conf/{prefix}SERVICE-{svc_name}.policy"
             )

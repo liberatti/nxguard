@@ -179,24 +179,24 @@ Simulate sustained mixed traffic (legitimate requests alongside OWASP CRS / GoTe
 # Install Locust
 pip install locust
 
-# True latency benchmark (below CPU saturation — recommended, 80 concurrent users on 4 workers)
-nice -n 10 taskset -c 4-5 locust -f tests/locust_attack.py --processes 2 --headless -u 80 -r 40 -t 1m --reset-stats --only-summary
+# True latency benchmark (below CPU saturation — recommended, 100 concurrent users on 4 workers)
+nice -n 10 taskset -c 4-5 locust -f tests/locust_attack.py --processes 2 --headless -u 100 -r 40 -t 1m --reset-stats --only-summary
 
 # Peak throughput / saturation stress test (pushes the 4 pinned cores to capacity)
 nice -n 10 taskset -c 4-5 locust -f tests/locust_attack.py --processes 2 --headless -u 200 -r 40 -t 1m --reset-stats --only-summary
 ```
 
-> **CPU Isolation & Latency Tip:** When running Locust and Docker on the same Linux host, `docker-compose.yml` pins `main` to `cpuset: "0-3"` (matching `NGINX_WORKER_PROCESSES=4`). Pairing `taskset -c 4-5` + `nice -n 10` prevents Locust from competing with NGINX/ModSecurity workers, `--processes 2` avoids saturating a single Python `gevent` loop, and `--only-summary` cuts periodic terminal rendering overhead. Keeping concurrency below CPU saturation (`-u 80` on 4 workers with the default `0.10–0.30s` wait) measures real WAF latency without CPU queuing delay, while `-u 200` pushes the 4 cores to saturation to measure peak `req/s`. Adjust the `cpuset` / `taskset` core ranges according to `nproc` on your machine.
+> **CPU Isolation & Latency Tip:** When running Locust and Docker on the same Linux host, `docker-compose.yml` pins `main` to `cpuset: "0-3"` (matching `NGINX_WORKER_PROCESSES=4`) and mounts `/opt/nxguard/temp` and `/opt/nxguard/logs` on `tmpfs`, while ModSecurity uses `SecAuditLogType Concurrent` to avoid serial audit-log lock contention under high block rates. Pairing `taskset -c 4-5` + `nice -n 10` prevents Locust from competing with NGINX/ModSecurity workers, `--processes 2` avoids saturating a single Python `gevent` loop, and `--only-summary` cuts periodic terminal rendering overhead. Keeping concurrency below CPU saturation (`-u 100` on 4 workers with the default `0.10–0.30s` wait) measures real WAF latency without CPU queuing delay, while `-u 200` pushes the 4 cores to saturation to measure peak `req/s`. Adjust the `cpuset` / `taskset` core ranges according to `nproc` on your machine.
 
 To amplify official GoTestWAF testcases instead of only using built-in vectors, extract the YAML testcases from the `wallarm/gotestwaf` image and pass `NXG_GOTESTWAF_DIR`:
 
 ```bash
 mkdir -p /tmp/gtw-testcases
 docker run --rm --entrypoint sh -v /tmp/gtw-testcases:/out wallarm/gotestwaf -c "cp -r /app/testcases/* /out/"
-NXG_GOTESTWAF_DIR=/tmp/gtw-testcases locust -f tests/locust_attack.py --headless -u 100 -r 40 -t 1m --only-summary
+NXG_GOTESTWAF_DIR=/tmp/gtw-testcases nice -n 10 taskset -c 4-5 locust -f tests/locust_attack.py --processes 2 --headless -u 100 -r 40 -t 1m --reset-stats --only-summary
 ```
 
-When the test stops, Locust prints a side-by-side Direct NGINX vs NXGuard comparison (response-time overhead for Min, Avg, p50, p95, p99, Max, plus attacks blocked and legitimate pass rate for each target).
+When the test stops, Locust prints a side-by-side Direct NGINX vs NXGuard comparison (response-time overhead for Min, Avg, p50, p95, p99, Max, plus attacks blocked and legitimate pass rate for each target). When `NXG_UPDATE_DOCS=1`, it also refreshes the `README.md` comparison table + `docker-compose.yml` Test Setup, `.github/pages/src/assets/locust_attack_benchmark.svg`, and `.github/pages/src/assets/i18n/{en_US,pt_BR}.json`.
 
 | Variable | Default | Description |
 |---|---|---|

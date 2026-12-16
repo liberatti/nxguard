@@ -16,7 +16,10 @@ SecAuditEngine RelevantOnly
 SecAuditLogRelevantStatus "^(?:5|4(?!04))"
 SecAuditLogParts {{ ((config.logging and config.logging.audit_log_parts) or 'ABHF') | upper | trim }}
 SecAuditLogFormat JSON
-SecAuditLogType Serial
+SecAuditLogType Concurrent
+SecAuditLogStorageDir /opt/nxguard/logs/audit-{{ render_name }}
+SecAuditLogDirMode 0775
+SecAuditLogFileMode 0664
 SecDebugLogLevel 0
 
 SecDefaultAction "phase:1,log,auditlog,pass"
@@ -25,7 +28,7 @@ SecComponentSignature "OWASP_CRS/4.25.2"
 SecAction "id:900010,phase:1,pass,nolog,noauditlog,t:none,setvar:tx.enforce_bodyproc_urlencoded=1"
 SecAction "id:900990,phase:1,pass,nolog,noauditlog,t:none,setvar:tx.crs_setup_version=400"
 
-SecAuditLog /opt/nxguard/logs/audit-{{ render_name }}.log
+SecAuditLog /dev/null
 SecRule TX:/^MSC_/ "!@streq 0" "id:50,phase:1,deny,nolog,t:none,msg:'ModSecurity internal error flagged: %{MATCHED_VAR_NAME}'"
 SecRule MULTIPART_UNMATCHED_BOUNDARY "!@eq 0" "id:51,phase:1,deny,log,t:none,msg:'Multipart parser detected a possible unmatched boundary.'"
 SecRule REQUEST_METHOD "!@rx ^(?:GET|HEAD|OPTIONS)$" "id:52,phase:1,pass,nolog,t:none,chain"
