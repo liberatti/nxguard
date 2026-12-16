@@ -1,4 +1,4 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="840" height="390" viewBox="0 0 840 390" role="img" aria-label="NXGuard Gateway Load Test — Direct vs NXGuard">
+<svg xmlns="http://www.w3.org/2000/svg" width="840" height="430" viewBox="0 0 840 430" role="img" aria-label="NXGuard Attack Load Simulation — Direct NGINX vs NXGuard">
   <defs>
     <style>
       .bg { fill: #ffffff; stroke: #e2e8f0; stroke-width: 1.5; }
@@ -14,6 +14,7 @@
       .bar-nxg-min { fill: #10b981; }
       .bar-nxg-avg { fill: #3b82f6; }
       .bar-nxg-p95 { fill: #8b5cf6; }
+      .bar-nxg-blk { fill: #2563eb; }
       .val-text { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; font-size: 12.5px; font-weight: 700; fill: #0f172a; }
       .note-text { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; font-size: 11.5px; fill: #64748b; }
       .legend-text { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; font-size: 11px; fill: #475569; }
@@ -21,75 +22,76 @@
     </style>
   </defs>
 
-  <rect x="1" y="1" width="838" height="388" rx="12" class="bg"/>
+  <rect x="1" y="1" width="838" height="428" rx="12" class="bg"/>
 
   <!-- Header -->
-  <text x="24" y="34" class="title">NXGuard Gateway Load Test — GET /perf-test (Direct vs NXGuard)</text>
-  <text x="24" y="54" class="subtitle">200 concurrent clients · 84,215 total requests (42,108 direct / 42,107 proxied) · 1m</text>
+  <text x="24" y="34" class="title">NXGuard Attack Load Simulation — Direct NGINX vs NXGuard</text>
+  <text x="24" y="54" class="subtitle">200 concurrent clients · 58,809 total requests (29,411 direct / 29,398 proxied) · 1m</text>
 
   <!-- 4 KPI Cards -->
-  <!-- Card 1: Throughput -->
   <rect x="24" y="72" width="186" height="68" rx="8" class="card"/>
   <rect x="24" y="72" width="4" height="68" rx="2" fill="#2563eb"/>
   <text x="38" y="92" class="card-label">Throughput</text>
-  <text x="38" y="115" class="card-value">751.28 req/s</text>
-  <text x="38" y="131" class="card-sub">Aggregated: 1502.58 req/s</text>
+  <text x="38" y="115" class="card-value">524.62 req/s</text>
+  <text x="38" y="131" class="card-sub">Aggregated: 1049.48 req/s</text>
 
-  <!-- Card 2: Avg Latency -->
   <rect x="224" y="72" width="186" height="68" rx="8" class="card"/>
   <rect x="224" y="72" width="4" height="68" rx="2" fill="#0ea5e9"/>
-  <text x="238" y="92" class="card-label">Avg Latency</text>
-  <text x="238" y="115" class="card-value">63.61 ms</text>
-  <text x="238" y="131" class="card-sub">Direct: 1.41 ms (+62.20 ms)</text>
+  <text x="238" y="92" class="card-label">Latency Overhead</text>
+  <text x="238" y="115" class="card-value">+179.00 ms p50</text>
+  <text x="238" y="131" class="card-sub">Avg extra: +178.17 ms</text>
 
-  <!-- Card 3: p95 Latency -->
   <rect x="424" y="72" width="186" height="68" rx="8" class="card"/>
-  <rect x="424" y="72" width="4" height="68" rx="2" fill="#8b5cf6"/>
-  <text x="438" y="92" class="card-label">p95 Latency</text>
-  <text x="438" y="115" class="card-value">150.00 ms</text>
-  <text x="438" y="131" class="card-sub">Direct: 4.00 ms (+146.00 ms)</text>
+  <rect x="424" y="72" width="4" height="68" rx="2" fill="#10b981"/>
+  <text x="438" y="92" class="card-label">Attacks Blocked</text>
+  <text x="438" y="115" class="card-value">7,622 (81.2%)</text>
+  <text x="438" y="131" class="card-sub">Direct: 0 (0.0%)</text>
 
-  <!-- Card 4: Success Rate -->
   <rect x="624" y="72" width="192" height="68" rx="8" class="card"/>
-  <rect x="624" y="72" width="4" height="68" rx="2" fill="#10b981"/>
-  <text x="638" y="92" class="card-label">Success Rate</text>
-  <text x="638" y="115" class="card-value">99.95% (42,084)</text>
-  <text x="638" y="131" class="card-sub">23 failed requests</text>
+  <rect x="624" y="72" width="4" height="68" rx="2" fill="#8b5cf6"/>
+  <text x="638" y="92" class="card-label">Legit Pass Rate</text>
+  <text x="638" y="115" class="card-value">100.00%</text>
+  <text x="638" y="131" class="card-sub">Direct: 100.00%</text>
 
   <!-- Legend -->
   <rect x="24" y="158" width="10" height="10" rx="2" class="bar-direct"/>
-  <text x="39" y="167" class="legend-text">Direct (:8081-8082)</text>
-  <rect x="166" y="158" width="10" height="10" rx="2" fill="#2563eb"/>
-  <text x="181" y="167" class="legend-text">Through NXGuard (:8080)</text>
+  <text x="39" y="167" class="legend-text">Direct NGINX (:8081-8082)</text>
+  <rect x="206" y="158" width="10" height="10" rx="2" fill="#2563eb"/>
+  <text x="221" y="167" class="legend-text">Through NXGuard (:8080)</text>
 
-  <!-- Latency Bars -->
-  <!-- Row 1: Min -->
+  <!-- Comparison Bars -->
   <text x="24" y="205" class="row-label">Min</text>
   <rect x="108" y="185" width="480" height="12" rx="6" class="track"/>
   <rect x="108" y="185" width="4" height="12" rx="6" class="bar-direct"/>
   <rect x="108" y="201" width="480" height="14" rx="7" class="track"/>
-  <rect x="108" y="201" width="8" height="14" rx="7" class="bar-nxg-min"/>
-  <text x="604" y="205" class="val-text">3.03 ms</text>
-  <text x="676" y="205" class="note-text">Direct 0.33 ms (+2.70 ms)</text>
+  <rect x="108" y="201" width="27" height="14" rx="7" class="bar-nxg-min"/>
+  <text x="604" y="205" class="val-text">19.75 ms</text>
+  <text x="676" y="205" class="note-text">Direct 0.28 ms (+19.47 ms)</text>
 
-  <!-- Row 2: Avg -->
   <text x="24" y="260" class="row-label">Avg</text>
   <rect x="108" y="240" width="480" height="12" rx="6" class="track"/>
   <rect x="108" y="240" width="4" height="12" rx="6" class="bar-direct"/>
   <rect x="108" y="256" width="480" height="14" rx="7" class="track"/>
-  <rect x="108" y="256" width="177" height="14" rx="7" class="bar-nxg-avg"/>
-  <text x="604" y="260" class="val-text">63.61 ms</text>
-  <text x="676" y="260" class="note-text">Direct 1.41 ms (+62.20 ms)</text>
+  <rect x="108" y="256" width="249" height="14" rx="7" class="bar-nxg-avg"/>
+  <text x="604" y="260" class="val-text">178.98 ms</text>
+  <text x="676" y="260" class="note-text">Direct 0.81 ms (+178.17 ms)</text>
 
-  <!-- Row 3: p95 -->
   <text x="24" y="315" class="row-label">p95</text>
   <rect x="108" y="295" width="480" height="12" rx="6" class="track"/>
-  <rect x="108" y="295" width="11" height="12" rx="6" class="bar-direct"/>
+  <rect x="108" y="295" width="4" height="12" rx="6" class="bar-direct"/>
   <rect x="108" y="311" width="480" height="14" rx="7" class="track"/>
   <rect x="108" y="311" width="417" height="14" rx="7" class="bar-nxg-p95"/>
-  <text x="604" y="315" class="val-text">150.00 ms</text>
-  <text x="676" y="315" class="note-text">Direct 4.00 ms (+146.00 ms)</text>
+  <text x="604" y="315" class="val-text">300.00 ms</text>
+  <text x="676" y="315" class="note-text">Direct 2.00 ms (+298.00 ms)</text>
+
+  <text x="24" y="370" class="row-label">Blocked</text>
+  <rect x="108" y="350" width="480" height="12" rx="6" class="track"/>
+  <rect x="108" y="350" width="4" height="12" rx="6" class="bar-direct"/>
+  <rect x="108" y="366" width="480" height="14" rx="7" class="track"/>
+  <rect x="108" y="366" width="390" height="14" rx="7" class="bar-nxg-blk"/>
+  <text x="604" y="370" class="val-text">81.2%</text>
+  <text x="676" y="370" class="note-text">7,622/9,392 vs Direct 0/9,398</text>
 
   <!-- Footer -->
-  <text x="816" y="368" text-anchor="end" class="footer">Generated from Locust benchmark (tests/locustfile.py) · 4 NGINX workers · 1536M RAM limit</text>
+  <text x="816" y="410" text-anchor="end" class="footer">Generated from Locust attack simulation (tests/locust_attack.py) · 2 NGINX workers · 4096M RAM limit</text>
 </svg>
