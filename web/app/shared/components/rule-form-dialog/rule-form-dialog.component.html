@@ -17,7 +17,14 @@
 
     <!-- Content -->
     <mat-dialog-content class="rule-dialog-content">
-        <div class="mode-switcher-bar">
+        <div class="mode-switcher-bar" [class.mode-switcher-bar-split]="isView">
+            @if (isView) {
+            <button mat-stroked-button type="button" class="ai-explain-btn" id="rule-dialog-ai-explain-btn"
+                [disabled]="aiLoading()" (click)="explainWithAi()">
+                <mat-icon class="ai-btn-icon">auto_awesome</mat-icon>
+                <span>{{ 'RULECAT.RULE_DIALOG.AI.EXPLAIN_BTN' | translate }}</span>
+            </button>
+            }
             <mat-button-toggle-group [value]="editMode" (change)="onEditModeChange($event.value)"
                 aria-label="Edit mode" id="rule-dialog-mode-toggle" class="mode-toggle-group">
                 <mat-button-toggle value="basic" id="rule-mode-basic-btn">
@@ -36,6 +43,47 @@
                 }
             </mat-button-toggle-group>
         </div>
+
+        @if (isView && (aiLoading() || aiErrorKey() || aiResult())) {
+        <div class="ai-panel-wrapper">
+            @if (aiLoading()) {
+            <div class="ai-loading-card" id="rule-ai-loading-card" role="status">
+                <mat-spinner diameter="20"></mat-spinner>
+                <span>{{ 'RULECAT.RULE_DIALOG.AI.ANALYZING' | translate }}</span>
+            </div>
+            } @else if (aiErrorKey(); as errKey) {
+            <div class="ai-error-banner" id="rule-ai-error-banner" role="alert">
+                <mat-icon>error_outline</mat-icon>
+                <span>{{ errKey | translate }}</span>
+                <button mat-icon-button type="button" class="ai-dismiss-btn ai-error-dismiss"
+                    (click)="dismissAiResult()"
+                    [matTooltip]="'RULECAT.RULE_DIALOG.AI.DISMISS' | translate"
+                    [attr.aria-label]="'RULECAT.RULE_DIALOG.AI.DISMISS' | translate">
+                    <mat-icon>close</mat-icon>
+                </button>
+            </div>
+            } @else if (aiResult(); as result) {
+            <div class="ai-result-card" id="rule-ai-result-card">
+                <div class="ai-result-header">
+                    <div class="ai-result-title">
+                        <mat-icon class="ai-spark-icon">auto_awesome</mat-icon>
+                        <span>{{ 'RULECAT.RULE_DIALOG.AI.RESULT_TITLE' | translate }}</span>
+                    </div>
+                    <div class="ai-result-meta">
+                        <span class="ai-model-badge">{{ result.provider ? (result.provider + ' · ') : '' }}{{ result.model }}</span>
+                        <button mat-icon-button type="button" class="ai-dismiss-btn"
+                            (click)="dismissAiResult()"
+                            [matTooltip]="'RULECAT.RULE_DIALOG.AI.DISMISS' | translate"
+                            [attr.aria-label]="'RULECAT.RULE_DIALOG.AI.DISMISS' | translate">
+                            <mat-icon>close</mat-icon>
+                        </button>
+                    </div>
+                </div>
+                <p class="ai-explanation-text">{{ result.explanation }}</p>
+            </div>
+            }
+        </div>
+        }
 
         @if (editMode === 'basic') {
         <form [formGroup]="form" class="rule-form">

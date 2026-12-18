@@ -12,6 +12,13 @@ class TransactionAnalyzeRequestSchema(Schema):
     lang = fields.String(load_default="en_US")
 
 
+class RuleExplainRequestSchema(Schema):
+    """Schema for validating AI security rule explanation requests."""
+
+    rule = fields.Dict(required=True)
+    lang = fields.String(load_default="en_US")
+
+
 class AiModelsRequestSchema(Schema):
     """Schema for listing available models from an AI provider."""
 

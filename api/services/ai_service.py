@@ -38,10 +38,14 @@ MAX_OUTPUT_TOKENS = {
     "suggest_allow": 768,
 }
 
+RULE_EXPLAIN_TEMPLATE = "explain_rule.j2"
+RULE_EXPLAIN_MAX_OUTPUT_TOKENS = 512
+
 # Only these request headers are sent to the AI provider (allowlist).
 PROMPT_REQUEST_HEADERS = {"host", "user-agent", "content-type", "referer", "origin", "accept"}
 PROMPT_MAX_FIELD_CHARS = 500
 PROMPT_MAX_BODY_CHARS = 1000
+PROMPT_MAX_RULE_RAW_CHARS = 3000
 
 
 def _get_ai_templates_dir() -> str:
@@ -215,6 +219,33 @@ class AiService:
             "model": self.model,
             "explanation": str(parsed.get("explanation") or "").strip(),
             "secrule": parsed.get("secrule") or None,
+        }
+
+    def explain_rule(
+        self,
+        rule: Dict[str, Any],
+        lang: str = "en_US",
+    ) -> Dict[str, Any]:
+        """Explain a ModSecurity / SecLang security rule using the configured AI provider."""
+        if not self.api_key:
+            raise AiConfigError("AI API key is not configured")
+
+        compact = self._compact_rule(rule)
+        prompt = self._build_rule_prompt(compact, lang)
+
+        if self.provider == "gemini":
+            parsed = self._call_gemini(prompt, RULE_EXPLAIN_MAX_OUTPUT_TOKENS)
+        else:
+            parsed = self._call_openai_compatible(
+                OPENAI_COMPATIBLE_URLS[self.provider],
+                prompt,
+                RULE_EXPLAIN_MAX_OUTPUT_TOKENS,
+            )
+
+        return {
+            "provider": self.provider,
+            "model": self.model,
+            "explanation": str(parsed.get("explanation") or "").strip(),
         }
 
     def _call_gemini(self, prompt: str, max_tokens: int) -> Dict[str, Any]:
@@ -435,4 +466,33 @@ class AiService:
         return _AI_JINJA_ENV.get_template(template_name).render(
             language_name=language_name,
             tx_json=tx_json,
+        )
+
+    @classmethod
+    def _compact_rule(cls, rule: Dict[str, Any]) -> Dict[str, Any]:
+        """Keep only the rule fields relevant for explanation."""
+        compact = {
+            "code": rule.get("code") if rule.get("code") not in (None, "") else rule.get("_id"),
+            "schema_type": rule.get("schema_type"),
+            "action": rule.get("action"),
+            "phase": rule.get("phase"),
+            "severity": rule.get("severity"),
+            "msg": cls._truncate(rule.get("msg"), PROMPT_MAX_FIELD_CHARS),
+            "comment": cls._truncate(rule.get("comment"), PROMPT_MAX_FIELD_CHARS),
+            "scope": rule.get("scope"),
+            "condition": cls._truncate(rule.get("condition"), PROMPT_MAX_FIELD_CHARS),
+            "tags": rule.get("tags"),
+            "logging": rule.get("logging"),
+            "auditLog": rule.get("auditLog"),
+            "raw": cls._truncate(rule.get("raw"), PROMPT_MAX_RULE_RAW_CHARS),
+        }
+        return cls._drop_empty(compact)
+
+    @staticmethod
+    def _build_rule_prompt(rule: Dict[str, Any], lang: str) -> str:
+        language_name = "Portuguese (pt-BR)" if str(lang).startswith("pt") else "English (en-US)"
+        rule_json = json.dumps(rule, ensure_ascii=False, separators=(",", ":"))
+        return _AI_JINJA_ENV.get_template(RULE_EXPLAIN_TEMPLATE).render(
+            language_name=language_name,
+            rule_json=rule_json,
         )

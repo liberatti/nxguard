@@ -856,7 +856,15 @@
       "SECTION_IDENTITY": "Rule Identity & Action",
       "SECTION_CONDITION": "Inspection Condition",
       "ADD_BUTTON": "Add Rule",
-      "SAVE_BUTTON": "Save Rule"
+      "SAVE_BUTTON": "Save Rule",
+      "AI": {
+        "EXPLAIN_BTN": "Explain with AI",
+        "ANALYZING": "Analyzing security rule with AI...",
+        "RESULT_TITLE": "AI Rule Explanation",
+        "DISMISS": "Dismiss explanation",
+        "NOT_CONFIGURED": "AI API key is not configured. Set it in Global Configuration.",
+        "ERROR": "Failed to explain the security rule with the AI provider."
+      }
     },
     "NOTIFICATIONS": {
       "SAVED": "Rule category saved successfully",
@@ -985,5 +993,35 @@
       "RATE_LIMIT": "Rate Limit",
       "MTLS": "mTLS Verification"
     }
+  },
+  "ERROR_DIALOG": {
+    "TITLE_BLOCKED": "Request Blocked",
+    "TITLE_VALIDATION": "Validation Error",
+    "TITLE_FORBIDDEN": "Access Denied",
+    "TITLE_NOT_FOUND": "Resource Not Found",
+    "TITLE_SERVER": "Server Error",
+    "TITLE_REQUEST": "Request Error",
+    "SUBTITLE_SECURITY": "Blocked by security enforcement before reaching the application",
+    "SUBTITLE_VALIDATION": "One or more submitted fields failed validation",
+    "SUBTITLE_GENERIC": "The server could not complete this request",
+    "DESC_BLOCKED_WAF": "This request matched an active Web Application Firewall (ModSecurity/OWASP CRS) rule and was blocked. Use the Request ID below to inspect the triggered rule in the Threat Detection Log.",
+    "DESC_BLOCKED_SENSOR": "This request was blocked by a security sensor policy (GeoIP or IP Reputation). Use the Request ID below to review the event in the Threat Detection Log.",
+    "DESC_BLOCKED_UPSTREAM": "The request passed gateway inspection, but the upstream service rejected it with an HTTP 403 response.",
+    "DESC_BLOCKED_GENERIC": "This request was blocked by gateway security controls. Use the Request ID below to investigate the event in the Threat Detection Log.",
+    "DESC_FORBIDDEN": "You do not have permission to perform this action.",
+    "DESC_NOT_FOUND": "The requested resource does not exist or may have been removed.",
+    "DESC_SERVER": "An unexpected error occurred on the server while processing the request.",
+    "DESC_GENERIC": "Review the request details below or try again.",
+    "LABEL_BLOCKED_BY": "Blocked By",
+    "LABEL_HTTP_STATUS": "HTTP Status",
+    "LABEL_REQUEST_ID": "Request ID",
+    "LABEL_MESSAGE": "Message",
+    "VALIDATION_FIELDS": "Invalid Fields",
+    "FIELD_COUNT": "{{ count }} field(s)",
+    "RAW_JSON": "Technical Details (JSON)",
+    "BTN_COPY_ID": "Copy Request ID",
+    "BTN_COPY_JSON": "Copy JSON",
+    "BTN_COPIED": "Copied",
+    "BTN_INSPECT_LOGS": "Inspect in Logs"
   }
 }

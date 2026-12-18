@@ -7,7 +7,11 @@ from api.middleware.controllers.base_controller import (
     response_error,
     response_error_parse,
 )
-from api.model.ai_model import AiModelsRequestSchema, TransactionAnalyzeRequestSchema
+from api.model.ai_model import (
+    AiModelsRequestSchema,
+    RuleExplainRequestSchema,
+    TransactionAnalyzeRequestSchema,
+)
 from api.services.ai_service import (
     AiConfigError,
     AiService,
@@ -32,6 +36,29 @@ def analyze_transaction() -> Response:
         result = service.analyze_transaction(
             transaction=payload["transaction"],
             mode=payload["mode"],
+            lang=payload.get("lang", "en_US"),
+        )
+        return response_data(result)
+    except AiConfigError as exc:
+        return response_error(msg="AI_NOT_CONFIGURED", details=str(exc), code=503)
+    except AiUpstreamError as exc:
+        return response_error(msg="AI_UPSTREAM_ERROR", details=str(exc), code=502)
+
+
+@routes.route("/explain-rule", methods=["POST"])
+@has_any_authority(authorities=["viewer", "superuser"])
+def explain_rule() -> Response:
+    """Explain a ModSecurity / SecLang security rule using the configured AI provider."""
+    schema = RuleExplainRequestSchema()
+    try:
+        payload = schema.load(request.json or {})
+    except ValidationError as err:
+        return response_error_parse(err)
+
+    service = AiService()
+    try:
+        result = service.explain_rule(
+            rule=payload["rule"],
             lang=payload.get("lang", "en_US"),
         )
         return response_data(result)

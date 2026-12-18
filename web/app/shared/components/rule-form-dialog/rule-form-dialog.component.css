@@ -66,6 +66,136 @@
     margin-bottom: 12px;
 }
 
+.mode-switcher-bar-split {
+    justify-content: space-between;
+    align-items: center;
+    gap: 12px;
+    flex-wrap: wrap;
+}
+
+.ai-explain-btn {
+    height: 36px;
+    border-color: rgba(37, 99, 235, 0.35);
+    color: var(--primary, #2563eb);
+    transition: background-color 0.15s ease, border-color 0.15s ease;
+}
+
+.ai-explain-btn:hover:not(:disabled) {
+    background-color: rgba(37, 99, 235, 0.08);
+    border-color: var(--primary, #2563eb);
+}
+
+.ai-btn-icon {
+    font-size: 18px;
+    width: 18px;
+    height: 18px;
+}
+
+.ai-panel-wrapper {
+    margin-bottom: 14px;
+}
+
+.ai-loading-card {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+    padding: 16px;
+    border-radius: 8px;
+    background: var(--bg-subtle, #f8fafc);
+    border: 1px dashed #cbd5e1;
+    color: #475569;
+    font-size: 0.875rem;
+}
+
+.ai-error-banner {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 8px 12px;
+    border-radius: 8px;
+    background: #fef2f2;
+    border: 1px solid #fecaca;
+    color: #b91c1c;
+    font-size: 0.85rem;
+}
+
+.ai-error-dismiss {
+    margin-left: auto;
+    color: #b91c1c;
+}
+
+.ai-result-card {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    padding: 12px 14px;
+    border-radius: 8px;
+    background: var(--bg-subtle, #f8fafc);
+    border: 1px solid #cbd5e1;
+}
+
+.ai-result-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    flex-wrap: wrap;
+}
+
+.ai-result-title {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 0.875rem;
+    font-weight: 700;
+    color: var(--text-default, #0f172a);
+}
+
+.ai-result-meta {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+}
+
+.ai-spark-icon {
+    font-size: 18px;
+    width: 18px;
+    height: 18px;
+    color: var(--primary, #2563eb);
+}
+
+.ai-model-badge {
+    font-family: var(--font-mono, monospace);
+    font-size: 0.72rem;
+    padding: 2px 8px;
+    border-radius: 999px;
+    background: #e2e8f0;
+    color: #334155;
+}
+
+.ai-dismiss-btn {
+    width: 28px;
+    height: 28px;
+    padding: 2px;
+    line-height: 24px;
+    color: var(--text-muted, #64748b);
+}
+
+.ai-dismiss-btn mat-icon {
+    font-size: 18px;
+    width: 18px;
+    height: 18px;
+}
+
+.ai-explanation-text {
+    margin: 0;
+    font-size: 0.875rem;
+    line-height: 1.55;
+    color: var(--text-default, #1e293b);
+    white-space: pre-line;
+}
+
 .mode-toggle-group {
     height: 36px;
     align-items: center;

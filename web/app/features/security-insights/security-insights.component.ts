@@ -635,7 +635,6 @@ export class SecurityInsightsComponent implements OnInit, OnDestroy {
 
         const bandwidthCanvas = document.getElementById('insights-bandwidth-chart') as HTMLCanvasElement | null;
         if (bandwidthCanvas) {
-            const ctxB = bandwidthCanvas.getContext('2d');
             const points = this.insights.timeline || [];
             const labels = points.map((p) =>
                 this.insights?.granularity === 'day' ? p.bucket.slice(0, 10) : (p.bucket.slice(11, 16) || p.bucket)
@@ -643,54 +642,26 @@ export class SecurityInsightsComponent implements OnInit, OnDestroy {
             const bytesIn = points.map((p) => Number(p.bytes_in || 0));
             const bytesOut = points.map((p) => Number(p.bytes_out || 0));
 
-            let bgIn: string | CanvasGradient = 'rgba(2, 132, 199, 0.15)';
-            let bgOut: string | CanvasGradient = 'rgba(16, 185, 129, 0.15)';
-            if (ctxB) {
-                const gradientIn = ctxB.createLinearGradient(0, 0, 0, 220);
-                gradientIn.addColorStop(0, 'rgba(2, 132, 199, 0.28)');
-                gradientIn.addColorStop(0.7, 'rgba(2, 132, 199, 0.05)');
-                gradientIn.addColorStop(1, 'rgba(2, 132, 199, 0.0)');
-                bgIn = gradientIn;
-
-                const gradientOut = ctxB.createLinearGradient(0, 0, 0, 220);
-                gradientOut.addColorStop(0, 'rgba(16, 185, 129, 0.28)');
-                gradientOut.addColorStop(0.7, 'rgba(16, 185, 129, 0.05)');
-                gradientOut.addColorStop(1, 'rgba(16, 185, 129, 0.0)');
-                bgOut = gradientOut;
-            }
-
             this.bandwidthChart = new Chart(bandwidthCanvas, {
-                type: 'line',
+                type: 'bar',
                 data: {
                     labels,
                     datasets: [
                         {
                             label: this.translate.instant('SECURITY_INSIGHTS.PANELS.BYTES_IN'),
                             data: bytesIn,
-                            borderColor: '#0284c7',
-                            backgroundColor: bgIn,
-                            fill: true,
-                            tension: 0.35,
-                            borderWidth: 2,
-                            pointRadius: 0,
-                            pointHoverRadius: 5,
-                            pointHoverBackgroundColor: '#0284c7',
-                            pointHoverBorderColor: '#ffffff',
-                            pointHoverBorderWidth: 2,
+                            backgroundColor: '#0284c7',
+                            hoverBackgroundColor: '#0369a1',
+                            borderRadius: 3,
+                            maxBarThickness: 28,
                         },
                         {
                             label: this.translate.instant('SECURITY_INSIGHTS.PANELS.BYTES_OUT'),
                             data: bytesOut,
-                            borderColor: '#10b981',
-                            backgroundColor: bgOut,
-                            fill: true,
-                            tension: 0.35,
-                            borderWidth: 2,
-                            pointRadius: 0,
-                            pointHoverRadius: 5,
-                            pointHoverBackgroundColor: '#10b981',
-                            pointHoverBorderColor: '#ffffff',
-                            pointHoverBorderWidth: 2,
+                            backgroundColor: '#10b981',
+                            hoverBackgroundColor: '#059669',
+                            borderRadius: 3,
+                            maxBarThickness: 28,
                         },
                     ],
                 },
@@ -707,7 +678,7 @@ export class SecurityInsightsComponent implements OnInit, OnDestroy {
                         },
                     },
                     scales: {
-                        x: { grid: { color: 'rgba(0, 0, 0, 0.04)' }, ticks: { maxTicksLimit: 8 } },
+                        x: { grid: { display: false }, ticks: { maxTicksLimit: 8 } },
                         y: {
                             beginAtZero: true,
                             ticks: {

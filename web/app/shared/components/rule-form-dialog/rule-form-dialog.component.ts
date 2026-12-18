@@ -1,5 +1,6 @@
-import { Component, Inject, OnInit } from '@angular/core';
+import { Component, Inject, OnDestroy, OnInit, signal } from '@angular/core';
 import { CommonModule } from '@angular/common';
+import { finalize, Subscription } from 'rxjs';
 import { AbstractControl, FormControl, FormGroup, FormsModule, ReactiveFormsModule, ValidationErrors, Validators } from '@angular/forms';
 import { MAT_DIALOG_DATA, MatDialogModule, MatDialogRef } from '@angular/material/dialog';
 import { MatFormFieldModule } from '@angular/material/form-field';
@@ -10,10 +11,12 @@ import { MatIconModule } from '@angular/material/icon';
 import { MatButtonToggleModule } from '@angular/material/button-toggle';
 import { MatTooltipModule } from '@angular/material/tooltip';
 import { MatChipsModule } from '@angular/material/chips';
+import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
 import { MatSnackBar, MatSnackBarModule } from '@angular/material/snack-bar';
 import { Clipboard, ClipboardModule } from '@angular/cdk/clipboard';
 import { HighlightModule } from 'ngx-highlightjs';
 import { TranslatePipe, TranslateService } from '@ngx-translate/core';
+import { AiService, RuleExplainResult } from 'app/services/ai.service';
 
 export interface RuleDialogData {
     rule?: any;
@@ -52,6 +55,7 @@ export interface ParsedRawSummary {
         MatButtonToggleModule,
         MatTooltipModule,
         MatChipsModule,
+        MatProgressSpinnerModule,
         MatSnackBarModule,
         ClipboardModule,
         HighlightModule,
@@ -60,11 +64,15 @@ export interface ParsedRawSummary {
     templateUrl: './rule-form-dialog.component.html',
     styleUrl: './rule-form-dialog.component.css'
 })
-export class RuleFormDialogComponent implements OnInit {
+export class RuleFormDialogComponent implements OnInit, OnDestroy {
     isEdit = false;
     isView = false;
     copied = false;
     editMode: 'basic' | 'advanced' | 'json' = 'basic';
+    readonly aiLoading = signal<boolean>(false);
+    readonly aiResult = signal<RuleExplainResult | null>(null);
+    readonly aiErrorKey = signal<string | null>(null);
+    private aiSub?: Subscription;
 
     commonScopes: string[] = [
         'REQUEST_URI',
@@ -139,7 +147,8 @@ export class RuleFormDialogComponent implements OnInit {
         @Inject(MAT_DIALOG_DATA) public data: RuleDialogData,
         private clipboard: Clipboard,
         private snackBar: MatSnackBar,
-        private translate: TranslateService
+        private translate: TranslateService,
+        private aiService: AiService
     ) {}
 
     ngOnInit(): void {
@@ -584,6 +593,43 @@ export class RuleFormDialogComponent implements OnInit {
         };
 
         this.dialogRef.close(result);
+    }
+
+    ngOnDestroy(): void {
+        this.aiSub?.unsubscribe();
+    }
+
+    explainWithAi(): void {
+        if (this.aiLoading()) {
+            return;
+        }
+        const rulePayload = this.data?.rule || this.form.getRawValue();
+        this.aiLoading.set(true);
+        this.aiErrorKey.set(null);
+        this.aiResult.set(null);
+
+        const lang = this.translate.getCurrentLang() || this.translate.getFallbackLang() || 'en_US';
+        this.aiSub?.unsubscribe();
+        this.aiSub = this.aiService.explainRule(rulePayload, lang).pipe(
+            finalize(() => this.aiLoading.set(false))
+        ).subscribe({
+            next: (res: RuleExplainResult) => {
+                this.aiResult.set(res);
+            },
+            error: (err: any) => {
+                const apiMsg = err?.error?.message;
+                if (apiMsg === 'AI_NOT_CONFIGURED' || err?.status === 503) {
+                    this.aiErrorKey.set('RULECAT.RULE_DIALOG.AI.NOT_CONFIGURED');
+                } else {
+                    this.aiErrorKey.set('RULECAT.RULE_DIALOG.AI.ERROR');
+                }
+            }
+        });
+    }
+
+    dismissAiResult(): void {
+        this.aiResult.set(null);
+        this.aiErrorKey.set(null);
     }
 
     onCancel(): void {

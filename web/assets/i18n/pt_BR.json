@@ -856,7 +856,15 @@
       "SECTION_IDENTITY": "Identificação e Ação",
       "SECTION_CONDITION": "Condição de Inspeção",
       "ADD_BUTTON": "Adicionar Regra",
-      "SAVE_BUTTON": "Salvar Regra"
+      "SAVE_BUTTON": "Salvar Regra",
+      "AI": {
+        "EXPLAIN_BTN": "Explicar com IA",
+        "ANALYZING": "Analisando regra de segurança com IA...",
+        "RESULT_TITLE": "Explicação da Regra por IA",
+        "DISMISS": "Fechar explicação",
+        "NOT_CONFIGURED": "A chave de API de IA não está configurada. Defina-a na Configuração Global.",
+        "ERROR": "Falha ao explicar a regra de segurança com o provedor de IA."
+      }
     },
     "NOTIFICATIONS": {
       "SAVED": "Categoria de regra salva com sucesso",
@@ -985,5 +993,35 @@
       "RATE_LIMIT": "Rate Limit",
       "MTLS": "Verificação mTLS"
     }
+  },
+  "ERROR_DIALOG": {
+    "TITLE_BLOCKED": "Requisição Bloqueada",
+    "TITLE_VALIDATION": "Erro de Validação",
+    "TITLE_FORBIDDEN": "Acesso Negado",
+    "TITLE_NOT_FOUND": "Recurso Não Encontrado",
+    "TITLE_SERVER": "Erro no Servidor",
+    "TITLE_REQUEST": "Erro na Requisição",
+    "SUBTITLE_SECURITY": "Bloqueada pela camada de segurança antes de chegar à aplicação",
+    "SUBTITLE_VALIDATION": "Um ou mais campos enviados não passaram na validação",
+    "SUBTITLE_GENERIC": "O servidor não conseguiu concluir esta requisição",
+    "DESC_BLOCKED_WAF": "Esta requisição acionou uma regra ativa do WAF (ModSecurity/OWASP CRS) e foi bloqueada. Use o Request ID abaixo para inspecionar a regra no Log de Detecção de Ameaças.",
+    "DESC_BLOCKED_SENSOR": "Esta requisição foi bloqueada por uma política do sensor (GeoIP ou Reputação de IP). Use o Request ID abaixo para consultar o evento no Log de Detecção de Ameaças.",
+    "DESC_BLOCKED_UPSTREAM": "A requisição passou pela inspeção do gateway, mas o serviço upstream retornou HTTP 403.",
+    "DESC_BLOCKED_GENERIC": "Esta requisição foi bloqueada pelos controles de segurança do gateway. Use o Request ID abaixo para investigar o evento no Log de Detecção de Ameaças.",
+    "DESC_FORBIDDEN": "Você não tem permissão para executar esta ação.",
+    "DESC_NOT_FOUND": "O recurso solicitado não existe ou pode ter sido removido.",
+    "DESC_SERVER": "Ocorreu um erro inesperado no servidor ao processar a requisição.",
+    "DESC_GENERIC": "Revise os detalhes da requisição abaixo ou tente novamente.",
+    "LABEL_BLOCKED_BY": "Bloqueado Por",
+    "LABEL_HTTP_STATUS": "Status HTTP",
+    "LABEL_REQUEST_ID": "Request ID",
+    "LABEL_MESSAGE": "Mensagem",
+    "VALIDATION_FIELDS": "Campos Inválidos",
+    "FIELD_COUNT": "{{ count }} campo(s)",
+    "RAW_JSON": "Detalhes Técnicos (JSON)",
+    "BTN_COPY_ID": "Copiar Request ID",
+    "BTN_COPY_JSON": "Copiar JSON",
+    "BTN_COPIED": "Copiado",
+    "BTN_INSPECT_LOGS": "Ver no Log"
   }
 }
