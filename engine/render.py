@@ -55,6 +55,8 @@ def clean(data, output_dir=config.BASE_PATH, test=False):
         for pattern in [
             f"{output_dir}/keystore/test-*",
             f"{conf_dir}/*",
+            f"{output_dir}/modsec/coreruleset/test-BASE-CRS.policy",
+            f"{output_dir}/modsec/coreruleset/test-SENSOR-*.policy",
         ]:
             # logger.info(f"[{output_dir}] - [MUST ENABLE] Cleanup pattern: {pattern}")
             for file_path in glob.glob(pattern):
@@ -114,18 +116,135 @@ def _generate_certificates(
         )
 
 
+def _extract_rule_ids(rules: list) -> set:
+    """Extracts unique integer ModSecurity rule IDs from rule dictionaries."""
+    rule_ids = set()
+    for r in rules or []:
+        if not isinstance(r, dict):
+            continue
+        code = r.get("code")
+        if isinstance(code, int):
+            rule_ids.add(code)
+        elif isinstance(code, str) and code.strip().isdigit():
+            rule_ids.add(int(code.strip()))
+        raw = r.get("raw")
+        if isinstance(raw, str) and raw:
+            for match in re.findall(r"\bid\s*:\s*(\d+)\b", raw):
+                rule_ids.add(int(match))
+    return rule_ids
+
+
+def _compress_rule_ids(rule_ids) -> list:
+    """Collapses strictly consecutive integer rule IDs into 'start-end' tokens."""
+    sorted_ids = sorted(set(int(x) for x in rule_ids))
+    if not sorted_ids:
+        return []
+    tokens = []
+    start = prev = sorted_ids[0]
+    for rid in sorted_ids[1:]:
+        if rid == prev + 1:
+            prev = rid
+            continue
+        tokens.append(str(start) if start == prev else f"{start}-{prev}")
+        start = prev = rid
+    tokens.append(str(start) if start == prev else f"{start}-{prev}")
+    return tokens
+
+
+def _chunk_remove_id_lines(tokens: list, chunk_size: int = 20) -> list:
+    """Groups SecRuleRemoveById tokens into space-separated lines."""
+    return [
+        " ".join(tokens[i:i + chunk_size])
+        for i in range(0, len(tokens), chunk_size)
+    ]
+
+
+def _load_ordered_categories(data: dict) -> list:
+    """Loads rule categories ordered by seq once, including concatenated raw text and rule IDs."""
+    categories = []
+    snapshot_cats = data.get("categories")
+    if isinstance(snapshot_cats, list):
+        ordered_snapshot = sorted(
+            snapshot_cats,
+            key=lambda item: (item.get("seq") is None, item.get("seq") or 0),
+        )
+        for c in ordered_snapshot:
+            c_copy = dict(c)
+            rules = c_copy.get("rules") or []
+            c_copy["rules_text"] = "\n\n".join(
+                r["raw"].strip()
+                for r in rules
+                if isinstance(r, dict) and r.get("raw") and r["raw"].strip()
+            ) + "\n"
+            c_copy["rule_ids"] = _extract_rule_ids(rules)
+            categories.append(c_copy)
+    else:
+        with RuleCategoryDao() as dao:
+            ordered_cats = dao.get_all(order_by="seq")
+            with RuleDao() as rule_dao:
+                for c in ordered_cats["data"]:
+                    c_copy = dict(c)
+                    rules = rule_dao.get_by_category(c["_id"])
+                    c_copy["rules_text"] = "\n\n".join(
+                        r["raw"].strip()
+                        for r in rules
+                        if r.get("raw") and r["raw"].strip()
+                    ) + "\n"
+                    c_copy["rule_ids"] = _extract_rule_ids(rules)
+                    categories.append(c_copy)
+    return categories
+
+
+def _sensor_category_names(sensor: dict) -> set:
+    return {
+        cat if isinstance(cat, str) else (cat.get("name") or cat.get("_id"))
+        for cat in sensor.get("categories", [])
+    }
+
+
 def _generate_sensors(
     env: Environment, output_dir: str, data: dict, test: bool
 ) -> None:
-    """Generates Lua sensor configuration files for LuaJIT."""
+    """Compiles shared base CRS policy once at http level and generates lightweight per-sensor overrides."""
     logger.info(f"[{output_dir}] - Generate sensor")
     prefix = "test-" if test else ""
+
+    sensors = data.get("sensors") or []
+    if not sensors:
+        data["base_modsec_policy_file"] = None
+        return
 
     conf = data.get("config") or {}
     ipxa = conf.get("ipxa") if isinstance(conf, dict) else {}
     ipxa = ipxa or {}
 
-    for sensor in data["sensors"]:
+    all_sensor_cats = set()
+    for sensor in sensors:
+        all_sensor_cats |= _sensor_category_names(sensor)
+
+    ordered_categories = _load_ordered_categories(data)
+    base_categories = [
+        c for c in ordered_categories
+        if bool(c.get("system")) or c.get("name") in all_sensor_cats
+    ]
+
+    base_policy_path = f"{output_dir}/modsec/coreruleset/{prefix}BASE-CRS.policy"
+    _render_template_to_file(
+        env,
+        "modsec/modsec_base.j2",
+        base_policy_path,
+        {
+            "config": conf,
+            "categories": [
+                {"name": c["name"], "rules": c["rules_text"]}
+                for c in base_categories
+            ],
+        },
+    )
+    data["base_modsec_policy_file"] = base_policy_path
+
+    os.makedirs(f"{config.LUA_LIBS_PATH}/nxguard/sensors", exist_ok=True)
+    for sensor in sensors:
         sensor_name = sensor["render_name"]
         security = sensor.get("security") or {}
         geo_codes = security.get("geo_codes") or []
@@ -155,14 +274,23 @@ def _generate_sensors(
         exclusions = sensor.get("exclusion") or sensor.get("exclusions") or []
         if isinstance(exclusions, str):
             exclusions = [x.strip() for x in exclusions.split(",") if x.strip()]
-        chunk_size = 10
-        exclusion_lists = [
-            ",".join(
-                f"ctl:ruleRemoveById={str(x).strip()}"
-                for x in exclusions[i:i + chunk_size]
-            )
-            for i in range(0, len(exclusions), chunk_size)
-        ]
+        explicit_exclusion_ids = {
+            int(str(x).strip())
+            for x in exclusions
+            if str(x).strip().isdigit()
+        }
+
+        sensor_cats = _sensor_category_names(sensor)
+        enabled_ids = set()
+        disabled_ids = set()
+        for c in base_categories:
+            if bool(c.get("system")) or c.get("name") in sensor_cats:
+                enabled_ids |= c["rule_ids"]
+            else:
+                disabled_ids |= c["rule_ids"]
+
+        final_remove_ids = (disabled_ids - enabled_ids) | explicit_exclusion_ids
+        remove_id_lines = _chunk_remove_id_lines(_compress_rule_ids(final_remove_ids))
 
         trusted_ipsets = []
         for t in trusted:
@@ -183,54 +311,11 @@ def _generate_sensors(
                     "outbound"
                 ],
                 "paranoia_level": sensor["inspection"]["level"],
-                "exclusion_lists": exclusion_lists,
+                "remove_id_lines": remove_id_lines,
                 "trusted_ipsets": trusted_ipsets,
             }
         )
-        os.makedirs(f"{config.LUA_LIBS_PATH}/nxguard/sensors", exist_ok=True)
 
-        sensor_cats = {
-            cat if isinstance(cat, str) else (cat.get("name") or cat.get("_id"))
-            for cat in sensor.get("categories", [])
-        }
-        categories = []
-
-        snapshot_cats = data.get("categories")
-        if isinstance(snapshot_cats, list):
-            ordered_snapshot = sorted(
-                snapshot_cats,
-                key=lambda item: (item.get("seq") is None, item.get("seq") or 0),
-            )
-            for c in ordered_snapshot:
-                if bool(c.get("system")) or c.get("name") in sensor_cats:
-                    c_copy = dict(c)
-                    rules = c_copy.get("rules") or []
-                    c_copy["rules"] = "\n\n".join(
-                        r["raw"].strip()
-                        for r in rules
-                        if isinstance(r, dict) and r.get("raw") and r["raw"].strip()
-                    ) + "\n"
-                    categories.append(c_copy)
-        else:
-            with RuleCategoryDao() as dao:
-                ordered_cats = dao.get_all(order_by="seq")
-                with RuleDao() as rule_dao:
-                    for c in ordered_cats["data"]:
-                        if bool(c.get("system")) or c.get("name") in sensor_cats:
-                            rules = rule_dao.get_by_category(c["_id"])
-                            c.update(
-                                {
-                                    "rules": "\n\n".join(
-                                        r["raw"].strip()
-                                        for r in rules
-                                        if r.get("raw") and r["raw"].strip()
-                                    )
-                                    + "\n"
-                                }
-                            )
-                            categories.append(c)
-
-        sensor.update({"categories": categories})
         _render_template_to_file(
             env,
             "modsec/modsec_sensor.j2",
@@ -415,12 +500,14 @@ def _generate_services(
                     )
 
         if has_sensor:
-            audit_dir = f"{output_dir}/logs/audit-{svc_name}"
+            audit_root = f"{output_dir}/logs/audit"
+            audit_dir = f"{audit_root}/{svc_name}"
             os.makedirs(audit_dir, exist_ok=True)
-            try:
-                os.chmod(audit_dir, 0o777)
-            except OSError:
-                pass
+            for dpath in (audit_root, audit_dir):
+                try:
+                    os.chmod(dpath, 0o777)
+                except OSError:
+                    pass
             service["service_policy_file"] = (
                 f"{output_dir}/modsec/conf/{prefix}SERVICE-{svc_name}.policy"
             )

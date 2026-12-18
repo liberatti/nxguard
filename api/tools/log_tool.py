@@ -442,7 +442,7 @@ class LogParserTool:
                             except Exception:
                                 pass
 
-                        time.sleep(0.2)
+                        time.sleep(0.4)
 
             except Exception as e:
                 logger.error(f"Continuous tailing exception on {file_path}: {e}")
@@ -529,6 +529,93 @@ class LogParserTool:
         logger.info(f"Concurrent audit watcher on {dir_path} stopped")
 
     @classmethod
+    def follow_audit_root(cls, root_dir: str, cache):
+        """Continuously ingests ModSecurity Concurrent JSON audit files across all service subdirectories."""
+        cur_thread = threading.current_thread()
+        setattr(cur_thread, "active", True)
+        logger.info(f"Starting concurrent audit root watcher on {root_dir}")
+        failed_since: Dict[str, float] = {}
+
+        while getattr(cur_thread, "active", True):
+            if not os.path.isdir(root_dir):
+                time.sleep(0.5)
+                continue
+
+            found_files = False
+            batch: List[Dict[str, Any]] = []
+            try:
+                now = time.time()
+                with os.scandir(root_dir) as root_entries:
+                    svc_entries = [
+                        entry for entry in root_entries
+                        if entry.is_dir(follow_symlinks=False)
+                    ]
+
+                for svc_entry in svc_entries:
+                    if not getattr(cur_thread, "active", True):
+                        break
+                    svc_dir = svc_entry.path
+                    svc_name = svc_entry.name
+                    try:
+                        with os.scandir(svc_dir) as it:
+                            if next(it, None) is None:
+                                continue
+                    except OSError:
+                        continue
+
+                    for dirpath, _dirnames, filenames in os.walk(svc_dir, topdown=False):
+                        if not getattr(cur_thread, "active", True):
+                            break
+                        for fname in filenames:
+                            found_files = True
+                            full_path = os.path.join(dirpath, fname)
+                            try:
+                                with open(full_path, "r", encoding="utf-8", errors="replace") as f:
+                                    content = f.read()
+                            except OSError:
+                                continue
+
+                            parsed = cls.audit_log(content)
+                            if parsed:
+                                items = parsed if isinstance(parsed, list) else [parsed]
+                                for rec in items:
+                                    if isinstance(rec, dict):
+                                        rec["_service_hint"] = svc_name
+                                batch.extend(items)
+                                failed_since.pop(full_path, None)
+                                try:
+                                    os.remove(full_path)
+                                except OSError:
+                                    pass
+                                if len(batch) >= 250:
+                                    cls._push_audit_batch(cache, batch)
+                                    batch = []
+                            else:
+                                first_fail = failed_since.setdefault(full_path, now)
+                                if now - first_fail > 5.0:
+                                    failed_since.pop(full_path, None)
+                                    try:
+                                        os.remove(full_path)
+                                    except OSError:
+                                        pass
+
+                        if dirpath != svc_dir:
+                            try:
+                                if not os.listdir(dirpath) and now - os.path.getmtime(dirpath) > 120:
+                                    os.rmdir(dirpath)
+                            except OSError:
+                                pass
+
+                if batch:
+                    cls._push_audit_batch(cache, batch)
+            except Exception as e:
+                logger.error(f"Concurrent audit root watcher exception on {root_dir}: {e}")
+
+            time.sleep(0.02 if found_files else 0.5)
+
+        logger.info(f"Concurrent audit root watcher on {root_dir} stopped")
+
+    @classmethod
     def _parse_and_cache_lines(cls, log_type: str, lines: List[str], cache):
         """Parses a batch of lines and updates the shared memory cache atomically."""
         parser = {
@@ -572,7 +659,7 @@ class LogParserTool:
         setattr(cur_thread, "active", True)
         logger.info(f"Start merge transaction for {service_name}")
 
-        default_service = cls._get_service_info(service_name)
+        default_service = None if service_name == "global" else cls._get_service_info(service_name)
         pending_access: Dict[str, tuple[Dict[str, Any], int]] = {}
         pending_audit: Dict[str, tuple[Dict[str, Any], int]] = {}
         logging_mode, logging_conf = "local", None
@@ -580,7 +667,7 @@ class LogParserTool:
 
         while getattr(cur_thread, "active", True):
             now = time.time()
-            if now - last_config_check >= 2.0:
+            if now - last_config_check >= 5.0:
                 logging_mode, logging_conf = cls._get_logging_config()
                 last_config_check = now
 
@@ -781,33 +868,37 @@ class LogParserTool:
         default_service: Optional[Dict[str, str]] = None,
     ) -> Dict[str, Any]:
         """Combines correlated access and audit records, or formats standalone logs into transactions."""
+        audit_copy = dict(audit) if isinstance(audit, dict) else None
+        aud_hint = audit_copy.pop("_service_hint", None) if audit_copy is not None else None
+        effective_default = cls._get_service_info(aud_hint) if aud_hint else default_service
+
         if not access:
-            return cls._format_standalone_audit(audit, default_service) if audit else {}
+            return cls._format_standalone_audit(audit_copy, effective_default) if audit_copy else {}
 
         merged = dict(access)
         if not merged.get("service") or not merged["service"].get("name"):
-            merged["service"] = default_service
+            merged["service"] = effective_default
 
-        if not audit:
+        if not audit_copy:
             return merged
 
-        if audit.get("destination"):
-            aud_dest = audit["destination"]
+        if audit_copy.get("destination"):
+            aud_dest = audit_copy["destination"]
             if not merged.get("destination", {}).get("ip") and _is_ip(
                 aud_dest.get("ip")
             ):
                 merged.setdefault("destination", {})["ip"] = aud_dest["ip"]
 
-        if audit.get("audit"):
-            merged["audit"] = audit["audit"]
+        if audit_copy.get("audit"):
+            merged["audit"] = audit_copy["audit"]
 
         rbl_score = _to_int(
             (merged.get("reputation") or {}).get("score", merged.get("score", 0)), 0
         )
-        modsec_score = _to_int(audit.get("score", 0), 0)
+        modsec_score = _to_int(audit_copy.get("score", 0), 0)
         merged["score"] = rbl_score + modsec_score
 
-        cls._merge_audit_http(merged, audit.get("http"))
+        cls._merge_audit_http(merged, audit_copy.get("http"))
 
         status_code = _to_int(
             merged.get("http", {}).get("response", {}).get("status_code"), 200

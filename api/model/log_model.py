@@ -9,7 +9,6 @@ class LogCache:
     def __init__(self, maxsize: int = 50000):
         self.access_log: queue.Queue = queue.Queue(maxsize=maxsize)
         self.audit_log: queue.Queue = queue.Queue(maxsize=maxsize)
-        self.error_log: queue.Queue = queue.Queue(maxsize=maxsize)
         self.lock = threading.Lock()
 
     def push_many(self, log_type: str, records: List[Any]) -> None:
@@ -18,8 +17,6 @@ class LogCache:
             target = self.access_log
         elif log_type == "AUDIT":
             target = self.audit_log
-        elif log_type == "ERROR":
-            target = self.error_log
         else:
             return
 
@@ -40,8 +37,6 @@ class LogCache:
             target = self.access_log
         elif log_type == "AUDIT":
             target = self.audit_log
-        elif log_type == "ERROR":
-            target = self.error_log
         else:
             return []
 

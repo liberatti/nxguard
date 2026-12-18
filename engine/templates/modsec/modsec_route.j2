@@ -1,5 +1,6 @@
 # ROUTE CONFIGURATION
 {%- if monitor_only %}
+SecRuleEngine DetectionOnly
 SecAction "id:10000,phase:1,pass,nolog,noauditlog,t:none,ctl:ruleEngine=DetectionOnly"
 {%- else %}
 SecAction "id:10000,phase:1,pass,nolog,noauditlog,t:none,ctl:ruleEngine=On"

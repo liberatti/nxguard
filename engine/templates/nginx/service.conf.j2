@@ -49,9 +49,8 @@ server {
   proxy_hide_header {{ header.name }};
   {%- endfor %}
 
-  modsecurity on;
-  modsecurity_transaction_id "$request_id";
   {% if service_policy_file %}
+  modsecurity_transaction_id "$request_id";
   modsecurity_rules_file {{service_policy_file}};
   {% endif %}
 
@@ -69,6 +68,7 @@ server {
   {% endif %}
 
   location ^~ /.well-known/acme-challenge/ {
+    modsecurity off;
     default_type "text/plain";
     proxy_redirect off;
     proxy_pass http://acme;
@@ -108,11 +108,14 @@ server {
     access_by_lua_file {{BASE_PATH}}/luajit/share/lua/5.1/nxguard/sensors/{{r.sensor.render_name}}.lua;
     {% endif %}
 
+    {%- if r.sensor and r.sensor_policy_file %}
+    modsecurity on;
     {%- if r.route_policy_file %}
     modsecurity_rules_file {{r.route_policy_file }};
     {% endif %}
-    {%- if r.sensor and r.sensor_policy_file %}
     modsecurity_rules_file {{r.sensor_policy_file }};
+    {%- else %}
+    modsecurity off;
     {% endif %}
 
     {%- if r.type == 'UPSTREAM' and r.upstream and r.upstream.render_name %}
@@ -140,10 +143,12 @@ server {
 
   error_page 404 403 500 502 503 504 @custom_error;
   location @custom_error {
+    modsecurity off;
     content_by_lua_file {{BASE_PATH}}/luajit/share/lua/5.1/nxguard/handlers/error_handler.lua;
   }
 
   location @rate_limited {
+    modsecurity off;
     add_header X-RateLimit-Triggered true;
     return 429;
   }

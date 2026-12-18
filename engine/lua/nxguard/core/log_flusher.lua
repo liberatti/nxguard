@@ -44,51 +44,33 @@ local function requeue_batch(entries)
 end
 
 local function flush_to_file(base_path)
+    local log_path = string.format("%s/logs/access.log", base_path)
     for _ = 1, MAX_BATCHES_PER_TICK do
         local batch, exhausted = pop_batch(MAX_BATCH_SIZE, MAX_BATCH_BYTES)
         if #batch == 0 then
             break
         end
 
-        local lines_by_service = {}
-        local raw_by_service = {}
-
+        local lines = {}
         for i = 1, #batch do
             local item = batch[i]
             local tab_pos = item:find("\t", 1, true)
-            local service, json_line
-            if tab_pos then
-                service = item:sub(1, tab_pos - 1)
-                json_line = item:sub(tab_pos + 1)
-            else
-                service = "default"
-                json_line = item
-            end
-
-            local lines = lines_by_service[service]
-            if not lines then
-                lines = {}
-                lines_by_service[service] = lines
-                raw_by_service[service] = {}
-            end
-            lines[#lines + 1] = json_line
-            raw_by_service[service][#raw_by_service[service] + 1] = item
+            lines[i] = tab_pos and item:sub(tab_pos + 1) or item
         end
 
-        for service, lines in pairs(lines_by_service) do
-            local log_path = string.format("%s/logs/access-%s.log", base_path, service)
-            local file, err = io.open(log_path, "a")
-            if file then
-                local write_ok, write_err = file:write(table.concat(lines, "\n"), "\n")
-                file:close()
-                if not write_ok then
-                    ngx.log(ngx.ERR, "Failed to write log file: ", log_path, " error: ", write_err)
-                    requeue_batch(raw_by_service[service])
-                end
-            else
-                ngx.log(ngx.ERR, "Failed to open log file: ", log_path, " error: ", err)
-                requeue_batch(raw_by_service[service])
+        local file, err = io.open(log_path, "a")
+        if file then
+            local write_ok, write_err = file:write(table.concat(lines, "\n"), "\n")
+            file:close()
+            if not write_ok then
+                ngx.log(ngx.ERR, "Failed to write log file: ", log_path, " error: ", write_err)
+                requeue_batch(batch)
+                break
             end
+        else
+            ngx.log(ngx.ERR, "Failed to open log file: ", log_path, " error: ", err)
+            requeue_batch(batch)
+            break
         end
 
         if exhausted then

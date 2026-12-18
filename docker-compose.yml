@@ -58,8 +58,8 @@ services:
       - /opt/nxguard/logs:rw,noexec,nosuid,size=128m,mode=1777
     ports:
       - 5000:5000
-      - 8080:80
-      - 8443:443
+      - 80:80
+      - 443:443
     volumes:
       - "./api:/opt/nxguard/admin/api"
       - "./data:/data"
@@ -69,4 +69,4 @@ services:
     deploy:
       resources:
         limits:
-          memory: 4096M
+          memory: 1024M

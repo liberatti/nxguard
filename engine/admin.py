@@ -11,52 +11,35 @@ from api.middleware.logging_manager import logger
 
 import engine.render as c_render
 from api.repository.config_repository import ConfigBackupDao, ConfigDao
-from api.tools.service_watcher import ServiceWatcher
+from api.tools.service_watcher import LogWatcher
 from config import BASE_PATH
 
-ACTIVE_WATCHERS = {}
+_LOG_WATCHER = LogWatcher()
 
 
 def sync_watchers(conf):
-    """Synchronizes log watchers for all configured services."""
-    if not conf or "services" not in conf:
-        return
-
-    services = conf.get("services", [])
-    current_service_names = set()
-
-    for svc in services:
-        if not svc.get("active", True):
-            continue
-        svc_name = svc.get("render_name") or (
-            f"{svc.get('name')}_{svc.get('_id')}" if svc.get("_id") else svc.get("name")
-        )
-        current_service_names.add(svc_name)
-        if svc_name not in ACTIVE_WATCHERS:
+    """Starts or stops the global O(1) log watcher based on active services."""
+    services = (conf or {}).get("services", [])
+    has_active = any(svc.get("active", True) for svc in services)
+    if has_active:
+        if not _LOG_WATCHER.is_running():
             try:
-                watcher = ServiceWatcher(svc)
-                watcher.start()
-                ACTIVE_WATCHERS[svc_name] = watcher
+                _LOG_WATCHER.start()
             except Exception as e:
-                logger.error(f"Failed to start ServiceWatcher for {svc_name}: {e}")
-
-    for svc_name in list(ACTIVE_WATCHERS.keys()):
-        if svc_name not in current_service_names:
-            try:
-                ACTIVE_WATCHERS[svc_name].stop()
-            except Exception as e:
-                logger.warning(f"Error stopping watcher for {svc_name}: {e}")
-            del ACTIVE_WATCHERS[svc_name]
+                logger.error(f"Failed to start global LogWatcher: {e}")
+    elif _LOG_WATCHER.is_running():
+        try:
+            _LOG_WATCHER.stop()
+        except Exception as e:
+            logger.warning(f"Error stopping global LogWatcher: {e}")
 
 
 def stop_watchers():
-    """Stops all running log watchers."""
-    for svc_name, watcher in list(ACTIVE_WATCHERS.items()):
-        try:
-            watcher.stop()
-        except Exception as e:
-            logger.warning(f"Error stopping watcher for {svc_name}: {e}")
-    ACTIVE_WATCHERS.clear()
+    """Stops the global log watcher."""
+    try:
+        _LOG_WATCHER.stop()
+    except Exception as e:
+        logger.warning(f"Error stopping global LogWatcher: {e}")
 
 
 def validate(conf):
@@ -76,7 +59,17 @@ def validate(conf):
         )
         stdout, stderr = result.communicate()
         if result.returncode != 0:
-            msg = {"status": "error", "message": stderr.decode().split("\n")}
+            err_lines = [
+                line for line in stderr.decode(errors="replace").splitlines() if line.strip()
+            ]
+            if not err_lines:
+                if result.returncode < 0:
+                    err_lines = [
+                        f"nginx validation process terminated by signal {-result.returncode} (possible OOM kill)"
+                    ]
+                else:
+                    err_lines = [f"nginx validation failed with exit code {result.returncode}"]
+            msg = {"status": "error", "message": err_lines}
             logger.error(msg)
             return msg
     finally:

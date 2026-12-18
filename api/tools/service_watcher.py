@@ -1,85 +1,57 @@
 import threading
 from api.middleware.logging_manager import logger
-from api.tools.log_tool import LogParserTool
 from api.model.log_model import LogCache
+from api.tools.log_tool import LogParserTool
 from config import LOGS_PATH
 
 
-class ServiceWatcher:
-    def __init__(self, service):
-        self.service = service
+class LogWatcher:
+    """Global O(1) log ingestion supervisor running 3 fixed background threads."""
+
+    def __init__(self):
         self.w_threads = []
         self.cache = LogCache()
+
+    def is_running(self) -> bool:
+        return any(t.is_alive() for t in self.w_threads)
 
     def stop(self):
         if not self.w_threads:
             return
-        service_name = self.service.get("render_name") or (
-            f"{self.service.get('name')}_{self.service.get('_id')}"
-            if self.service.get("_id")
-            else self.service.get("name")
-        )
-        logger.info(f"[stop watcher] {service_name}")
+        logger.info("[stop watcher] global")
         for t in self.w_threads:
             setattr(t, "active", False)
 
         for t in self.w_threads:
             if t.is_alive():
-                t.join(timeout=1.0)
+                t.join(timeout=2.0)
         self.w_threads = []
 
     def start(self):
-        service_name = self.service.get("render_name") or (
-            f"{self.service.get('name')}_{self.service.get('_id')}"
-            if self.service.get("_id")
-            else self.service.get("name")
-        )
-        logger.info(f"[start watcher] {service_name}")
+        logger.info("[start watcher] global")
         self.stop()
         cache = self.cache
 
-        access_log = threading.Thread(
+        access_watcher = threading.Thread(
             target=LogParserTool.follow_file,
-            args=(
-                f"{LOGS_PATH}/access-{service_name}.log",
-                "ACCESS",
-                cache,
-            ),
+            args=(f"{LOGS_PATH}/access.log", "ACCESS", cache),
+            name="access-watcher",
             daemon=True,
         )
-        self.w_threads.append(access_log)
-
-        error_log = threading.Thread(
-            target=LogParserTool.follow_file,
-            args=(
-                f"{LOGS_PATH}/error-{service_name}.log",
-                "ERROR",
-                cache,
-            ),
+        audit_watcher = threading.Thread(
+            target=LogParserTool.follow_audit_root,
+            args=(f"{LOGS_PATH}/audit", cache),
+            name="audit-watcher",
             daemon=True,
         )
-        self.w_threads.append(error_log)
-
-        audit_log = threading.Thread(
-            target=LogParserTool.follow_audit_dir,
-            args=(
-                f"{LOGS_PATH}/audit-{service_name}",
-                cache,
-            ),
-            daemon=True,
-        )
-        self.w_threads.append(audit_log)
-
-        merge = threading.Thread(
+        merge_worker = threading.Thread(
             target=LogParserTool.merge_transactions,
-            args=(
-                service_name,
-                cache,
-            ),
+            args=("global", cache),
+            name="merge-worker",
             daemon=True,
         )
-        self.w_threads.append(merge)
 
+        self.w_threads = [access_watcher, audit_watcher, merge_worker]
         for thread in self.w_threads:
             setattr(thread, "active", True)
             thread.start()

@@ -1,0 +1,72 @@
+# MODSEC Base Config (compiled once at http level) =================================
+SecPcreMatchLimit 100000
+SecPcreMatchLimitRecursion 100000
+SecDataDir /tmp/modsec
+SecRequestBodyAccess On
+SecRequestBodyLimitAction Reject
+SecResponseBodyAccess On
+SecResponseBodyLimitAction ProcessPartial
+SecResponseBodyMimeType text/plain text/html text/xml application/json
+SecArgumentSeparator &
+SecCookieFormat 0
+SecCollectionTimeout 600
+SecAuditEngine RelevantOnly
+SecAuditLogRelevantStatus "^(?:5|4(?!04))"
+SecAuditLogParts {{ ((config.logging and config.logging.audit_log_parts) or 'ABHF') | upper | trim }}
+SecAuditLogFormat JSON
+SecAuditLogType Concurrent
+SecAuditLogDirMode 0775
+SecAuditLogFileMode 0664
+SecDebugLogLevel 0
+
+SecDefaultAction "phase:1,log,auditlog,pass"
+SecDefaultAction "phase:2,log,auditlog,pass"
+SecComponentSignature "OWASP_CRS/4.25.2"
+SecAction "id:900010,phase:1,pass,nolog,noauditlog,t:none,setvar:tx.enforce_bodyproc_urlencoded=1"
+SecAction "id:900990,phase:1,pass,nolog,noauditlog,t:none,setvar:tx.crs_setup_version=400"
+
+SecAuditLog /dev/null
+SecRuleEngine On
+SecRule TX:/^MSC_/ "!@streq 0" "id:50,phase:1,deny,nolog,t:none,msg:'ModSecurity internal error flagged: %{MATCHED_VAR_NAME}'"
+SecRule MULTIPART_UNMATCHED_BOUNDARY "!@eq 0" "id:51,phase:1,deny,log,t:none,msg:'Multipart parser detected a possible unmatched boundary.'"
+SecRule REQUEST_METHOD "!@rx ^(?:GET|HEAD|OPTIONS)$" "id:52,phase:1,pass,nolog,t:none,chain"
+  SecRule REQUEST_HEADERS:Content-Length "!@streq 0" "chain"
+  SecRule REQUEST_HEADERS:Content-Type "(?:application(?:/soap\+|/)|text/)xml" "t:none,t:lowercase,ctl:requestBodyProcessor=XML"
+SecRule REQUEST_METHOD "!@rx ^(?:GET|HEAD|OPTIONS)$" "id:53,phase:1,pass,nolog,t:none,chain"
+  SecRule REQUEST_HEADERS:Content-Length "!@streq 0" "chain"
+  SecRule REQUEST_HEADERS:Content-Type "(?:application|text)/(?:[\w\.\-]+\+)?json" "t:none,t:lowercase,ctl:requestBodyProcessor=JSON"
+SecRule REQBODY_ERROR "!@eq 0" "id:55,severity:2,phase:2,deny,log,auditlog,t:none,msg:'Failed to parse request body.',logdata:'%{reqbody_error_msg}'"
+
+# Safe fallback anomaly thresholds (overridden by per-sensor 901100/901110)
+SecRule &TX:inbound_anomaly_score_threshold "@eq 0" "id:10050,phase:1,pass,nolog,setvar:'tx.inbound_anomaly_score_threshold=5'"
+SecRule &TX:outbound_anomaly_score_threshold "@eq 0" "id:10051,phase:1,pass,nolog,setvar:'tx.outbound_anomaly_score_threshold=5'"
+
+# REQUEST-901-INITIALIZATION
+SecRule &TX:sampling_percentage "@eq 0" "id:901130,phase:1,pass,nolog,ver:'OWASP_CRS/4.25.2',setvar:'tx.sampling_percentage=100'"
+SecRule &TX:critical_anomaly_score "@eq 0" "id:901140,phase:1,pass,nolog,ver:'OWASP_CRS/4.25.2',setvar:'tx.critical_anomaly_score=5'"
+SecRule &TX:error_anomaly_score "@eq 0" "id:901141,phase:1,pass,nolog,ver:'OWASP_CRS/4.25.2',setvar:'tx.error_anomaly_score=4'"
+SecRule &TX:warning_anomaly_score "@eq 0" "id:901142,phase:1,pass,nolog,ver:'OWASP_CRS/4.25.2',setvar:'tx.warning_anomaly_score=3'"
+SecRule &TX:notice_anomaly_score "@eq 0" "id:901143,phase:1,pass,nolog,ver:'OWASP_CRS/4.25.2',setvar:'tx.notice_anomaly_score=2'"
+SecRule &TX:do_reput_block "@eq 0" "id:901150,phase:1,pass,nolog,ver:'OWASP_CRS/4.25.2',setvar:'tx.do_reput_block=0'"
+SecRule &TX:reput_block_duration "@eq 0" "id:901152,phase:1,pass,nolog,ver:'OWASP_CRS/4.25.2',setvar:'tx.reput_block_duration=300'"
+SecRule &TX:allowed_request_content_type_charset "@eq 0" "id:901168,phase:1,pass,nolog,ver:'OWASP_CRS/4.25.2',setvar:'tx.allowed_request_content_type_charset=utf-8|iso-8859-1|iso-8859-15|windows-1252'"
+SecRule &TX:restricted_headers "@eq 0" "id:901165,phase:1,pass,nolog,ver:'OWASP_CRS/4.25.2',setvar:'tx.restricted_headers=/accept-charset/ /content-encoding/ /proxy/ /lock-token/ /content-range/ /if/'"
+SecRule &TX:static_extensions "@eq 0" "id:901166,phase:1,pass,nolog,ver:'OWASP_CRS/4.25.2',setvar:'tx.static_extensions=/.jpg/ /.jpeg/ /.png/ /.gif/ /.js/ /.css/ /.ico/ /.svg/ /.webp/'"
+SecRule &TX:enforce_bodyproc_urlencoded "@eq 0" "id:901167,phase:1,pass,nolog,ver:'OWASP_CRS/4.25.2',setvar:'tx.enforce_bodyproc_urlencoded=0'"
+SecRule &TX:crs_validate_utf8_encoding "@eq 0" "id:901169,phase:1,pass,nolog,ver:'OWASP_CRS/4.25.2',setvar:'tx.crs_validate_utf8_encoding=1'"
+SecRule &TX:monitor_anomaly_score "@eq 0" "id:901170,phase:1,pass,nolog,ver:'OWASP_CRS/4.25.2',setvar:'tx.monitor_anomaly_score=0'"
+SecAction "id:901200,phase:1,pass,t:none,nolog,ver:'OWASP_CRS/4.25.2',setvar:'tx.blocking_inbound_anomaly_score=0',setvar:'tx.detection_inbound_anomaly_score=0',setvar:'tx.inbound_anomaly_score_pl1=0',setvar:'tx.inbound_anomaly_score_pl2=0',setvar:'tx.inbound_anomaly_score_pl3=0',setvar:'tx.inbound_anomaly_score_pl4=0',setvar:'tx.sql_injection_score=0',setvar:'tx.xss_score=0',setvar:'tx.rfi_score=0',setvar:'tx.lfi_score=0',setvar:'tx.rce_score=0',setvar:'tx.php_injection_score=0',setvar:'tx.http_violation_score=0',setvar:'tx.session_fixation_score=0',setvar:'tx.blocking_outbound_anomaly_score=0',setvar:'tx.detection_outbound_anomaly_score=0',setvar:'tx.outbound_anomaly_score_pl1=0',setvar:'tx.outbound_anomaly_score_pl2=0',setvar:'tx.outbound_anomaly_score_pl3=0',setvar:'tx.outbound_anomaly_score_pl4=0',setvar:'tx.sql_error_match=0',setvar:'tx.anomaly_score=0'"
+SecRule REQUEST_HEADERS:User-Agent "@rx ^.*$" "id:901318,phase:1,pass,t:none,t:sha1,t:hexEncode,nolog,ver:'OWASP_CRS/4.25.2',setvar:'tx.ua_hash=%{MATCHED_VAR}'"
+SecAction "id:901321,phase:1,pass,t:none,nolog,ver:'OWASP_CRS/4.25.2',initcol:global=global,initcol:ip=%{remote_addr}_%{tx.ua_hash},setvar:'tx.real_ip=%{remote_addr}'"
+SecRule REQBODY_PROCESSOR "!@rx (?:URLENCODED|MULTIPART|XML|JSON)" "id:901340,phase:1,pass,nolog,noauditlog,msg:'Enabling body inspection',ctl:forceRequestBodyVariable=On,ver:'OWASP_CRS/4.25.2'"
+SecRule TX:enforce_bodyproc_urlencoded "@eq 1" "id:901350,phase:1,pass,t:none,t:urlDecodeUni,nolog,noauditlog,msg:'Enabling forced body inspection for ASCII content',ver:'OWASP_CRS/4.25.2',chain"
+SecRule REQBODY_PROCESSOR "!@rx (?:URLENCODED|MULTIPART|XML|JSON)" "ctl:requestBodyProcessor=URLENCODED"
+SecRule TX:executing_paranoia_level "@lt %{tx.blocking_paranoia_level}" "id:901500,phase:1,deny,status:500,t:none,log,msg:'Executing paranoia level configured is lower than the paranoia level itself. This is illegal. Blocking request. Aborting',ver:'OWASP_CRS/4.25.2'"
+
+####################################################################################
+# Categories (compiled once at http level)
+####################################################################################
+{%- for c in categories %}
+#### {{ c.name }} ##################################################################
+{{ c.rules }}
+{%- endfor %}

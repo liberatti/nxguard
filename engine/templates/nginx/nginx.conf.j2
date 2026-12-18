@@ -98,6 +98,9 @@ http {
   }
 
   proxy_next_upstream error timeout invalid_header http_500 http_502 http_503 http_504;
+  {% if base_modsec_policy_file %}
+  modsecurity_rules_file {{ base_modsec_policy_file }};
+  {% endif %}
   include upstreams.conf;
 
   server {

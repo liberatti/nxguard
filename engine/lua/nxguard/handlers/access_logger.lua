@@ -97,12 +97,10 @@ local log_data = {
 
 local json_line = cjson.encode(log_data)
 if json_line and log_buffer then
-    local service_file = ngx.var.service_render or ngx.var.service or "default"
-    local payload = service_file .. "\t" .. json_line
-    local len, err = log_buffer:rpush("queue", payload)
+    local len, err = log_buffer:rpush("queue", json_line)
     if not len and err == "no memory" then
         log_buffer:lpop("queue")
-        len, err = log_buffer:rpush("queue", payload)
+        len, err = log_buffer:rpush("queue", json_line)
     end
     if not len then
         ngx.log(ngx.ERR, "log buffer rpush failed: ", err)
