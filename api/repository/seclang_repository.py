@@ -83,6 +83,24 @@ class RuleDao(DuckDAO):
         rs = self._query(sql, (rule_code,), fetch=True)
         return self.to_dict(rs[0]) if rs else None
 
+    def get_next_custom_code(self, min_code: int = 11000, max_code: int = 11999) -> int:
+        """Returns the next available custom rule ID (max + 1) in [min_code, max_code]."""
+        sql = f"SELECT code FROM {self.table_name} WHERE code BETWEEN ? AND ?"
+        rs = self._query(sql, (min_code, max_code), fetch=True) or []
+        used = {int(row["code"]) for row in rs if row.get("code") is not None}
+        if not used:
+            return min_code
+
+        candidate = max(used) + 1
+        if candidate <= max_code:
+            return candidate
+
+        for num in range(min_code, max_code + 1):
+            if num not in used:
+                return num
+
+        raise ValueError(f"No available custom rule ID in range {min_code}-{max_code}")
+
     def get_by_category(self, category_id: str) -> List[Dict[str, Any]]:
         sql = f"SELECT * FROM {self.table_name} WHERE category_id = ? ORDER BY seq ASC"
         rs = self._query(sql, (category_id,), fetch=True)

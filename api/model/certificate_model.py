@@ -24,3 +24,4 @@ class CertificateSchema(Schema):
     provider = fields.String(required=False)
     force_renew = fields.Boolean(required=False, load_default=False, dump_default=False)
     in_use = fields.Integer(required=False, dump_only=True)
+    metadata = fields.Dict(required=False, allow_none=True)

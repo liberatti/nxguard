@@ -9,6 +9,7 @@ import requests
 
 import config
 from api.repository.config_repository import ConfigDao
+from api.repository.seclang_repository import RuleDao
 
 logger = logging.getLogger(__name__)
 
@@ -33,7 +34,7 @@ PROMPT_TEMPLATES = {
 
 # Output token caps per mode: shorter generations return faster.
 MAX_OUTPUT_TOKENS = {
-    "explain": 256,
+    "explain": 320,
     "suggest_block": 768,
     "suggest_allow": 768,
 }
@@ -205,7 +206,12 @@ class AiService:
 
         sanitized = self._sanitize_transaction(transaction)
         compact = self._compact_transaction(sanitized)
-        prompt = self._build_prompt(compact, mode, lang)
+        next_rule_id = (
+            self._get_next_custom_rule_id()
+            if mode in ("suggest_allow", "suggest_block")
+            else None
+        )
+        prompt = self._build_prompt(compact, mode, lang, next_rule_id=next_rule_id)
         max_tokens = MAX_OUTPUT_TOKENS[mode]
 
         if self.provider == "gemini":
@@ -429,9 +435,12 @@ class AiService:
                 "severity": message.get("severity"),
             })
 
+        waf_mode = audit.get("mode") or transaction.get("audit_mode")
         compact = {
             "action": transaction.get("action"),
             "blocked_by": transaction.get("blocked_by"),
+            "waf_mode": waf_mode,
+            "is_interrupted": audit.get("is_interrupted"),
             "score": transaction.get("score"),
             "route": transaction.get("route_name"),
             "source_ip": source.get("ip"),
@@ -457,7 +466,17 @@ class AiService:
         return value
 
     @staticmethod
-    def _build_prompt(transaction: Dict[str, Any], mode: str, lang: str) -> str:
+    def _get_next_custom_rule_id() -> int:
+        with RuleDao() as rule_dao:
+            return rule_dao.get_next_custom_code()
+
+    @staticmethod
+    def _build_prompt(
+        transaction: Dict[str, Any],
+        mode: str,
+        lang: str,
+        next_rule_id: Optional[int] = None,
+    ) -> str:
         language_name = "Portuguese (pt-BR)" if str(lang).startswith("pt") else "English (en-US)"
         tx_json = json.dumps(transaction, ensure_ascii=False, separators=(",", ":"))
         template_name = PROMPT_TEMPLATES.get(mode)
@@ -466,6 +485,7 @@ class AiService:
         return _AI_JINJA_ENV.get_template(template_name).render(
             language_name=language_name,
             tx_json=tx_json,
+            next_rule_id=next_rule_id,
         )
 
     @classmethod

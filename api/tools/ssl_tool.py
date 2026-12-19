@@ -2,13 +2,13 @@ import re
 import time
 from collections import OrderedDict
 from datetime import datetime, timedelta
-from typing import Dict, List, Optional, Union
+from typing import Any, Dict, List, Optional, Union
 import josepy as jose
 from acme import challenges, client, crypto_util, messages
 from cryptography import x509
 from cryptography.hazmat.backends import default_backend
 from cryptography.hazmat.primitives import serialization
-from cryptography.hazmat.primitives.asymmetric import rsa
+from cryptography.hazmat.primitives.asymmetric import ec, ed448, ed25519, rsa
 from cryptography.hazmat.primitives.hashes import SHA256
 from cryptography.x509.oid import NameOID
 
@@ -253,15 +253,32 @@ class SSLTool:
         certificate_dict.update(SSLTool.extract_info_from_crt(server_cert))
         return certificate_dict
 
+    @staticmethod
+    def _extract_public_key_info(crt: x509.Certificate) -> Dict[str, Any]:
+        public_key = crt.public_key()
+        if isinstance(public_key, rsa.RSAPublicKey):
+            return {"key_type": "RSA", "key_size": public_key.key_size}
+        if isinstance(public_key, ec.EllipticCurvePublicKey):
+            curve_name = getattr(public_key.curve, "name", None)
+            return {
+                "key_type": f"EC ({curve_name})" if curve_name else "EC",
+                "key_size": public_key.key_size,
+            }
+        if isinstance(public_key, ed25519.Ed25519PublicKey):
+            return {"key_type": "Ed25519", "key_size": 256}
+        if isinstance(public_key, ed448.Ed448PublicKey):
+            return {"key_type": "Ed448", "key_size": 448}
+        return {"key_type": type(public_key).__name__, "key_size": None}
+
     @classmethod
     def extract_info_from_crt(cls, crt: x509.Certificate) -> Dict:
-        """Extract information from a certificate.
+        """Extract basic and X.509 metadata information from a certificate.
 
         Args:
             crt: Certificate to extract information from
 
         Returns:
-            Dictionary containing certificate subjects, validity dates
+            Dictionary containing certificate subjects, validity dates, and metadata
         """
         if not crt:
             raise ValueError("Certificate object is None or invalid")
@@ -279,11 +296,89 @@ class SSLTool:
         except x509.extensions.ExtensionNotFound:
             pass
 
+        issuer_cns = crt.issuer.get_attributes_for_oid(NameOID.COMMON_NAME)
+        issuer_cn = issuer_cns[0].value if issuer_cns else None
+
+        try:
+            basic_constraints = crt.extensions.get_extension_for_class(
+                x509.BasicConstraints
+            )
+            is_ca = bool(basic_constraints.value.ca)
+        except x509.extensions.ExtensionNotFound:
+            is_ca = False
+
+        not_before_raw = (
+            crt.not_valid_before_utc
+            if hasattr(crt, "not_valid_before_utc")
+            else crt.not_valid_before
+        )
+        not_after_raw = (
+            crt.not_valid_after_utc
+            if hasattr(crt, "not_valid_after_utc")
+            else crt.not_valid_after
+        )
+        sig_oid = crt.signature_algorithm_oid
+        sig_alg = getattr(sig_oid, "_name", None) or sig_oid.dotted_string
+        key_info = cls._extract_public_key_info(crt)
+
+        metadata = {
+            "subject": crt.subject.rfc4514_string(),
+            "issuer": crt.issuer.rfc4514_string(),
+            "issuer_cn": issuer_cn,
+            "serial_number": format(crt.serial_number, "X"),
+            "fingerprint_sha256": ":".join(
+                f"{b:02X}" for b in crt.fingerprint(SHA256())
+            ),
+            "signature_algorithm": sig_alg,
+            "key_type": key_info["key_type"],
+            "key_size": key_info["key_size"],
+            "version": f"v{crt.version.value + 1}",
+            "is_ca": is_ca,
+        }
+
         return {
             "subjects": list(OrderedDict.fromkeys(subjects)),
-            "not_before": replace_tz(crt.not_valid_before).replace(microsecond=0),
-            "not_after": replace_tz(crt.not_valid_after).replace(microsecond=0),
+            "not_before": replace_tz(not_before_raw).replace(microsecond=0),
+            "not_after": replace_tz(not_after_raw).replace(microsecond=0),
+            "metadata": metadata,
         }
+
+    @classmethod
+    def ensure_extracted_info(cls, cert: Dict) -> bool:
+        """Populates missing basic certificate fields and X.509 metadata from PEM.
+
+        Returns True when fields were extracted/updated on the provided dict.
+        """
+        pem = cert.get("certificate") if isinstance(cert, dict) else None
+        if not pem or not isinstance(pem, str):
+            return False
+
+        needs_extraction = (
+            not cert.get("not_before")
+            or not cert.get("not_after")
+            or not cert.get("subjects")
+            or not cert.get("metadata")
+        )
+        if not needs_extraction:
+            return False
+
+        try:
+            crt = cls.crt_from_pem(pem)
+            info = cls.extract_info_from_crt(crt)
+        except Exception as exc:
+            logger.warning(
+                f"Failed to extract metadata from certificate '{cert.get('name')}': {exc}"
+            )
+            return False
+
+        if not cert.get("subjects"):
+            cert["subjects"] = info["subjects"]
+        if not cert.get("not_before"):
+            cert["not_before"] = info["not_before"]
+        if not cert.get("not_after"):
+            cert["not_after"] = info["not_after"]
+        cert["metadata"] = info["metadata"]
+        return True
 
 
 class SSLLetsEncryptTool:

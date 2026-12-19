@@ -3,9 +3,9 @@ import {MatTableDataSource, MatTableModule} from '@angular/material/table';
 import {MatPaginatorModule, PageEvent} from '@angular/material/paginator';
 import {MatDialog} from '@angular/material/dialog';
 import {TranslatePipe, TranslateService} from '@ngx-translate/core';
-import moment from 'moment';
 import {DefaultPageMeta, PageMeta} from 'app/models/shared';
 import {ConfirmDialogComponent} from 'app/shared/components/confirm-dialog/confirm-dialog.component';
+import {CertificateDetailsDialogComponent} from 'app/features/certificates/dialogs/certificate-details-dialog/certificate-details-dialog.component';
 import {Certificate} from 'app/models/certificate';
 import {CertificateService} from 'app/services/certificate.service';
 import {NotificationService} from 'app/services/notification.service';
@@ -115,10 +115,12 @@ export class CertificateListComponent implements OnInit {
         });
     }
 
-    getStatusTip(e: Certificate) {
-        let format = this.translateService.instant('FORMAT.DISPLAY.DATETIME');
-        return `not_after: ${moment(e.not_after).format(format)}
-        not_before: ${moment(e.not_before).format(format)}`
+    openDetailsDialog(element: Certificate): void {
+        this.confirmDialog.open(CertificateDetailsDialogComponent, {
+            data: { certificate: element },
+            width: '640px',
+            maxWidth: '95vw',
+        });
     }
 
     onCertificateRenew(hostname_id: string) {

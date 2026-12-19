@@ -24,6 +24,15 @@ from config import TZ
 routes = Blueprint("certificate", __name__)
 
 
+def _compute_certificate_status(cert: dict, now_dt: datetime) -> str:
+    if cert.get("force_renew"):
+        return "EXPIRED"
+    not_after = cert.get("not_after")
+    if not_after and isinstance(not_after, datetime):
+        return "EXPIRED" if replace_tz(not_after) < now_dt else "VALID"
+    return "VALID"
+
+
 @routes.after_request
 def after(response: Response) -> Response:
     """
@@ -60,6 +69,11 @@ def get(certificate_id: str) -> Response:
     with CertificateDao() as dao, ServiceDao() as dao_service:
         certificate = dao.get_by_id(certificate_id)
         if certificate:
+            if SSLTool.ensure_extracted_info(certificate):
+                dao.update_by_id(certificate_id, certificate)
+            certificate["status"] = _compute_certificate_status(
+                certificate, replace_tz(datetime.now())
+            )
             certificate["in_use"] = dao_service.count_by_certificate_id(certificate_id)
             return response_data(certificate, schema=dao.schema)
         return response_error_404()
@@ -81,13 +95,9 @@ def search() -> Response:
             counts = dao_service.count_by_certificate_ids()
             renew_date = replace_tz(datetime.now())
             for cert in result["data"]:
-                is_expired = False
-                not_after = cert.get("not_after")
-                if cert.get("force_renew"):
-                    is_expired = True
-                elif not_after and isinstance(not_after, datetime):
-                    is_expired = replace_tz(not_after) < renew_date
-                cert["status"] = "EXPIRED" if is_expired else "VALID"
+                if SSLTool.ensure_extracted_info(cert) and cert.get("_id") is not None:
+                    dao.update_by_id(cert["_id"], cert)
+                cert["status"] = _compute_certificate_status(cert, renew_date)
                 cert_id = cert.get("_id")
                 cert["in_use"] = (
                     counts.get(cert_id, counts.get(str(cert_id), 0))
@@ -146,6 +156,7 @@ def save() -> Response:
                     "not_after": self_crt["not_after"],
                     "force_renew": True,
                     "provider": dto["provider"],
+                    "metadata": self_crt.get("metadata"),
                 }
                 pk = dao.persist(crt)
 
@@ -201,6 +212,7 @@ def update(certificate_id: str) -> Response:
                     "not_after": self_crt["not_after"],
                     "force_renew": True,
                     "provider": dto["provider"],
+                    "metadata": self_crt.get("metadata"),
                 }
                 dao.update_by_id(certificate_id, crt)
 

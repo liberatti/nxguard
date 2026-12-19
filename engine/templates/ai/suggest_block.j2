@@ -6,7 +6,7 @@ Strict SecRule formatting rules:
 - Prefer a single, standalone SecRule whenever possible: SecRule <TARGET> "<OPERATOR> <PATTERN>" "<ACTIONS>"
 - Only use 'chain' if multiple conditions are strictly required. If using 'chain', include 'chain' in the first SecRule actions (with id, phase, disruptive action, msg, severity) and omit id, phase, and disruptive actions from the chained SecRule line(s).
 - If formatting across multiple lines with '\', every action line ending with '\' inside the quotes MUST have a trailing comma before '\'.
-- The SecRule MUST use a rule id in the NXGuard custom range 11000-11999 (e.g. id:11000), and specify phase, action (block/deny), msg, and severity.
+- The SecRule MUST use the exact rule id {{ next_rule_id }} (id:{{ next_rule_id }}), which is the next free ID in the NXGuard custom range 11000-11999, and specify phase, disruptive action (block/deny), msg, and severity.
 
 Return ONLY a JSON object with this exact schema:
 {"explanation": "<string>", "secrule": "<string>"}

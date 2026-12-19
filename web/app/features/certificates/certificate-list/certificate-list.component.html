@@ -26,13 +26,18 @@
                 <tr mat-row *matRowDef="let row; columns: certificateDC;"></tr>
                 <ng-container matColumnDef="status">
                     <th mat-header-cell *matHeaderCellDef mat-sort-header> Status</th>
-                    <td mat-cell *matCellDef="let element" [matTooltip]="getStatusTip(element)">
-                        @if (element.status == 'VALID') {
-                            <mat-icon color="primary">security</mat-icon>
-                        } @else {
-                            <mat-icon color="warn">report_gmailerrorred</mat-icon> {{ element.status }}
-                        }
-
+                    <td mat-cell *matCellDef="let element">
+                        <button type="button"
+                                class="status-badge-btn"
+                                [class.valid]="element.status === 'VALID'"
+                                [class.expired]="element.status !== 'VALID'"
+                                (click)="openDetailsDialog(element)"
+                                [matTooltip]="'CERTIFICATE.DETAILS.CLICK_TO_VIEW' | translate"
+                                [attr.aria-label]="'CERTIFICATE.DETAILS.TITLE' | translate"
+                                id="certificate-status-{{element._id}}">
+                            <mat-icon class="status-badge-icon">{{ element.status === 'VALID' ? 'verified_user' : 'gpp_bad' }}</mat-icon>
+                            <span>{{ (element.status === 'VALID' ? 'CERTIFICATE.STATUS_VALID' : 'CERTIFICATE.STATUS_EXPIRED') | translate }}</span>
+                        </button>
                     </td>
                 </ng-container>
 

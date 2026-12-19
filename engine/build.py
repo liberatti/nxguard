@@ -231,8 +231,13 @@ def init_from_data(data_dir=None, data_file="init-data.json", data=None):
     if "certificates" in data:
         with CertificateDao() as dao:
             dao.delete_all()
-            dao.persist_many(data["certificates"])
-            logger.info(f"Certificates: {len(data['certificates'])}")
+            enriched_certs = []
+            for cert in data["certificates"]:
+                c_copy = dict(cert)
+                SSLTool.ensure_extracted_info(c_copy)
+                enriched_certs.append(c_copy)
+            dao.persist_many(enriched_certs)
+            logger.info(f"Certificates: {len(enriched_certs)}")
 
     if "sensors" in data:
         with SensorDao() as dao:
