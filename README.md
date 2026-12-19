@@ -120,7 +120,7 @@ Tested with **100 simultaneous users** over 1m on **4 NGINX workers** (`4096M` R
 
 ![NXGuard Attack Load Simulation](.github/pages/src/assets/locust_attack_benchmark.svg)
 
-* **Test Setup (`docker-compose.yml`):** NXGuard `main` (`4 NGINX workers`, `cpuset 0-3`, `4096M` RAM) compared against direct `perf-backend` (`nginx:alpine`, `2` replicas, `64M` RAM each) under mixed `30%` attack + legitimate traffic with `200` simulated client IPs (`X-Forwarded-For`) and `ipxa` (`512M` RAM) active (`Min` `0.58 ms`, `Avg` `11.29 ms`, `p95` `36.00 ms`).
+* **Test Setup (`docker-compose.yml`):** NXGuard `main` (`4 NGINX workers`, `cpuset 0-3`, `4096M` RAM) compared against direct `test-perf` (`nginx:alpine`, `2` replicas, `64M` RAM each) under mixed `30%` attack + legitimate traffic with `200` simulated client IPs (`X-Forwarded-For`) and `ipxa` (`512M` RAM) active (`Min` `0.58 ms`, `Avg` `11.29 ms`, `p95` `36.00 ms`).
 
 ---
 

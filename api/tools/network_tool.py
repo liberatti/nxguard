@@ -212,4 +212,3 @@ class NetworkTool:
 
 # Direct aliases
 is_ip = NetworkTool.is_ip
-_is_ip = NetworkTool.is_ip

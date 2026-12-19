@@ -135,6 +135,38 @@ server {
     ajp_next_upstream error timeout invalid_header http_500 http_503;
     {%- endif %}
     ajp_pass {{ r.upstream.render_name }};
+    {%- elif (r.upstream.protocol or 'HTTP')|upper == 'FASTCGI' %}
+    {%- set fcgi_root = (r.upstream.script_path or '/var/www/html').rstrip('/') %}
+    {%- set fcgi_index = r.upstream.index or 'index.php' %}
+    include fastcgi_params;
+    fastcgi_keep_conn on;
+    fastcgi_intercept_errors off;
+    fastcgi_connect_timeout {{ r.upstream.conn_timeout or 10 }}s;
+    fastcgi_read_timeout {{ timeout or 60 }}s;
+    fastcgi_send_timeout {{ timeout or 60 }}s;
+    fastcgi_buffer_size {{ buffer or 16 }}k;
+    fastcgi_buffers 8 {{ buffer or 16 }}k;
+    fastcgi_busy_buffers_size {{ buffer or 16 }}k;
+    {%- if fcgi_root.endswith('.php') %}
+    fastcgi_param SCRIPT_FILENAME {{ fcgi_root }};
+    {%- else %}
+    fastcgi_index {{ fcgi_index }};
+    set $fcgi_script "{{ fcgi_root }}/{{ fcgi_index }}";
+    if ($uri ~* "^/(.+\.php)$") {
+      set $fcgi_script "{{ fcgi_root }}/$1";
+    }
+    fastcgi_param SCRIPT_FILENAME $fcgi_script;
+    {%- endif %}
+    fastcgi_param HTTP_X_FORWARDED_FOR $proxy_add_x_forwarded_for;
+    fastcgi_param HTTP_X_FORWARDED_PROTO $scheme;
+    fastcgi_param HTTP_X_FORWARDED_HOST $http_host;
+    fastcgi_param HTTP_X_FORWARDED_PORT $server_port;
+    {%- if r.upstream.retry == 0 %}
+    fastcgi_next_upstream off;
+    {%- else %}
+    fastcgi_next_upstream error timeout invalid_header http_500 http_503;
+    {%- endif %}
+    fastcgi_pass {{ r.upstream.render_name }};
     {%- else %}
     proxy_http_version 1.1;
     proxy_intercept_errors off;

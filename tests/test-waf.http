@@ -1,4 +1,4 @@
-@baseUrl = https://localhost:8443/nxg
+@baseUrl = https://localhost/nxg/
 
 ### Teste 1: GET com corpo (Body Content)
 # Dispara a regra OWASP CRS 920170: "GET or HEAD Request with Body Content"

@@ -29,28 +29,37 @@ http {
   lua_shared_dict healthcheck 1m;
   lua_socket_log_errors off;
 
+  init_by_lua_block {
+    require "cmsgpack"
+  }
+
   init_worker_by_lua_block {
     local flush = require "nxguard.core.log_flusher"
     flush.start("{{BASE_PATH}}", 2)
 
     local hc = require "resty.upstream.healthcheck"
-    {%- for u in upstreams %}
-    {%- if u.targets and u.targets|length > 0 %}
-    local ok, err = hc.spawn_checker{
-      shm = "healthcheck",
-      upstream = "{{ u.render_name if u.render_name else u.name }}",
-      type = "tcp",
-      interval = 5000,
-      timeout = 1000,
-      fall = 3,
-      rise = 1,
-      concurrency = 1
+    local upstreams = {
+      {%- for u in upstreams %}
+      {%- if u.targets and u.targets|length > 0 %}
+      "{{ u.render_name if u.render_name else u.name }}",
+      {%- endif %}
+      {%- endfor %}
     }
-    if not ok then
-      ngx.log(ngx.ERR, "failed to spawn health checker for {{ u.render_name if u.render_name else u.name }}: ", err)
+    for _, name in ipairs(upstreams) do
+      local ok, err = hc.spawn_checker{
+        shm = "healthcheck",
+        upstream = name,
+        type = "tcp",
+        interval = 5000,
+        timeout = 1000,
+        fall = 3,
+        rise = 1,
+        concurrency = 1
+      }
+      if not ok then
+        ngx.log(ngx.ERR, "failed to spawn health checker for ", name, ": ", err)
+      end
     end
-    {%- endif %}
-    {%- endfor %}
   }
 
   client_body_temp_path {{BASE_PATH}}/temp/client_body;
@@ -61,7 +70,7 @@ http {
   ajp_temp_path {{BASE_PATH}}/temp/ajp;
 
   access_log off;
-  error_log /dev/null crit;
+  error_log {{BASE_PATH}}/logs/error.log error;
 
   proxy_intercept_errors off;
   include mime.types;

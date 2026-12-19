@@ -6,7 +6,7 @@ from marshmallow import Schema, fields
 from api.middleware.repository.schemas.page_meta_schema import PageMetaSchema
 from api.model.ipxa_model import FeedSchema
 from api.tools.network_tool import NetworkTool
-from api.tools.type_parse_tool import parse_dt
+from api.tools.type_parser import parse_dt
 
 
 class IpxaConfigError(Exception):

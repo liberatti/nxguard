@@ -9,7 +9,7 @@ except ImportError:
     ua_parse = None
 
 from config import MASKED_HEADERS_SET, UA_REGEX
-from api.tools.type_parse_tool import to_int
+from api.tools.type_parser import to_int
 
 
 class HttpParseTool:

@@ -20,7 +20,7 @@ services:
     ports:
       - "5001:5000"
 
-  perf-backend:
+  test-perf:
     image: nginx:alpine
     restart: unless-stopped
     volumes:
@@ -33,6 +33,38 @@ services:
         limits:
           memory: 64M
 
+  test-ajp:
+    image: tomcat:9.0-jre17
+    restart: unless-stopped
+    environment:
+      - JAVA_OPTS=-Xms64m -Xmx192m
+      - TZ=UTC
+    volumes:
+      - "./tests/tomcat/server.xml:/usr/local/tomcat/conf/server.xml:ro"
+      - "./tests/tomcat/ROOT:/usr/local/tomcat/webapps/ROOT:ro"
+      - "./tests/tomcat/ROOT:/usr/local/tomcat/webapps/test-ajp:ro"
+    ports:
+      - "8089:8080"
+      - "8009:8009"
+    deploy:
+      resources:
+        limits:
+          memory: 256M
+
+  test-fastcgi:
+    image: php:8.3-fpm-alpine
+    restart: unless-stopped
+    environment:
+      - TZ=UTC
+    volumes:
+      - "./tests/fastcgi:/var/www/html:ro"
+    ports:
+      - "9000:9000"
+    deploy:
+      resources:
+        limits:
+          memory: 128M
+
   main:
     build:
       context: .
@@ -41,8 +73,6 @@ services:
     cpuset: "0-3"
     depends_on:
       ipxa:
-        condition: service_started
-      perf-backend:
         condition: service_started
     environment:
       - JWT_SECRET_KEY=${JWT_SECRET_KEY:-dev}

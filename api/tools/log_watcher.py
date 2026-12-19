@@ -1,7 +1,8 @@
 import threading
 from api.middleware.logging_manager import logger
 from api.model.log_model import LogCache
-from api.tools.log_tool import LogParserTool
+from api.tools.log_correlator import merge_transactions
+from api.tools.log_spool_watcher import watch_access_spool, watch_audit_root
 from config import LOGS_PATH
 
 
@@ -34,19 +35,19 @@ class LogWatcher:
         cache = self.cache
 
         access_watcher = threading.Thread(
-            target=LogParserTool.follow_access_spool,
+            target=watch_access_spool,
             args=(f"{LOGS_PATH}/access", cache),
             name="access-watcher",
             daemon=True,
         )
         audit_watcher = threading.Thread(
-            target=LogParserTool.follow_audit_root,
+            target=watch_audit_root,
             args=(f"{LOGS_PATH}/audit", cache),
             name="audit-watcher",
             daemon=True,
         )
         merge_worker = threading.Thread(
-            target=LogParserTool.merge_transactions,
+            target=merge_transactions,
             args=("global", cache),
             name="merge-worker",
             daemon=True,

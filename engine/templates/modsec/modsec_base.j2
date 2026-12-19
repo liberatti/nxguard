@@ -10,8 +10,7 @@ SecResponseBodyMimeType text/plain text/html text/xml application/json
 SecArgumentSeparator &
 SecCookieFormat 0
 SecCollectionTimeout 600
-SecAuditEngine RelevantOnly
-SecAuditLogRelevantStatus "^(?:5|4(?!04))"
+SecAuditEngine On
 SecAuditLogParts {{ ((config.logging and config.logging.audit_log_parts) or 'ABHF') | upper | trim }}
 SecAuditLogFormat JSON
 SecAuditLogType Concurrent

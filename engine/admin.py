@@ -11,7 +11,7 @@ from api.middleware.logging_manager import logger
 
 import engine.render as c_render
 from api.repository.config_repository import ConfigBackupDao, ConfigDao
-from api.tools.service_watcher import LogWatcher
+from api.tools.log_watcher import LogWatcher
 from config import BASE_PATH
 
 _LOG_WATCHER = LogWatcher()

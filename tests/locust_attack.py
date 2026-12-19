@@ -13,13 +13,13 @@ from locust.stats import RequestStats, StatsEntry
 
 DIRECT_URL_RAW = os.getenv(
     "NXG_DIRECT_URL",
-    "http://localhost:8081/perf-test,http://localhost:8082/perf-test",
+    "http://localhost:8081/test-perf,http://localhost:8082/test-perf",
 )
 DIRECT_URLS = [u.strip() for u in DIRECT_URL_RAW.split(",") if u.strip()]
 GATEWAY_URL = (
     os.getenv("NXG_GATEWAY_URL")
     or os.getenv("NXG_ATTACK_URL")
-    or "http://localhost:8080/perf-test"
+    or "http://localhost/test-perf"
 )
 
 try:
@@ -295,7 +295,7 @@ class AttackSimulationUser(FastHttpUser):
             with self.client.request(
                 method,
                 url,
-                name=f"{side}:/perf-test",
+                name=f"{side}:/test-perf",
                 headers=headers,
                 data=body,
                 catch_response=True,
@@ -399,7 +399,7 @@ def _detect_compose_topology(compose_path: Path = COMPOSE_PATH) -> dict[str, str
             if m_cpu:
                 topo["cpuset"] = m_cpu.group(1)
 
-        backend_block = _extract_service_block(content, "perf-backend")
+        backend_block = _extract_service_block(content, "test-perf")
         if backend_block:
             m_img = re.search(r'(?m)^\s*image:\s*["\']?([^"\'\s#]+)["\']?', backend_block)
             if m_img:
@@ -580,7 +580,7 @@ def _update_readme(summary: dict[str, Any], readme_path: Path = README_PATH) -> 
         f"| **Throughput** | `{summary['direct_rps']:.2f} req/s` | `{summary['nxg_rps']:.2f} req/s` | **`{summary['agg_rps']:.2f} req/s` aggregated** |\n\n"
         "![NXGuard Attack Load Simulation](.github/pages/src/assets/locust_attack_benchmark.svg)\n\n"
         f"* **Test Setup (`docker-compose.yml`):** NXGuard `main` (`{summary['workers']} NGINX workers`{cpu_note}, "
-        f"`{summary['memory']}` RAM) compared against direct `perf-backend` (`{summary['backend_image']}`, "
+        f"`{summary['memory']}` RAM) compared against direct `test-perf` (`{summary['backend_image']}`, "
         f"`{summary['backend_replicas']}` replicas, `{summary['backend_memory']}` RAM each) under mixed "
         f"`{summary['attack_ratio']:.0%}` attack + legitimate traffic with `{summary['ip_pool_size']}` simulated client IPs "
         f"(`X-Forwarded-For`) and `ipxa` (`{summary['ipxa_memory']}` RAM) active (`Min` `{summary['nxg_min']:.2f} ms`, "
@@ -684,11 +684,11 @@ def print_attack_summary(environment, **kwargs) -> None:
         return
 
     all_entries = list(environment.stats.entries.values())
-    direct_entries = [e for e in all_entries if e.name == "direct:/perf-test"]
-    nxguard_entries = [e for e in all_entries if e.name == "nxguard:/perf-test"]
+    direct_entries = [e for e in all_entries if e.name == "direct:/test-perf"]
+    nxguard_entries = [e for e in all_entries if e.name == "nxguard:/test-perf"]
 
-    direct = _combine_entries(environment.stats, direct_entries, "direct:/perf-test")
-    nxguard = _combine_entries(environment.stats, nxguard_entries, "nxguard:/perf-test")
+    direct = _combine_entries(environment.stats, direct_entries, "direct:/test-perf")
+    nxguard = _combine_entries(environment.stats, nxguard_entries, "nxguard:/test-perf")
     if not direct or not nxguard or direct.num_requests == 0 or nxguard.num_requests == 0:
         print("\n[NXGuard Attack] Insufficient data to compare direct vs nxguard.")
         return

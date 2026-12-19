@@ -47,7 +47,7 @@ nxguard/
 
 ### 1. Local Stack via Docker Compose
 
-`docker-compose.yml` provisions a complete local environment including **NXGuard**, **IPXA**, **Elasticsearch**, and **Kibana**:
+`docker-compose.yml` provisions a complete local environment including **NXGuard (`main`)**, **IPXA**, **`test-perf`** (NGINX), **`test-ajp`** (Apache Tomcat 9), and **`test-fastcgi`** (PHP-FPM 8.3):
 
 ```bash
 docker compose up -d --build
@@ -55,10 +55,39 @@ docker compose up -d --build
 
 | Service | Local Endpoint | Notes |
 |:--------|:---------------|:------|
-| **NXGuard Console & API** | `http://localhost:5000/nxg` | Default login: `admin@nxguard.local` / `admin` |
-| **NXGuard HTTP / HTTPS Proxy** | `http://localhost:8080` / `https://localhost:8443` | Data-plane ports mapped from `80` / `443` |
-| **Elasticsearch** | `http://localhost:9200` | Optional remote logging target |
-| **Kibana** | `http://localhost:5601` | Optional analytics dashboard |
+| **`main` (Console & API)** | `http://localhost:5000/nxg` | Default login: `admin@nxguard.local` / `admin` |
+| **`main` (HTTP / HTTPS Proxy)** | `http://localhost` / `https://localhost` | Data-plane ports `80` / `443` |
+| **`ipxa`** | `http://localhost:5001` | IP reputation & GeoIP service |
+| **`test-perf`** | `http://localhost:8081`, `http://localhost:8082` | `2`x `nginx:alpine` replicas for `/test-perf` benchmarks |
+| **`test-ajp`** | `http://localhost:8089` / `ajp://localhost:8009` | Tomcat 9 (`AJP/1.3`) backend for `/test-ajp` testing |
+| **`test-fastcgi`** | `fastcgi://localhost:9000` | PHP-FPM 8.3 (`php:8.3-fpm-alpine`) backend for `/test-fastcgi` testing |
+
+#### Test Routes (`test-perf`, `test-ajp` & `test-fastcgi`)
+
+All test routes follow the `/test-*` URL pattern under the `local-dev` service in `data/init-data.json`:
+
+| Route | Protocol | Direct Backend | Via NXGuard Gateway |
+|:------|:---------|:---------------|:--------------------|
+| `test-perf` | `HTTP` | `http://localhost:8081/test-perf`, `http://localhost:8082/test-perf` | `http://localhost/test-perf` |
+| `test-ajp` | `AJP` | `http://localhost:8089/test-ajp/` (HTTP) / `ajp://localhost:8009` | `http://localhost/test-ajp/` |
+| `test-fastcgi` | `FASTCGI` | `fastcgi://localhost:9000` (PHP-FPM) | `http://localhost/test-fastcgi/` |
+
+Quick verification commands:
+
+```bash
+# HTTP performance test route
+curl -i http://localhost/test-perf
+
+# AJP13 test route (returns JSON diagnostics + Set-Cookie: JSESSIONID)
+curl -i http://localhost/test-ajp/
+curl -i -X POST http://localhost/test-ajp/ -d "hello=ajp"
+curl -i -X PATCH http://localhost/test-ajp/
+
+# FastCGI PHP test route (returns JSON diagnostics + Set-Cookie: PHPSESSID)
+curl -i http://localhost/test-fastcgi/
+curl -i -X POST http://localhost/test-fastcgi/ -H "Content-Type: application/json" -d '{"hello":"fastcgi"}'
+curl -i -X PATCH http://localhost/test-fastcgi/ -H "Content-Type: application/json" -d '{"hello":"patch"}'
+```
 
 > [!TIP]
 > During backend or Lua development, uncomment the volume mounts under `services.api.volumes` in `docker-compose.yml` to test live changes inside the container without rebuilding the full image.
@@ -154,7 +183,7 @@ docker run --rm \
   -v "${PWD}:/app/reports" \
   wallarm/gotestwaf \
   --addDebugHeader \
-  --url=http://localhost:8080/ipxa/ \
+  --url=http://localhost/ipxa/ \
   --blockStatusCodes=403 \
   --reportFormat=html \
   --noEmailReport \
@@ -173,7 +202,7 @@ inspection:
 
 ### Attack Load Simulation with Locust
 
-Simulate sustained mixed traffic (legitimate requests alongside OWASP CRS / GoTestWAF attack payloads) against both direct `perf-backend` NGINX (`http://localhost:8081/perf-test,http://localhost:8082/perf-test`) and NXGuard (`http://localhost:8080/perf-test`) using `tests/locust_attack.py` to compare response-time overhead, blocked-request counts, and false positives under load:
+Simulate sustained mixed traffic (legitimate requests alongside OWASP CRS / GoTestWAF attack payloads) against both direct `test-perf` NGINX (`http://localhost:8081/test-perf,http://localhost:8082/test-perf`) and NXGuard (`http://localhost/test-perf`) using `tests/locust_attack.py` to compare response-time overhead, blocked-request counts, and false positives under load:
 
 ```bash
 # Install Locust
@@ -189,8 +218,8 @@ When the test stops, Locust prints a side-by-side Direct NGINX vs NXGuard compar
 
 | Variable | Default | Description |
 |---|---|---|
-| `NXG_DIRECT_URL` | `http://localhost:8081/perf-test,http://localhost:8082/perf-test` | Direct NGINX backend URL(s), comma-separated for multi-replica targets |
-| `NXG_GATEWAY_URL` | `http://localhost:8080/perf-test` | NXGuard-proxied URL (`NXG_ATTACK_URL` is accepted as a legacy alias) |
+| `NXG_DIRECT_URL` | `http://localhost:8081/test-perf,http://localhost:8082/test-perf` | Direct NGINX backend URL(s), comma-separated for multi-replica targets |
+| `NXG_GATEWAY_URL` | `http://localhost/test-perf` | NXGuard-proxied URL (`NXG_ATTACK_URL` is accepted as a legacy alias) |
 | `NXG_ATTACK_RATIO` | `0.30` | Share of requests that carry attack payloads (`0.0`–`1.0`) |
 | `NXG_BLOCK_CODES` | `403` | Comma-separated HTTP status codes considered blocked |
 | `NXG_WAIT_MIN` | `0.10` | Minimum wait time between requests (seconds) |
