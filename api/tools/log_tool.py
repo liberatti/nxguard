@@ -7,6 +7,8 @@ from datetime import datetime, timedelta
 from functools import lru_cache
 from typing import Any, Dict, List, Optional
 
+import msgpack
+
 from api.middleware.logging_manager import logger
 
 from api.repository.config_repository import ConfigDao
@@ -220,9 +222,166 @@ class LogParserTool:
                         "bytes": _to_int(dto.get("bytes_out", 0)),
                     },
                 },
+                "_expect_audit": bool(
+                    status_code >= 500 or (400 <= status_code < 500 and status_code != 404)
+                ),
             }
         except Exception as e:
             logger.error(f"Error parsing access log item: {e}")
+            return None
+
+    @classmethod
+    def access_row(cls, row: Any) -> Optional[Dict[str, Any]]:
+        """Parses a versioned positional MessagePack access log array."""
+        if not isinstance(row, (list, tuple)) or len(row) < 37 or row[0] != 1:
+            return None
+
+        try:
+            upstream_name = row[5]
+            upstream_obj = (
+                {
+                    "name": upstream_name,
+                    "target": row[6] or "-",
+                    "status": row[7] if row[7] is not None else "-",
+                }
+                if upstream_name not in (None, "-", "")
+                else None
+            )
+
+            sensor_name = row[25]
+            sensor_obj = (
+                {
+                    "_id": row[24] or "-",
+                    "name": sensor_name,
+                    "action": row[26] or "allowed",
+                }
+                if sensor_name not in (None, "-", "")
+                else None
+            )
+
+            country_code = row[28] or "--"
+            if country_code in ("None", "null", ""):
+                country_code = "--"
+
+            remote_ip = row[9] or ""
+            clean_remote_ip = remote_ip if _is_ip(remote_ip) else None
+
+            server_addr = row[10] or ""
+            host_header = row[8] or ""
+            host_name = host_header.split(":")[0] if host_header else ""
+            dest_ip = None
+            if _is_ip(server_addr):
+                dest_ip = server_addr
+            elif host_name and _is_ip(host_name):
+                dest_ip = host_name
+
+            request_line = row[13] or ""
+            req_method = row[14] or "GET"
+            req_uri = ""
+            if request_line:
+                req_parts = request_line.strip().split()
+                if len(req_parts) > 1:
+                    req_uri = req_parts[1]
+                if not row[14] and req_parts:
+                    req_method = req_parts[0]
+
+            status_code = _to_int(row[15], 200)
+            trusted_val = row[32]
+            if isinstance(trusted_val, str):
+                trusted_bool = trusted_val.lower() == "true"
+            else:
+                trusted_bool = bool(trusted_val) if trusted_val is not None else False
+
+            reasons_val = row[33]
+            if isinstance(reasons_val, list):
+                reasons_list = reasons_val
+            elif isinstance(reasons_val, dict):
+                reasons_list = [] if not reasons_val else [reasons_val]
+            elif reasons_val in ("null", "None", None, ""):
+                reasons_list = []
+            elif isinstance(reasons_val, str):
+                try:
+                    decoded_reasons = json.loads(reasons_val)
+                    reasons_list = (
+                        decoded_reasons
+                        if isinstance(decoded_reasons, list)
+                        else [decoded_reasons]
+                    )
+                except Exception:
+                    reasons_list = [reasons_val]
+            else:
+                reasons_list = [reasons_val]
+
+            rep_score = _to_int(row[30], 0)
+            service_val = row[3]
+            service_obj = (
+                {"_id": str(service_val), "name": str(service_val)}
+                if service_val and service_val != "-"
+                else None
+            )
+            monitor_only = bool(row[37]) if len(row) >= 38 else False
+
+            return {
+                "logtime": _parse_logtime(row[1]),
+                "unique_id": row[2],
+                "server_id": SERVER_ID,
+                "service": service_obj,
+                "route_name": row[4] or "-",
+                "upstream": upstream_obj,
+                "sensor": sensor_obj,
+                "action": _resolve_status_code(status_code),
+                "blocked_by": row[16] or "none",
+                "rate_limit": {"action": row[27] or "allowed"},
+                "geoip": {
+                    "action": row[29] or "allowed",
+                    "country_code": country_code,
+                },
+                "reputation": {
+                    "action": row[31] or "allowed",
+                    "trusted": trusted_bool,
+                    "reasons": reasons_list,
+                    "score": rep_score,
+                },
+                "ipxa": row[36] or "",
+                "mtls": {
+                    "enabled": bool(row[34]),
+                    "verified": bool(row[35]),
+                },
+                "score": rep_score,
+                "user_agent": _parse_agent(row[23] or ""),
+                "source": {
+                    "ip": clean_remote_ip,
+                    "port": _to_int(row[11], 0),
+                },
+                "destination": {
+                    "ip": dest_ip,
+                    "port": _to_int(row[12], 443),
+                    "host": host_name,
+                },
+                "http": {
+                    "duration": _to_float(row[19], 0.0),
+                    "uht": _to_float(row[20], 0.0),
+                    "urt": _to_float(row[21], 0.0),
+                    "referer": row[22] or "",
+                    "request_line": request_line,
+                    "request": {
+                        "method": req_method,
+                        "uri": req_uri,
+                        "bytes": _to_int(row[17], 0),
+                    },
+                    "response": {
+                        "status_code": status_code,
+                        "bytes": _to_int(row[18], 0),
+                    },
+                },
+                "_expect_audit": bool(
+                    monitor_only
+                    or status_code >= 500
+                    or (400 <= status_code < 500 and status_code != 404)
+                ),
+            }
+        except Exception as e:
+            logger.error(f"Error parsing access log row: {e}")
             return None
 
     @classmethod
@@ -451,14 +610,88 @@ class LogParserTool:
         logger.info(f"Continuous watcher on {file_path} stopped")
 
     @classmethod
+    def follow_access_spool(cls, dir_path: str, cache):
+        """Continuously ingests atomic MessagePack (.mpk) access spool files from dir_path."""
+        cur_thread = threading.current_thread()
+        setattr(cur_thread, "active", True)
+        logger.info(f"Starting access spool watcher on {dir_path}")
+        failed_since: Dict[str, float] = {}
+
+        while getattr(cur_thread, "active", True):
+            if not os.path.isdir(dir_path):
+                time.sleep(0.5)
+                continue
+
+            found_files = False
+            try:
+                now = time.time()
+                with os.scandir(dir_path) as it:
+                    mpk_files = sorted(
+                        entry.path
+                        for entry in it
+                        if entry.is_file(follow_symlinks=False)
+                        and not entry.name.startswith(".")
+                        and entry.name.endswith(".mpk")
+                    )
+
+                for full_path in mpk_files:
+                    if not getattr(cur_thread, "active", True):
+                        break
+                    found_files = True
+                    batch: List[Dict[str, Any]] = []
+                    try:
+                        with open(full_path, "rb") as f:
+                            unpacker = msgpack.Unpacker(
+                                f,
+                                raw=False,
+                                strict_map_key=False,
+                                unicode_errors="replace",
+                            )
+                            for row in unpacker:
+                                parsed = cls.access_row(row)
+                                if parsed:
+                                    batch.append(parsed)
+                                    if len(batch) >= 500:
+                                        cls._push_access_batch(cache, batch)
+                                        batch = []
+                        if batch:
+                            cls._push_access_batch(cache, batch)
+                        failed_since.pop(full_path, None)
+                        try:
+                            os.remove(full_path)
+                        except OSError:
+                            pass
+                    except Exception as e:
+                        logger.error(f"Error reading access spool file {full_path}: {e}")
+                        first_fail = failed_since.setdefault(full_path, now)
+                        if now - first_fail > 5.0:
+                            failed_since.pop(full_path, None)
+                            try:
+                                os.remove(full_path)
+                            except OSError:
+                                pass
+            except Exception as e:
+                logger.error(f"Access spool watcher exception on {dir_path}: {e}")
+
+            time.sleep(0.02 if found_files else 0.4)
+
+        logger.info(f"Access spool watcher on {dir_path} stopped")
+
+    @classmethod
+    def _push_access_batch(cls, cache, batch: List[Dict[str, Any]]) -> None:
+        if not batch:
+            return
+        dropped = cache.push_many("ACCESS", batch)
+        if dropped > 0:
+            logger.warning(f"LogCache overflow (ACCESS): dropped {dropped} oldest records")
+
+    @classmethod
     def _push_audit_batch(cls, cache, batch: List[Dict[str, Any]]) -> None:
         if not batch:
             return
-        if hasattr(cache, "push_many"):
-            cache.push_many("AUDIT", batch)
-        else:
-            with cache.lock:
-                cache.audit_log.extend(batch)
+        dropped = cache.push_many("AUDIT", batch)
+        if dropped > 0:
+            logger.warning(f"LogCache overflow (AUDIT): dropped {dropped} oldest records")
 
     @classmethod
     def follow_audit_dir(cls, dir_path: str, cache):
@@ -640,13 +873,11 @@ class LogParserTool:
                 logger.error(f"Error parsing {log_type} line: {e}")
 
         if all_records:
-            if hasattr(cache, "push_many"):
-                cache.push_many(log_type, all_records)
-            else:
-                with cache.lock:
-                    target = getattr(cache, f"{log_type.lower()}_log", None)
-                    if target is not None:
-                        target.extend(all_records)
+            dropped = cache.push_many(log_type, all_records)
+            if dropped > 0:
+                logger.warning(
+                    f"LogCache overflow ({log_type}): dropped {dropped} oldest records"
+                )
 
     # =========================================================================
     # 3. Correlation and Merging
@@ -688,7 +919,7 @@ class LogParserTool:
                     pending_audit,
                     merged_records,
                     default_service=default_service,
-                    max_retries=30,
+                    max_retries=6,
                 )
 
                 if merged_records:
@@ -701,7 +932,9 @@ class LogParserTool:
                     f"Error merging transactions for {service_name}: {e} {traceback.format_exc()}"
                 )
 
-            time.sleep(0.25 if (access_records or audit_records) else 1.5)
+            if not cache.has_data():
+                wait_timeout = 0.25 if (pending_access or pending_audit) else 1.5
+                cache.wait_for_data(timeout=wait_timeout)
 
         # Graceful final flush upon thread exit
         try:
@@ -746,16 +979,19 @@ class LogParserTool:
         pending_audit: Dict[str, tuple[Dict[str, Any], int]],
         merged_records: List[Dict[str, Any]],
         default_service: Optional[Dict[str, str]] = None,
-        max_retries: int = 30,
+        max_retries: int = 6,
     ):
         """Correlates access and audit logs, increments retry counter, and flushes items exceeding max_retries."""
         for acc in access_records:
+            expect_audit = acc.pop("_expect_audit", True)
             uid = acc.get("unique_id")
             if not uid:
                 merged_records.append(cls._combine(acc, None, default_service))
             elif uid in pending_audit:
                 aud, _ = pending_audit.pop(uid)
                 merged_records.append(cls._combine(acc, aud, default_service))
+            elif not expect_audit:
+                merged_records.append(cls._combine(acc, None, default_service))
             else:
                 pending_access[uid] = (acc, 0)
 
@@ -876,6 +1112,7 @@ class LogParserTool:
             return cls._format_standalone_audit(audit_copy, effective_default) if audit_copy else {}
 
         merged = dict(access)
+        merged.pop("_expect_audit", None)
         if not merged.get("service") or not merged["service"].get("name"):
             merged["service"] = effective_default
 

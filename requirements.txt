@@ -24,3 +24,4 @@ pytz
 PyJWT~=2.10.1
 jsonpatch~=1.33
 deepdiff~=9.2.1
+msgpack>=1.1.0,<2.0

@@ -1,53 +1,77 @@
-import queue
+from collections import deque
 import threading
-from typing import Any, List
+from typing import Any, Dict, List, Optional
 
 
 class LogCache:
-    """Thread-safe bounded FIFO buffer for log processing between tailers and correlation workers."""
+    """Thread-safe bounded FIFO buffer with condition-based wakeup for log ingestion."""
 
     def __init__(self, maxsize: int = 50000):
-        self.access_log: queue.Queue = queue.Queue(maxsize=maxsize)
-        self.audit_log: queue.Queue = queue.Queue(maxsize=maxsize)
-        self.lock = threading.Lock()
+        self._maxsize = maxsize
+        self._buffers: Dict[str, deque] = {
+            "ACCESS": deque(maxlen=maxsize),
+            "AUDIT": deque(maxlen=maxsize),
+        }
+        self.dropped: Dict[str, int] = {"ACCESS": 0, "AUDIT": 0}
+        self._cond = threading.Condition()
 
-    def push_many(self, log_type: str, records: List[Any]) -> None:
-        """Pushes multiple records into the respective queue without blocking."""
-        if log_type == "ACCESS":
-            target = self.access_log
-        elif log_type == "AUDIT":
-            target = self.audit_log
-        else:
-            return
+    def push_many(self, log_type: str, records: List[Any]) -> int:
+        """Appends a batch atomically, dropping oldest items when full, and wakes consumers."""
+        target = self._buffers.get(log_type)
+        if target is None or not records:
+            return 0
 
-        for record in records:
-            try:
-                target.put_nowait(record)
-            except queue.Full:
-                # Discard oldest item if queue is full to prevent OOM
-                try:
-                    target.get_nowait()
-                    target.put_nowait(record)
-                except Exception:
-                    pass
+        with self._cond:
+            overflow = len(target) + len(records) - self._maxsize
+            dropped = overflow if overflow > 0 else 0
+            if dropped:
+                self.dropped[log_type] += dropped
+            target.extend(records)
+            self._cond.notify()
+            return dropped
 
     def drain(self, log_type: str, max_items: int = 2000) -> List[Any]:
-        """Drains up to max_items from the respective queue in a thread-safe manner."""
-        if log_type == "ACCESS":
-            target = self.access_log
-        elif log_type == "AUDIT":
-            target = self.audit_log
-        else:
+        """Removes and returns up to max_items from the requested buffer under a single lock."""
+        target = self._buffers.get(log_type)
+        if target is None or max_items <= 0:
             return []
 
-        items = []
-        while not target.empty() and len(items) < max_items:
-            try:
-                items.append(target.get_nowait())
-            except queue.Empty:
-                break
-        return items
+        with self._cond:
+            if not target:
+                return []
+            if len(target) <= max_items:
+                items = list(target)
+                target.clear()
+                return items
+            return [target.popleft() for _ in range(max_items)]
 
     def drain_all(self, log_type: str) -> List[Any]:
-        """Drains all remaining items from the respective queue until empty."""
-        return self.drain(log_type, max_items=1000000)
+        """Removes and returns all items from the requested buffer."""
+        target = self._buffers.get(log_type)
+        if target is None:
+            return []
+
+        with self._cond:
+            if not target:
+                return []
+            items = list(target)
+            target.clear()
+            return items
+
+    def has_data(self) -> bool:
+        """Returns True if any buffer currently holds pending records."""
+        with self._cond:
+            return bool(self._buffers["ACCESS"] or self._buffers["AUDIT"])
+
+    def wait_for_data(self, timeout: Optional[float] = None) -> bool:
+        """Blocks until data is available, wake() is called, or timeout expires."""
+        with self._cond:
+            if self._buffers["ACCESS"] or self._buffers["AUDIT"]:
+                return True
+            self._cond.wait(timeout=timeout)
+            return bool(self._buffers["ACCESS"] or self._buffers["AUDIT"])
+
+    def wake(self) -> None:
+        """Wakes all threads blocked in wait_for_data() (e.g. during shutdown)."""
+        with self._cond:
+            self._cond.notify_all()

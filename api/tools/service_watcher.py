@@ -21,6 +21,7 @@ class LogWatcher:
         logger.info("[stop watcher] global")
         for t in self.w_threads:
             setattr(t, "active", False)
+        self.cache.wake()
 
         for t in self.w_threads:
             if t.is_alive():
@@ -33,8 +34,8 @@ class LogWatcher:
         cache = self.cache
 
         access_watcher = threading.Thread(
-            target=LogParserTool.follow_file,
-            args=(f"{LOGS_PATH}/access.log", "ACCESS", cache),
+            target=LogParserTool.follow_access_spool,
+            args=(f"{LOGS_PATH}/access", cache),
             name="access-watcher",
             daemon=True,
         )

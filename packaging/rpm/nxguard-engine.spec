@@ -22,7 +22,7 @@ cd /root/rpmbuild/BUILD
 
 install -d nginx-1.31.9/modules
 mv ModSecurity-nginx-v1.0.4 nginx-1.31.9/modules/modsecurity-nginx-v1.0.4
-mv nginx_ajp_module-1.0.0 nginx-1.31.9/modules/
+mv nginx_ajp_module-1.0.1 nginx-1.31.9/modules/
 mv ngx_devel_kit-0.3.3 nginx-1.31.9/modules/
 mv lua-nginx-module-0.10.32rc7 nginx-1.31.9/modules/
 mv lua-upstream-nginx-module-0.08 nginx-1.31.9/modules/
@@ -57,7 +57,7 @@ export LUAJIT_INC=/root/rpmbuild/BUILD/luajit-build/opt/nxguard/luajit/include/l
     --add-module=modules/lua-nginx-module-0.10.32rc7 \
     --add-module=modules/lua-upstream-nginx-module-0.08 \
     --add-module=modules/headers-more-nginx-module-0.38 \
-    --add-dynamic-module=modules/nginx_ajp_module-1.0.0 \
+    --add-dynamic-module=modules/nginx_ajp_module-1.0.1 \
     --add-dynamic-module=modules/modsecurity-nginx-v1.0.4 \
     --prefix=/opt/nxguard \
     --conf-path=/opt/nxguard/nginx/conf/nginx.conf \
@@ -70,6 +70,8 @@ make -j 4
 export QA_RPATHS=0x0003
 install -d %{buildroot}/opt/nxguard/html
 install -d %{buildroot}/opt/nxguard/logs
+install -d %{buildroot}/opt/nxguard/logs/access
+install -d %{buildroot}/opt/nxguard/logs/audit
 install -d %{buildroot}/opt/nxguard/run
 install -d %{buildroot}/opt/nxguard/cache
 install -d %{buildroot}/opt/nxguard/data
@@ -78,6 +80,7 @@ install -d %{buildroot}/opt/nxguard/temp/fastcgi
 install -d %{buildroot}/opt/nxguard/temp/proxy
 install -d %{buildroot}/opt/nxguard/temp/scgi
 install -d %{buildroot}/opt/nxguard/temp/uwsgi
+install -d %{buildroot}/opt/nxguard/temp/ajp
 
 install -d %{buildroot}/opt/nxguard/nginx/conf
 install -d %{buildroot}/opt/nxguard/nginx/sbin
@@ -110,6 +113,10 @@ cd /root/rpmbuild/BUILD/lua-cjson-2.1.0.14
 make LUA_INCLUDE_DIR=/root/rpmbuild/BUILD/luajit-build/opt/nxguard/luajit/include/luajit-2.1
 install -m 0755 cjson.so %{buildroot}/opt/nxguard/lualib/cjson.so
 install -m 0644 lua/cjson/*.lua %{buildroot}/opt/nxguard/lualib/cjson/ || :
+
+cd /root/rpmbuild/BUILD/lua-cmsgpack-0.4.0
+gcc -O2 -fPIC -shared -I/root/rpmbuild/BUILD/luajit-build/opt/nxguard/luajit/include/luajit-2.1 lua_cmsgpack.c -o cmsgpack.so
+install -m 0755 cmsgpack.so %{buildroot}/opt/nxguard/lualib/cmsgpack.so
 
 cd /root/rpmbuild/BUILD/lua-resty-core-0.1.35rc3
 make install PREFIX=%{buildroot}/opt/nxguard/lualib

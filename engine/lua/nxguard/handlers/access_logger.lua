@@ -1,4 +1,4 @@
-local cjson = require "cjson.safe"
+local cmsgpack = require "cmsgpack"
 local log_buffer = ngx.shared.log_buffer
 
 local map = {
@@ -44,63 +44,53 @@ if trusted_val == nil then
     trusted_val = get_req_header("x-nxg-trusted")
 end
 
-local log_data = {
-    time = ngx.localtime(),
-    uniqueid = ngx.var.request_id or "-",
-    service = ngx.var.service or "-",
-    route = ngx.var.route or "-",
-    upstream = {
-        name = ngx.var.upstream or "-",
-        target = ngx.var.upstream_addr or "-",
-        status = tonumber(upstream_status) or upstream_status or "-"
-    },
-    host = ngx.var.host or ngx.var.http_host or "-",
-    remote_addr = ngx.var.remote_addr or "-",
-    server_addr = ngx.var.server_addr or "-",
-    remote_port = tonumber(ngx.var.remote_port) or 0,
-    server_port = tonumber(ngx.var.server_port) or 0,
-    request_line = ngx.var.request or "-",
-    method = ngx.var.real_method or ngx.var.request_method or "-",
-    status = status_code,
-    blocked_by = blocked_by,
-    bytes_in = tonumber(ngx.var.request_length) or 0,
-    bytes_out = tonumber(ngx.var.body_bytes_sent) or 0,
-    duration = tonumber(ngx.var.request_time) or 0,
-    uht = tonumber(ngx.var.upstream_header_time) or 0,
-    urt = tonumber(ngx.var.upstream_response_time) or 0,
-    referer = ngx.var.http_referer or "-",
-    user_agent = ngx.var.http_user_agent or "-",
-    sensor = {
-        _id = ngx.var.sensor_id or "-",
-        name = ngx.var.sensor or "-",
-        action = (blocked_by == "sensor" and "blocked") or "allowed"
-    },
-    rate_limit = {
-        action = rate_limit_action
-    },
-    geoip = {
-        country_code = ngx.ctx.country_code or get_req_header("x-nxg-country-code") or "--",
-        action = ngx.ctx.geoip_action or get_req_header("x-nxg-geoip-action")
-    },
-    reputation = {
-        score = tonumber(ngx.ctx.risk_score or get_req_header("x-nxg-risk-score")) or 0,
-        action = ngx.ctx.reputation_action or get_req_header("x-nxg-reputation-action"),
-        trusted = (string.lower(tostring(trusted_val)) == "true"),
-        reasons = ngx.ctx.reasons or get_req_header("x-nxg-reasons")
-    },
-    mtls = {
-        enabled = ngx.var.ssl_client_verify and true or false,
-        verified = ngx.var.ssl_client_verify == "SUCCESS"
-    },
-    ipxa = ngx.ctx.ipxa or get_req_header("x-nxg-ipxa") or "failed",
+local log_row = {
+    1,
+    ngx.localtime() or "",
+    ngx.var.request_id or "-",
+    ngx.var.service or "-",
+    ngx.var.route or "-",
+    ngx.var.upstream or "-",
+    ngx.var.upstream_addr or "-",
+    tonumber(upstream_status) or upstream_status or "-",
+    ngx.var.host or ngx.var.http_host or "-",
+    ngx.var.remote_addr or "-",
+    ngx.var.server_addr or "-",
+    tonumber(ngx.var.remote_port) or 0,
+    tonumber(ngx.var.server_port) or 0,
+    ngx.var.request or "-",
+    ngx.var.real_method or ngx.var.request_method or "-",
+    status_code,
+    blocked_by,
+    tonumber(ngx.var.request_length) or 0,
+    tonumber(ngx.var.body_bytes_sent) or 0,
+    tonumber(ngx.var.request_time) or 0,
+    tonumber(ngx.var.upstream_header_time) or 0,
+    tonumber(ngx.var.upstream_response_time) or 0,
+    ngx.var.http_referer or "-",
+    ngx.var.http_user_agent or "-",
+    ngx.var.sensor_id or "-",
+    ngx.var.sensor or "-",
+    (blocked_by == "sensor" and "blocked") or "allowed",
+    rate_limit_action,
+    ngx.ctx.country_code or get_req_header("x-nxg-country-code") or "--",
+    ngx.ctx.geoip_action or get_req_header("x-nxg-geoip-action") or "allowed",
+    tonumber(ngx.ctx.risk_score or get_req_header("x-nxg-risk-score")) or 0,
+    ngx.ctx.reputation_action or get_req_header("x-nxg-reputation-action") or "allowed",
+    (string.lower(tostring(trusted_val)) == "true"),
+    ngx.ctx.reasons or get_req_header("x-nxg-reasons") or "",
+    ngx.var.ssl_client_verify and true or false,
+    ngx.var.ssl_client_verify == "SUCCESS",
+    ngx.ctx.ipxa or get_req_header("x-nxg-ipxa") or "failed",
+    (ngx.var.monitor_only == "1"),
 }
 
-local json_line = cjson.encode(log_data)
-if json_line and log_buffer then
-    local len, err = log_buffer:rpush("queue", json_line)
+local packed = cmsgpack.pack(log_row)
+if packed and log_buffer then
+    local len, err = log_buffer:rpush("queue", packed)
     if not len and err == "no memory" then
         log_buffer:lpop("queue")
-        len, err = log_buffer:rpush("queue", json_line)
+        len, err = log_buffer:rpush("queue", packed)
     end
     if not len then
         ngx.log(ngx.ERR, "log buffer rpush failed: ", err)

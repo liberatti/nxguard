@@ -523,9 +523,15 @@ def _generate_services(
 
 def generate(data, output_dir=config.BASE_PATH, test=False):
     """Generates all Nginx configuration, sensor, and certificate files from Jinja2 templates."""
-    t_dir = ["client_body", "fastcgi", "proxy", "scgi", "uwsgi"]
+    t_dir = ["client_body", "fastcgi", "proxy", "scgi", "uwsgi", "ajp"]
     for t in t_dir:
         os.makedirs(f"{output_dir}/temp/{t}", exist_ok=True)
+    access_dir = f"{output_dir}/logs/access"
+    os.makedirs(access_dir, exist_ok=True)
+    try:
+        os.chmod(access_dir, 0o777)
+    except OSError:
+        pass
 
     _normalize_entities(data)
     data.update(

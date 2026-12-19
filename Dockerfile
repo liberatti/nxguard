@@ -37,6 +37,8 @@ RUN wget https://github.com/openresty/lua-resty-lrucache/archive/refs/tags/v0.15
     && tar -xf lua-resty-lrucache-0.15.tar.gz
 RUN wget https://github.com/openresty/lua-cjson/archive/refs/tags/2.1.0.14.tar.gz -O lua-cjson-2.1.0.14.tar.gz \
     && tar -xf lua-cjson-2.1.0.14.tar.gz
+RUN wget https://github.com/antirez/lua-cmsgpack/archive/refs/tags/0.4.0.tar.gz -O lua-cmsgpack-0.4.0.tar.gz \
+    && tar -xf lua-cmsgpack-0.4.0.tar.gz
 RUN wget https://github.com/openresty/lua-tablepool/archive/refs/tags/v0.02.tar.gz -O lua-tablepool-0.02.tar.gz \
     && tar -xf lua-tablepool-0.02.tar.gz
 RUN wget https://github.com/openresty/lua-resty-string/archive/refs/tags/v0.15.tar.gz -O lua-resty-string-0.15.tar.gz \
@@ -51,8 +53,8 @@ RUN wget https://github.com/SpiderLabs/ModSecurity/releases/download/v3.0.14/mod
     && tar -xf modsecurity-v3.0.14.tar.gz
 RUN wget https://github.com/SpiderLabs/ModSecurity-nginx/releases/download/v1.0.4/modsecurity-nginx-v1.0.4.tar.gz \
     && tar -xf modsecurity-nginx-v1.0.4.tar.gz
-RUN wget https://github.com/liberatti/nginx_ajp_module/archive/refs/tags/v1.0.0.tar.gz \
-    && tar -xf v1.0.0.tar.gz
+RUN wget https://github.com/liberatti/nginx_ajp_module/archive/refs/tags/v1.0.1.tar.gz \
+    && tar -xf v1.0.1.tar.gz
 RUN wget https://www.lua.org/ftp/lua-5.1.5.tar.gz \
     && tar -xf lua-5.1.5.tar.gz
 RUN wget https://github.com/coreruleset/coreruleset/archive/refs/tags/v4.25.2.zip \
