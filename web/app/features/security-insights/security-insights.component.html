@@ -77,53 +77,61 @@
 
         <mat-card-content class="filters-bar">
             <div class="dimension-filters">
-                <mat-form-field appearance="outline" subscriptSizing="dynamic" class="filter-field">
+                <mat-form-field appearance="outline" subscriptSizing="dynamic" class="filter-field" [class.filter-active]="!!selectedService">
                     <mat-label>{{ 'SECURITY_INSIGHTS.FILTERS.SERVICE' | translate }}</mat-label>
-                    <mat-select [(ngModel)]="selectedService" (selectionChange)="onFilterChange()" id="insights-filter-service">
+                    <mat-icon matPrefix class="filter-prefix-icon">dns</mat-icon>
+                    <mat-select [(ngModel)]="selectedService" (selectionChange)="onFilterChange()"
+                        panelClass="insights-select-panel" panelWidth="auto" id="insights-filter-service">
                         <mat-option value="">{{ 'SECURITY_INSIGHTS.FILTERS.ALL' | translate }}</mat-option>
                         @for (svc of insights?.filter_options?.services || []; track svc) {
-                        <mat-option [value]="svc">{{ svc }}</mat-option>
+                        <mat-option [value]="svc" [matTooltip]="svc">{{ svc }}</mat-option>
                         }
                     </mat-select>
+                    @if (selectedService) {
+                    <button matSuffix mat-icon-button type="button" class="filter-clear-btn"
+                        (click)="clearDimensionFilter('service', $event)"
+                        [attr.aria-label]="'ACTIONS.CLOSE' | translate">
+                        <mat-icon>close</mat-icon>
+                    </button>
+                    }
                 </mat-form-field>
 
-                <mat-form-field appearance="outline" subscriptSizing="dynamic" class="filter-field">
+                <mat-form-field appearance="outline" subscriptSizing="dynamic" class="filter-field" [class.filter-active]="!!selectedRoute">
                     <mat-label>{{ 'SECURITY_INSIGHTS.FILTERS.ROUTE' | translate }}</mat-label>
-                    <mat-select [(ngModel)]="selectedRoute" (selectionChange)="onFilterChange()" id="insights-filter-route">
+                    <mat-icon matPrefix class="filter-prefix-icon">alt_route</mat-icon>
+                    <mat-select [(ngModel)]="selectedRoute" (selectionChange)="onFilterChange()"
+                        panelClass="insights-select-panel" panelWidth="auto" id="insights-filter-route">
                         <mat-option value="">{{ 'SECURITY_INSIGHTS.FILTERS.ALL' | translate }}</mat-option>
                         @for (rt of insights?.filter_options?.routes || []; track rt) {
-                        <mat-option [value]="rt">{{ rt }}</mat-option>
+                        <mat-option [value]="rt" [matTooltip]="rt">{{ rt }}</mat-option>
                         }
                     </mat-select>
+                    @if (selectedRoute) {
+                    <button matSuffix mat-icon-button type="button" class="filter-clear-btn"
+                        (click)="clearDimensionFilter('route', $event)"
+                        [attr.aria-label]="'ACTIONS.CLOSE' | translate">
+                        <mat-icon>close</mat-icon>
+                    </button>
+                    }
                 </mat-form-field>
 
-                <mat-form-field appearance="outline" subscriptSizing="dynamic" class="filter-field">
+                <mat-form-field appearance="outline" subscriptSizing="dynamic" class="filter-field" [class.filter-active]="!!selectedSensor">
                     <mat-label>{{ 'SECURITY_INSIGHTS.FILTERS.SENSOR' | translate }}</mat-label>
-                    <mat-select [(ngModel)]="selectedSensor" (selectionChange)="onFilterChange()" id="insights-filter-sensor">
+                    <mat-icon matPrefix class="filter-prefix-icon">security</mat-icon>
+                    <mat-select [(ngModel)]="selectedSensor" (selectionChange)="onFilterChange()"
+                        panelClass="insights-select-panel" panelWidth="auto" id="insights-filter-sensor">
                         <mat-option value="">{{ 'SECURITY_INSIGHTS.FILTERS.ALL' | translate }}</mat-option>
                         @for (sn of insights?.filter_options?.sensors || []; track sn) {
-                        <mat-option [value]="sn">{{ sn }}</mat-option>
+                        <mat-option [value]="sn" [matTooltip]="sn">{{ sn }}</mat-option>
                         }
                     </mat-select>
-                </mat-form-field>
-
-                <mat-form-field appearance="outline" subscriptSizing="dynamic" class="filter-field">
-                    <mat-label>{{ 'SECURITY_INSIGHTS.FILTERS.AUDIT_MODE' | translate }}</mat-label>
-                    <mat-select [(ngModel)]="selectedAuditMode" (selectionChange)="onFilterChange()" id="insights-filter-audit-mode">
-                        <mat-option value="">{{ 'SECURITY_INSIGHTS.FILTERS.ALL' | translate }}</mat-option>
-                        @for (am of insights?.filter_options?.audit_modes || []; track am) {
-                        <mat-option [value]="am">{{ am }}</mat-option>
-                        }
-                    </mat-select>
-                </mat-form-field>
-
-                <mat-form-field appearance="outline" subscriptSizing="dynamic" class="filter-field">
-                    <mat-label>{{ 'SECURITY_INSIGHTS.FILTERS.DECISION' | translate }}</mat-label>
-                    <mat-select [(ngModel)]="selectedDecision" (selectionChange)="onFilterChange()" id="insights-filter-decision">
-                        <mat-option value="all">{{ 'SECURITY_INSIGHTS.FILTERS.ALL' | translate }}</mat-option>
-                        <mat-option value="blocked">{{ 'SECURITY_INSIGHTS.DECISIONS.BLOCKED' | translate }}</mat-option>
-                        <mat-option value="allowed">{{ 'SECURITY_INSIGHTS.DECISIONS.ALLOWED' | translate }}</mat-option>
-                    </mat-select>
+                    @if (selectedSensor) {
+                    <button matSuffix mat-icon-button type="button" class="filter-clear-btn"
+                        (click)="clearDimensionFilter('sensor', $event)"
+                        [attr.aria-label]="'ACTIONS.CLOSE' | translate">
+                        <mat-icon>close</mat-icon>
+                    </button>
+                    }
                 </mat-form-field>
             </div>
         </mat-card-content>

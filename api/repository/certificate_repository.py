@@ -34,6 +34,7 @@ class CertificateDao(DuckDAO):
             schema=CertificateSchema,
             conn=conn,
         )
+        self.ensure_schema(self.create_schema)
 
     def create_schema(self):
         self.ddl(

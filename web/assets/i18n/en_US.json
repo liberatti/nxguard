@@ -941,11 +941,9 @@
       "SERVICE": "Service",
       "ROUTE": "Route",
       "SENSOR": "Sensor",
-      "AUDIT_MODE": "Audit Mode",
-      "DECISION": "Decision"
+      "AUDIT_MODE": "Audit Mode"
     },
     "DECISIONS": {
-      "ALLOWED": "Allowed",
       "BLOCKED": "Blocked",
       "WARN": "Warn",
       "UNKNOWN": "Unknown"

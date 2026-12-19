@@ -941,11 +941,9 @@
       "SERVICE": "Serviço",
       "ROUTE": "Rota",
       "SENSOR": "Sensor",
-      "AUDIT_MODE": "Modo de Auditoria",
-      "DECISION": "Decisão"
+      "AUDIT_MODE": "Modo de Auditoria"
     },
     "DECISIONS": {
-      "ALLOWED": "Permitido",
       "BLOCKED": "Bloqueado",
       "WARN": "Alerta",
       "UNKNOWN": "Desconhecido"

@@ -221,12 +221,43 @@
 
 .dimension-filters {
     display: grid;
-    grid-template-columns: repeat(5, minmax(0, 1fr));
-    gap: 12px;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 14px;
 }
 
 .filter-field {
     width: 100%;
+}
+
+.filter-prefix-icon {
+    font-size: 18px;
+    width: 18px;
+    height: 18px;
+    color: var(--text-muted);
+    margin-right: 4px;
+}
+
+.filter-active .filter-prefix-icon {
+    color: var(--primary, #2563eb);
+}
+
+.filter-clear-btn {
+    width: 28px;
+    height: 28px;
+    line-height: 28px;
+    padding: 0;
+    color: var(--text-muted);
+}
+
+.filter-clear-btn:hover {
+    color: var(--text-main);
+}
+
+.filter-clear-btn mat-icon {
+    font-size: 16px;
+    width: 16px;
+    height: 16px;
+    line-height: 16px;
 }
 
 .state-card {
@@ -739,7 +770,6 @@
 }
 
 @media (max-width: 1100px) {
-    .dimension-filters,
     .kpi-grid,
     .intel-grid,
     .layer-signals-grid {
@@ -749,6 +779,12 @@
     .charts-grid,
     .panels-grid {
         grid-template-columns: 1fr;
+    }
+}
+
+@media (max-width: 900px) {
+    .dimension-filters {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
     }
 }
 

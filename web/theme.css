@@ -1334,6 +1334,42 @@ td.mat-mdc-cell .mat-mdc-icon-button .mat-icon,
     background-color: rgba(59, 130, 246, 0.16) !important;
 }
 
+/* Security Insights Filter Select Overlay Panel */
+.insights-select-panel {
+    border-radius: 8px !important;
+    border: 1px solid var(--border-dim, #e2e8f0) !important;
+    box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.1), 0 8px 10px -6px rgba(0, 0, 0, 0.06) !important;
+    max-width: min(460px, 90vw) !important;
+    overflow-y: auto !important;
+    overflow-x: hidden !important;
+}
+
+.insights-select-panel .mat-mdc-option {
+    height: auto !important;
+    min-height: 38px !important;
+    line-height: 1.35 !important;
+    padding-top: 8px !important;
+    padding-bottom: 8px !important;
+}
+
+.insights-select-panel .mat-mdc-option .mdc-list-item__primary-text {
+    white-space: nowrap !important;
+    overflow: hidden !important;
+    text-overflow: ellipsis !important;
+}
+
+.dark-theme .insights-select-panel,
+[data-theme="dark"] .insights-select-panel {
+    background: #1e293b !important;
+    border-color: rgba(255, 255, 255, 0.1) !important;
+    box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.5) !important;
+}
+
+.dark-theme .insights-select-panel .mat-mdc-option.mdc-list-item--selected:not(.mdc-list-item--disabled),
+[data-theme="dark"] .insights-select-panel .mat-mdc-option.mdc-list-item--selected:not(.mdc-list-item--disabled) {
+    background-color: rgba(59, 130, 246, 0.16) !important;
+}
+
 /* -------------------------------------------------------------------------- */
 /* Compact Inline Calendar for Elastic APM Date Range Picker                  */
 /* -------------------------------------------------------------------------- */

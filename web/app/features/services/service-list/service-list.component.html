@@ -46,11 +46,6 @@
                                     <a class="service-name-link" [routerLink]="['edit', element._id]">
                                         {{ element.name }}
                                     </a>
-                                    @if (!element.active) {
-                                    <span class="inactive-badge">
-                                        {{ 'VIEW.SERVICE.INACTIVE_STATUS' | translate }}
-                                    </span>
-                                    }
                                 </div>
                                 @if (element.bindings && element.bindings.length > 0) {
                                 <span class="service-bindings-text">{{ formatBindings(element) }}</span>

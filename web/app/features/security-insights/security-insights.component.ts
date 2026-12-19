@@ -25,7 +25,6 @@ import {
     InsightBucket,
     InsightCategoryItem,
     InsightRuleItem,
-    SecurityInsightsDecision,
     SecurityInsightsFilter,
     SecurityInsightsResponse,
     SilentSignalRouteItem,
@@ -73,8 +72,6 @@ export class SecurityInsightsComponent implements OnInit, OnDestroy {
     selectedService = '';
     selectedRoute = '';
     selectedSensor = '';
-    selectedAuditMode = '';
-    selectedDecision: SecurityInsightsDecision = 'all';
     expandedCategory: string | null = null;
     expandedSilentService: string | null = null;
     expandedDetectionOnlyService: number | null = null;
@@ -253,12 +250,18 @@ export class SecurityInsightsComponent implements OnInit, OnDestroy {
         this.loadInsights();
     }
 
+    clearDimensionFilter(field: 'service' | 'route' | 'sensor', event: Event): void {
+        event.stopPropagation();
+        if (field === 'service') this.selectedService = '';
+        if (field === 'route') this.selectedRoute = '';
+        if (field === 'sensor') this.selectedSensor = '';
+        this.onFilterChange();
+    }
+
     resetFilters(): void {
         this.selectedService = '';
         this.selectedRoute = '';
         this.selectedSensor = '';
-        this.selectedAuditMode = '';
-        this.selectedDecision = 'all';
         this.applyDefaultRange();
     }
 
@@ -272,8 +275,6 @@ export class SecurityInsightsComponent implements OnInit, OnDestroy {
             service: this.selectedService || undefined,
             route_name: this.selectedRoute || undefined,
             sensor: this.selectedSensor || undefined,
-            audit_mode: this.selectedAuditMode || undefined,
-            decision: this.selectedDecision,
         };
 
         this.transactionService.getSecurityInsights(filter).subscribe({
@@ -353,10 +354,6 @@ export class SecurityInsightsComponent implements OnInit, OnDestroy {
         if (this.selectedService) filters.push({ 'service.name': this.selectedService });
         if (this.selectedRoute) filters.push({ route_name: this.selectedRoute });
         if (this.selectedSensor) filters.push({ 'sensor.name': this.selectedSensor });
-        if (this.selectedAuditMode) filters.push({ 'audit.mode': this.selectedAuditMode });
-        if (this.selectedDecision && this.selectedDecision !== 'all') {
-            filters.push({ action: this.selectedDecision });
-        }
         return filters;
     }
 
