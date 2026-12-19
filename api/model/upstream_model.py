@@ -48,6 +48,7 @@ class UpstreamSchema(Schema):
     index = fields.String(allow_none=True)
     content = fields.Raw(allow_none=True)
     healthy = fields.String(allow_none=True)
+    in_use = fields.Integer(required=False, dump_only=True)
 
     @pre_load
     def process_id(self, data, **kwargs):

@@ -507,10 +507,17 @@
                                                     <td class="col-path">
                                                         @if (r.paths && r.paths.length > 0) {
                                                         <div class="paths-list">
-                                                            @for (p of r.paths; track p) {
-                                                            <span class="path-chip">
+                                                            @for (p of getPrimaryPaths(r); track $index) {
+                                                            <span class="path-chip" [matTooltip]="p">
                                                                 <mat-icon class="path-prefix-icon">code</mat-icon>
                                                                 <span class="path-text">{{ p }}</span>
+                                                            </span>
+                                                            }
+                                                            @if (getRemainingPathsCount(r) > 0) {
+                                                            <span class="path-more-pill"
+                                                                  [matTooltip]="getRemainingPathsTooltip(r)"
+                                                                  matTooltipClass="pre-line-tooltip">
+                                                                +{{ getRemainingPathsCount(r) }}
                                                             </span>
                                                             }
                                                         </div>

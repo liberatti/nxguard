@@ -43,49 +43,14 @@
 /* -------------------------------------------------------------------------- */
 .service-name-cell {
     display: flex;
-    align-items: center;
-    gap: 12px;
-    padding: 6px 0;
-}
-
-.service-avatar {
-    width: 36px;
-    height: 36px;
-    border-radius: 8px;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    flex-shrink: 0;
-    background: rgba(37, 99, 235, 0.1);
-    color: var(--primary);
-    border: 1px solid rgba(37, 99, 235, 0.2);
-    transition: var(--transition);
-}
-
-.service-avatar.ssl {
-    background: rgba(124, 58, 237, 0.1);
-    color: var(--secondary);
-    border-color: rgba(124, 58, 237, 0.25);
-}
-
-.service-avatar.inactive {
-    background: rgba(148, 163, 184, 0.12);
-    color: var(--text-muted);
-    border-color: rgba(148, 163, 184, 0.2);
-    filter: grayscale(1);
-}
-
-.avatar-icon {
-    font-size: 20px;
-    width: 20px;
-    height: 20px;
-}
-
-.service-info-meta {
-    display: flex;
     flex-direction: column;
-    gap: 4px;
+    gap: 2px;
+    padding: 8px 0;
     min-width: 0;
+}
+
+.service-name-cell.inactive {
+    opacity: 0.65;
 }
 
 .service-title-row {
@@ -100,7 +65,7 @@
     font-weight: 600;
     color: var(--text-main);
     text-decoration: none;
-    line-height: 1.25;
+    line-height: 1.3;
     transition: color var(--transition);
 }
 
@@ -108,142 +73,74 @@
     color: var(--primary);
 }
 
-.status-indicator-badge {
+.inactive-badge {
     display: inline-flex;
     align-items: center;
-    gap: 5px;
-    padding: 1px 7px;
+    padding: 1px 6px;
     border-radius: 999px;
     font-size: var(--font-size-2xs);
     font-weight: 600;
     line-height: 1.3;
-    user-select: none;
-}
-
-.status-indicator-badge.active {
-    background: rgba(16, 185, 129, 0.12);
-    color: #059669;
-    border: 1px solid rgba(16, 185, 129, 0.3);
-}
-
-.status-indicator-badge.active .status-dot {
-    width: 6px;
-    height: 6px;
-    border-radius: 50%;
-    background-color: var(--success);
-    box-shadow: 0 0 0 2px rgba(16, 185, 129, 0.25);
-}
-
-.status-indicator-badge.inactive {
-    background: rgba(148, 163, 184, 0.15);
+    background: rgba(148, 163, 184, 0.16);
     color: var(--text-dim);
-    border: 1px solid rgba(148, 163, 184, 0.25);
+    border: 1px solid rgba(148, 163, 184, 0.28);
 }
 
-.status-indicator-badge.inactive .status-dot {
-    width: 6px;
-    height: 6px;
-    border-radius: 50%;
-    background-color: var(--text-muted);
+:host-context(.dark-theme) .inactive-badge,
+:host-context([data-theme="dark"]) .inactive-badge {
+    background: rgba(148, 163, 184, 0.14);
+    color: #94a3b8;
+    border-color: rgba(148, 163, 184, 0.3);
 }
 
-:host-context(.dark-theme) .status-indicator-badge.active,
-:host-context([data-theme="dark"]) .status-indicator-badge.active {
-    background: rgba(16, 185, 129, 0.18);
-    color: #34d399;
-    border-color: rgba(52, 211, 153, 0.35);
-}
-
-/* Service Bindings tags */
-.service-bindings-row {
-    display: flex;
-    align-items: center;
-    gap: 6px;
-    flex-wrap: wrap;
-}
-
-.binding-tag {
-    display: inline-flex;
-    align-items: center;
-    gap: 3px;
-    padding: 1px 6px;
-    border-radius: 4px;
+.service-bindings-text {
     font-size: var(--font-size-2xs);
     font-family: var(--font-mono);
-    font-weight: 500;
-    background: rgba(15, 23, 42, 0.05);
-    color: var(--text-dim);
-    border: 1px solid var(--border-dim);
-}
-
-.binding-tag.ssl {
-    background: rgba(124, 58, 237, 0.08);
-    color: var(--secondary);
-    border-color: rgba(124, 58, 237, 0.22);
-}
-
-:host-context(.dark-theme) .binding-tag,
-:host-context([data-theme="dark"]) .binding-tag {
-    background: rgba(255, 255, 255, 0.05);
-    border-color: rgba(255, 255, 255, 0.1);
-}
-
-.binding-icon {
-    font-size: 11px;
-    width: 11px;
-    height: 11px;
-    line-height: 11px;
+    color: var(--text-muted);
+    line-height: 1.3;
 }
 
 /* -------------------------------------------------------------------------- */
-/* Domains (SANs) Column                                                      */
+/* Domains & Routes Summary Columns                                           */
 /* -------------------------------------------------------------------------- */
-.domains-column-cell {
-    max-width: 260px;
+.domains-column-cell,
+.routes-column-cell {
+    max-width: 280px;
 }
 
-.sans-wrapper {
-    display: flex;
-    align-items: center;
-    gap: 6px;
-    flex-wrap: wrap;
-}
-
-.san-chip {
+.cell-summary {
     display: inline-flex;
     align-items: center;
-    gap: 4px;
-    padding: 2px 8px;
-    border-radius: 6px;
-    font-size: var(--font-size-xs);
-    font-family: var(--font-mono);
-    font-weight: 500;
-    background: rgba(15, 23, 42, 0.04);
+    gap: 6px;
+    max-width: 100%;
+    min-width: 0;
+}
+
+.primary-mono-text,
+.primary-route-text {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    min-width: 0;
     color: var(--text-main);
-    border: 1px solid var(--border-dim);
-    transition: var(--transition);
 }
 
-:host-context(.dark-theme) .san-chip,
-:host-context([data-theme="dark"]) .san-chip {
-    background: rgba(255, 255, 255, 0.05);
-    border-color: rgba(255, 255, 255, 0.1);
-    color: #e2e8f0;
+.primary-mono-text {
+    font-family: var(--font-mono);
+    font-size: var(--font-size-xs);
 }
 
-.san-icon {
-    font-size: 13px;
-    width: 13px;
-    height: 13px;
-    line-height: 13px;
-    color: var(--text-muted);
+.primary-route-text {
+    font-size: var(--font-size-sm);
+    cursor: default;
 }
 
-.san-more-pill,
-.route-more-pill {
+.count-pill {
     display: inline-flex;
     align-items: center;
     justify-content: center;
+    flex-shrink: 0;
+    white-space: nowrap;
     padding: 1px 6px;
     border-radius: 999px;
     font-size: var(--font-size-2xs);
@@ -255,10 +152,14 @@
     cursor: default;
 }
 
-.fallback-sans-badge {
-    display: inline-flex;
-    align-items: center;
-    gap: 4px;
+:host-context(.dark-theme) .count-pill,
+:host-context([data-theme="dark"]) .count-pill {
+    background: rgba(37, 99, 235, 0.18);
+    color: #93c5fd;
+    border-color: rgba(96, 165, 250, 0.35);
+}
+
+.fallback-sans-text {
     font-size: var(--font-size-xs);
     color: var(--text-muted);
     font-style: italic;
@@ -267,81 +168,6 @@
 .empty-cell-dash {
     color: var(--text-muted);
     font-weight: 500;
-}
-
-/* -------------------------------------------------------------------------- */
-/* Routes Column                                                              */
-/* -------------------------------------------------------------------------- */
-.routes-column-cell {
-    max-width: 280px;
-}
-
-.routes-wrapper {
-    display: flex;
-    align-items: center;
-    gap: 6px;
-    flex-wrap: wrap;
-}
-
-.route-chip {
-    display: inline-flex;
-    align-items: center;
-    gap: 5px;
-    padding: 3px 8px;
-    border-radius: 6px;
-    font-size: var(--font-size-xs);
-    font-weight: 500;
-    background: rgba(14, 165, 233, 0.08);
-    color: var(--text-main);
-    border: 1px solid rgba(14, 165, 233, 0.2);
-    transition: var(--transition);
-}
-
-:host-context(.dark-theme) .route-chip,
-:host-context([data-theme="dark"]) .route-chip {
-    background: rgba(14, 165, 233, 0.12);
-    border-color: rgba(14, 165, 233, 0.25);
-    color: #e0f2fe;
-}
-
-.route-icon {
-    font-size: 13px;
-    width: 13px;
-    height: 13px;
-    line-height: 13px;
-    color: var(--info);
-}
-
-.route-type-pill {
-    padding: 0 4px;
-    border-radius: 3px;
-    font-size: 0.625rem;
-    font-weight: 700;
-    text-transform: uppercase;
-    letter-spacing: 0.3px;
-    background: rgba(15, 23, 42, 0.08);
-    color: var(--text-dim);
-}
-
-:host-context(.dark-theme) .route-type-pill,
-:host-context([data-theme="dark"]) .route-type-pill {
-    background: rgba(255, 255, 255, 0.12);
-    color: #cbd5e1;
-}
-
-.route-type-upstream {
-    background: rgba(37, 99, 235, 0.12);
-    color: var(--primary);
-}
-
-.route-type-static {
-    background: rgba(16, 185, 129, 0.12);
-    color: var(--success);
-}
-
-.route-type-redirect {
-    background: rgba(245, 158, 11, 0.12);
-    color: var(--warning);
 }
 
 /* -------------------------------------------------------------------------- */

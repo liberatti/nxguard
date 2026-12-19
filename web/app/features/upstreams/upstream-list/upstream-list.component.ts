@@ -19,7 +19,7 @@ import {MatSidenavModule} from '@angular/material/sidenav';
 import {MatSortModule} from '@angular/material/sort';
 import {MatTooltipModule} from '@angular/material/tooltip';
 import {RouterModule} from '@angular/router';
-import {TranslatePipe} from '@ngx-translate/core';
+import {TranslatePipe, TranslateService} from '@ngx-translate/core';
 import {ConfirmDialogComponent} from 'app/shared/components/confirm-dialog/confirm-dialog.component';
 import {UpstreamStatesDialogComponent} from 'app/features/upstreams/dialogs/upstream-states-dialog/upstream-states-dialog.component';
 import {Upstream} from 'app/models/upstream';
@@ -44,7 +44,7 @@ import {OAuthService} from "app/services/oauth.service";
     styleUrl: './upstream-list.component.css'
 })
 export class UpstreamListComponent implements OnInit {
-    upstreamDC: string[] = ['name', 'protocol', 'description', 'targetCount', 'action'];
+    upstreamDC: string[] = ['name', 'protocol', 'description', 'targetCount', 'in_use', 'action'];
     upstreamDS: MatTableDataSource<Upstream>;
     upstreamPA = new DefaultPageMeta();
     searchQuery: string = '';
@@ -54,6 +54,7 @@ export class UpstreamListComponent implements OnInit {
         private notificationService: NotificationService,
         private upstreamService: UpstreamService,
         private confirmDialog: MatDialog,
+        private translateService: TranslateService,
         protected oauth: OAuthService,
     ) {
         this.upstreamDS = new MatTableDataSource<Upstream>;
@@ -133,15 +134,31 @@ export class UpstreamListComponent implements OnInit {
     }
 
     onRemove(dto: Upstream) {
+        if ((dto.in_use ?? 0) > 0) {
+            this.notificationService.openSnackBar(
+                this.translateService.instant('UPSTREAM.ERR_IN_USE')
+            );
+            return;
+        }
+
         const dialogRef = this.confirmDialog.open(ConfirmDialogComponent, {
             data: {title: "Confirm upstream removal ", message: "Remove " + dto.name},
         });
 
         dialogRef.afterClosed().subscribe(result => {
             if (result && dto._id) {
-                this.upstreamService.removeById(dto._id).subscribe(data => {
-                    this.updateGridTable();
-                    this.notificationService.openSnackBar('Upstream removed');
+                this.upstreamService.removeById(dto._id).subscribe({
+                    next: () => {
+                        this.updateGridTable();
+                        this.notificationService.openSnackBar(
+                            this.translateService.instant('UPSTREAM.REMOVED_SUCCESS')
+                        );
+                    },
+                    error: (err) => {
+                        if (err?.status === 406) {
+                            this.updateGridTable();
+                        }
+                    }
                 });
             }
         });

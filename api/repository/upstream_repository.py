@@ -91,6 +91,7 @@ class UpstreamDao(DuckDAO):
         vo = dict(vo)
         vo.pop("render_name", None)
         vo.pop("healthy", None)
+        vo.pop("in_use", None)
         if "type" not in vo:
             vo.update({"type": "backend"})
         if "targets" in vo and isinstance(vo["targets"], list):

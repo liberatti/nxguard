@@ -16,6 +16,7 @@ export interface Upstream {
     persist: SessionPersistenceEntity;
     index: string;
     healthy?: UpstreamHealthStatus;
+    in_use?: number;
 }
 
 export interface UpstreamTargetStatus {

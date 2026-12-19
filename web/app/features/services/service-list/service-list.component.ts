@@ -3,22 +3,15 @@ import {MatTableDataSource, MatTableModule} from '@angular/material/table';
 import {MatPaginatorModule, PageEvent} from '@angular/material/paginator';
 import {MatDialog} from '@angular/material/dialog';
 import {MatSlideToggleChange, MatSlideToggleModule} from '@angular/material/slide-toggle';
-import {BreakpointObserver} from '@angular/cdk/layout';
 import {DefaultPageMeta} from 'app/models/shared';
-import {CommonModule} from '@angular/common';
-import {FormsModule, ReactiveFormsModule} from '@angular/forms';
-import {MatMomentDateModule} from '@angular/material-moment-adapter';
+import {FormsModule} from '@angular/forms';
 import {MatButtonModule} from '@angular/material/button';
 import {MatCardModule} from '@angular/material/card';
-import {MatChipsModule} from '@angular/material/chips';
 import {MatFormFieldModule} from '@angular/material/form-field';
 import {MatIconModule} from '@angular/material/icon';
 import {MatInputModule} from '@angular/material/input';
-import {MatListModule} from '@angular/material/list';
 import {MatMenuModule} from '@angular/material/menu';
 import {MatProgressBarModule} from '@angular/material/progress-bar';
-import {MatSelectModule} from '@angular/material/select';
-import {MatSidenavModule} from '@angular/material/sidenav';
 import {MatSortModule} from '@angular/material/sort';
 import {MatTooltipModule} from '@angular/material/tooltip';
 import {RouterModule} from '@angular/router';
@@ -32,15 +25,14 @@ import {OAuthService} from "app/services/oauth.service";
 @Component({
     selector: 'app-service-list',
     standalone: true,
-    imports: [RouterModule, CommonModule,
+    imports: [RouterModule,
         FormsModule,
-        ReactiveFormsModule, TranslatePipe,
-        MatMomentDateModule,
-        MatSidenavModule, MatIconModule, MatButtonModule,
-        MatListModule, MatCardModule, MatProgressBarModule, MatInputModule,
+        TranslatePipe,
+        MatIconModule, MatButtonModule,
+        MatCardModule, MatProgressBarModule, MatInputModule,
         MatTableModule, MatMenuModule, MatSortModule,
-        MatTooltipModule, MatSelectModule, MatPaginatorModule, MatSlideToggleModule,
-        MatFormFieldModule, MatChipsModule],
+        MatTooltipModule, MatPaginatorModule, MatSlideToggleModule,
+        MatFormFieldModule],
     templateUrl: './service-list.component.html',
     styleUrl: './service-list.component.css'
 })
@@ -56,7 +48,6 @@ export class ServiceListComponent implements OnInit {
         private notificationService: NotificationService,
         private serviceService: ServiceService,
         private confirmDialog: MatDialog,
-        private responsive: BreakpointObserver,
         protected oauth: OAuthService,
     ) {
         this.serviceDS = new MatTableDataSource<Service>;
@@ -140,14 +131,13 @@ export class ServiceListComponent implements OnInit {
         });
     }
 
-    getPrimarySans(element: Service): string[] {
-        if (!element.sans || element.sans.length === 0) return [];
-        return element.sans.slice(0, 2);
+    formatBindings(element: Service): string {
+        return (element.bindings || []).map(b => `${b.protocol || 'HTTP'}:${b.port}`).join(' · ');
     }
 
     getRemainingSansCount(element: Service): number {
-        if (!element.sans || element.sans.length <= 2) return 0;
-        return element.sans.length - 2;
+        if (!element.sans || element.sans.length <= 1) return 0;
+        return element.sans.length - 1;
     }
 
     getAllSansTooltip(element: Service): string {
@@ -155,14 +145,9 @@ export class ServiceListComponent implements OnInit {
         return element.sans.join('\n');
     }
 
-    getPrimaryRoutes(element: Service): Route[] {
-        if (!element.routes || element.routes.length === 0) return [];
-        return element.routes.slice(0, 2);
-    }
-
     getRemainingRoutesCount(element: Service): number {
-        if (!element.routes || element.routes.length <= 2) return 0;
-        return element.routes.length - 2;
+        if (!element.routes || element.routes.length <= 1) return 0;
+        return element.routes.length - 1;
     }
 
     getAllRoutesTooltip(element: Service): string {
@@ -179,7 +164,12 @@ export class ServiceListComponent implements OnInit {
         if (r.name) parts.push(`Route: ${r.name}`);
         if (r.type) parts.push(`Type: ${r.type}`);
         if (r.upstream?.name) parts.push(`Upstream: ${r.upstream.name}`);
-        if (r.paths && r.paths.length > 0) parts.push(`Paths: ${r.paths.join(', ')}`);
+        if (r.paths && r.paths.length > 0) {
+            const maxPaths = 10;
+            const preview = r.paths.slice(0, maxPaths).join(', ');
+            const suffix = r.paths.length > maxPaths ? ` (+${r.paths.length - maxPaths}...)` : '';
+            parts.push(`Paths: ${preview}${suffix}`);
+        }
         return parts.join('\n');
     }
 }

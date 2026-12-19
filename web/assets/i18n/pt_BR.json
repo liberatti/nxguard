@@ -726,6 +726,16 @@
   },
   "UPSTREAM": {
     "ERR_TARGET_REQUIRED": "Upstream do tipo backend requer pelo menos um destino.",
+    "IN_USE": "Em Uso",
+    "IN_USE_COUNT_ONE": "{{ count }} rota",
+    "IN_USE_COUNT": "{{ count }} rotas",
+    "NOT_IN_USE": "Não utilizado",
+    "IN_USE_TIP_ONE": "Associado a {{ count }} rota",
+    "IN_USE_TIP": "Associado a {{ count }} rotas",
+    "NOT_IN_USE_TIP": "Nenhuma rota está utilizando este upstream",
+    "REMOVE_DISABLED_TIP": "Não é possível remover um upstream associado a rotas",
+    "ERR_IN_USE": "Não é possível remover o upstream pois ele está associado a uma ou mais rotas.",
+    "REMOVED_SUCCESS": "Upstream removido",
     "PERSISTENCE": {
       "STICKY": "Fixa"
     },

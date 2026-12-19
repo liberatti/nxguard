@@ -585,6 +585,41 @@
     height: 11px;
     line-height: 11px;
     color: var(--text-muted);
+    flex-shrink: 0;
+}
+
+.paths-list .path-chip {
+    max-width: 100%;
+    min-width: 0;
+}
+
+.path-text {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.path-more-pill {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    padding: 1px 6px;
+    border-radius: 999px;
+    font-size: var(--font-size-2xs);
+    font-weight: 600;
+    font-family: var(--font-mono);
+    background: rgba(37, 99, 235, 0.1);
+    color: var(--primary);
+    border: 1px solid rgba(37, 99, 235, 0.2);
+    cursor: default;
+    white-space: nowrap;
+}
+
+:host-context(.dark-theme) .path-more-pill,
+:host-context([data-theme="dark"]) .path-more-pill {
+    background: rgba(37, 99, 235, 0.18);
+    color: #93c5fd;
+    border-color: rgba(96, 165, 250, 0.35);
 }
 
 /* Empty states */

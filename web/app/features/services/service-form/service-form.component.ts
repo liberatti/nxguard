@@ -68,7 +68,7 @@ export class ServiceFormComponent implements OnInit {
     selectedTabIndex: number = 0;
     _certificates: Certificate[];
     basicHeaders = [
-        <Header>{ name: "X-Powered-By", content: "NXGuard" },
+        <Header>{ name: "X-Powered-By", content: "Hidden" },
         <Header>{ name: "X-XSS-Protection", content: "1; mode=block" },
         <Header>{ name: "X-Frame-Options", content: "SAMEORIGIN" }
     ];
@@ -492,6 +492,26 @@ export class ServiceFormComponent implements OnInit {
 
     get f(): { [key: string]: AbstractControl } {
         return this.form.controls;
+    }
+
+    getPrimaryPaths(route: Route): string[] {
+        if (!route?.paths || route.paths.length === 0) return [];
+        return route.paths.slice(0, 2);
+    }
+
+    getRemainingPathsCount(route: Route): number {
+        if (!route?.paths || route.paths.length <= 2) return 0;
+        return route.paths.length - 2;
+    }
+
+    getRemainingPathsTooltip(route: Route): string {
+        if (!route?.paths || route.paths.length <= 2) return '';
+        const remaining = route.paths.slice(2);
+        const maxShown = 15;
+        if (remaining.length <= maxShown) {
+            return remaining.join('\n');
+        }
+        return `${remaining.slice(0, maxShown).join('\n')}\n+${remaining.length - maxShown}...`;
     }
 
     getRouteGeoCodesCount(route: Route): number {

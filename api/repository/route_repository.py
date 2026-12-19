@@ -1,5 +1,5 @@
 import json
-from typing import Dict, Any, List, Optional
+from typing import Dict, Any, List, Optional, Union
 
 import config
 from api.middleware.logging_manager import logger
@@ -128,6 +128,63 @@ class RouteDao(DuckDAO):
         except Exception as e:
             logger.error(f"Error retrieving routes by service_id: {str(e)}")
             raise
+
+    def get_by_upstream_id(self, upstream_id: Union[int, str]) -> List[Dict[str, Any]]:
+        try:
+            uid = int(upstream_id)
+        except (ValueError, TypeError):
+            return []
+        try:
+            query = f"SELECT _id, name, service_id FROM {self.table_name} WHERE upstream_id = ?"
+            logger.debug(query)
+            rows = self._query(query, (uid,), fetch=True)
+            return [
+                {
+                    "route_id": r["_id"],
+                    "route_name": r.get("name"),
+                    "service_id": r.get("service_id"),
+                }
+                for r in (rows or [])
+            ]
+        except Exception as e:
+            logger.error(f"Error retrieving routes by upstream_id: {str(e)}")
+            raise
+
+    def count_by_upstream_ids(self) -> Dict[Union[int, str], int]:
+        try:
+            query = (
+                f"SELECT upstream_id, COUNT(*) AS count FROM {self.table_name} "
+                f"WHERE upstream_id IS NOT NULL GROUP BY upstream_id"
+            )
+            rows = self._query(query, fetch=True)
+            counts: Dict[Union[int, str], int] = {}
+            if rows:
+                for r in rows:
+                    uid = r.get("upstream_id")
+                    if uid is not None:
+                        cnt = int(r.get("count", 0))
+                        try:
+                            counts[int(uid)] = cnt
+                        except (ValueError, TypeError):
+                            pass
+                        counts[str(uid)] = cnt
+            return counts
+        except Exception as e:
+            logger.error(f"Error counting routes by upstream: {str(e)}")
+            return {}
+
+    def count_by_upstream_id(self, upstream_id: Union[int, str]) -> int:
+        try:
+            uid = int(upstream_id)
+        except (ValueError, TypeError):
+            return 0
+        try:
+            query = f"SELECT COUNT(*) AS count FROM {self.table_name} WHERE upstream_id = ?"
+            rows = self._query(query, (uid,), fetch=True)
+            return int(rows[0]["count"]) if rows else 0
+        except Exception as e:
+            logger.error(f"Error counting routes for upstream {upstream_id}: {str(e)}")
+            return 0
 
     def delete_by_service_id(self, service_id: Any) -> bool:
         try:

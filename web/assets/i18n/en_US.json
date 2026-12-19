@@ -726,6 +726,16 @@
   },
   "UPSTREAM": {
     "ERR_TARGET_REQUIRED": "Backend upstream requires at least one target.",
+    "IN_USE": "In Use",
+    "IN_USE_COUNT_ONE": "{{ count }} route",
+    "IN_USE_COUNT": "{{ count }} routes",
+    "NOT_IN_USE": "Not in use",
+    "IN_USE_TIP_ONE": "Associated with {{ count }} route",
+    "IN_USE_TIP": "Associated with {{ count }} routes",
+    "NOT_IN_USE_TIP": "No route is using this upstream",
+    "REMOVE_DISABLED_TIP": "Cannot remove an upstream associated with routes",
+    "ERR_IN_USE": "Cannot remove upstream because it is associated with one or more routes.",
+    "REMOVED_SUCCESS": "Upstream removed",
     "PERSISTENCE": {
       "STICKY": "Sticky"
     },

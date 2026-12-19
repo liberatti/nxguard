@@ -4,6 +4,7 @@ from flask import Blueprint, request
 from marshmallow import ValidationError
 
 from api.repository.config_repository import ChangeDao
+from api.repository.route_repository import RouteDao
 from api.repository.upstream_repository import UpstreamDao, UpstreamStatesDao
 from api.repository.service_repository import ServiceDao
 from api.middleware.controllers.base_controller import (
@@ -34,12 +35,19 @@ def after(response):
 @has_any_authority(authorities=["viewer", "superuser"])
 def search():
     query = request.args.get("query") or request.args.get("q") or request.args.get("name") or request.args.get("search")
-    with UpstreamDao() as dao:
+    with UpstreamDao() as dao, RouteDao() as route_dao:
         result = dao.search(query=query, pagination=get_pagination())
         if result["metadata"]["total_elements"] > 0:
-            for e in result['data']:
-                if 'content' in e:
-                    e.pop('content')
+            counts = route_dao.count_by_upstream_ids()
+            for e in result["data"]:
+                if "content" in e:
+                    e.pop("content")
+                uid = e.get("_id")
+                e["in_use"] = (
+                    counts.get(uid, counts.get(str(uid), 0))
+                    if uid is not None
+                    else 0
+                )
             return response_data(result, dao.pageSchema)
         else:
             return response_error_404()
@@ -48,11 +56,12 @@ def search():
 @routes.route("/<upstream_id>", methods=["GET"])
 @has_any_authority(authorities=["viewer", "superuser"])
 def get(upstream_id):
-    with UpstreamDao() as dao:
+    with UpstreamDao() as dao, RouteDao() as route_dao:
         upstream = dao.get_by_id(upstream_id)
         if upstream:
-            if 'content' in upstream:
-                upstream.pop('content')
+            if "content" in upstream:
+                upstream.pop("content")
+            upstream["in_use"] = route_dao.count_by_upstream_id(upstream_id)
             return response_data(upstream, dao.schema)
         else:
             return response_error_404()
@@ -116,21 +125,38 @@ def update(upstream_id):
 @routes.route("/<upstream_id>", methods=["DELETE"])
 @has_any_authority(authorities=["superuser"])
 def delete(upstream_id):
-    with UpstreamDao() as dao, ServiceDao() as service_dao:
-        service_list = service_dao.get_all()
-        if service_list and "data" in service_list and service_list["data"]:
-            for service in service_list["data"]:
-                for route in service.get("routes") or []:
-                    ups = route.get("upstream")
-                    ups_id = ups.get("_id") if isinstance(ups, dict) else ups
-                    if ups and str(ups_id) == str(upstream_id):
-                        service_name = service.get("name", "Unknown")
-                        service_id = service.get("_id")
-                        return response_error(
-                            f"Upstream in use by service: {service_name} (ID: {service_id})",
-                            code=406,
-                            details={"service_id": service_id, "service_name": service_name},
-                        )
+    with UpstreamDao() as dao, RouteDao() as route_dao, ServiceDao() as service_dao:
+        associated_routes = route_dao.get_by_upstream_id(upstream_id)
+        if associated_routes:
+            service_names = {}
+            for rt in associated_routes:
+                sid = rt.get("service_id")
+                if sid is not None and sid not in service_names:
+                    svc = service_dao.get_desc_by_id(sid)
+                    service_names[sid] = svc.get("name") if svc else None
+                rt["service_name"] = service_names.get(sid) if sid is not None else None
+
+            first = associated_routes[0]
+            route_name = first.get("route_name") or "Unknown"
+            service_name = first.get("service_name")
+            extra = f" and {len(associated_routes) - 1} more" if len(associated_routes) > 1 else ""
+            if service_name:
+                msg = f"Upstream in use by route '{route_name}' (service: {service_name}){extra}"
+            else:
+                msg = f"Upstream in use by route '{route_name}'{extra}"
+            return response_error(
+                msg,
+                code=406,
+                details={
+                    "error_code": "UPSTREAM_IN_USE",
+                    "route_count": len(associated_routes),
+                    "route_id": first.get("route_id"),
+                    "route_name": route_name,
+                    "service_id": first.get("service_id"),
+                    "service_name": service_name,
+                    "routes": associated_routes[:10],
+                },
+            )
         r = dao.delete_by_id(upstream_id)
         if r:
             with UpstreamStatesDao() as states_dao:
