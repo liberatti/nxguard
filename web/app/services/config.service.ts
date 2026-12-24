@@ -73,6 +73,10 @@ export class ConfigService extends APIService<Config, string> {
         return this.httpClient.post<any>(`${this.END_POINT}/history/${scn}/apply`, {});
     }
 
+    pruneHistory(): Observable<any> {
+        return this.httpClient.post<any>(`${this.END_POINT}/history/prune`, {});
+    }
+
     connectElasticsearch(loggingConfig: Record<string, any>): Observable<any> {
         return this.httpClient.post<any>(`${this.END_POINT}/elasticsearch/connect`, loggingConfig);
     }

@@ -158,6 +158,43 @@ export class SettingsAuditComponent implements OnInit {
         });
     }
 
+    confirmPrune(): void {
+        if (!this.oauth.isRole('superuser') || this.isLoading()) {
+            return;
+        }
+        const dialogRef = this.dialog.open(ConfirmDialogComponent, {
+            data: {
+                title: this.translate.instant('CONFIG_AUDIT.CONFIRM_PRUNE_TITLE'),
+                message: this.translate.instant('CONFIG_AUDIT.CONFIRM_PRUNE_MSG'),
+                icon: 'auto_delete',
+                color: 'warn',
+            }
+        });
+
+        dialogRef.afterClosed().subscribe((confirmed: boolean) => {
+            if (!confirmed) {
+                return;
+            }
+            this.isLoading.set(true);
+            this.configService.pruneHistory().subscribe({
+                next: (res: any) => {
+                    this.isLoading.set(false);
+                    const pruned = Number(res?.pruned ?? 0);
+                    const msg = pruned > 0
+                        ? this.translate.instant('CONFIG_AUDIT.PRUNE_SUCCESS', { pruned })
+                        : this.translate.instant('CONFIG_AUDIT.PRUNE_NONE');
+                    this.notificationService.openSnackBar(msg);
+                    this.page.set(1);
+                    this.loadHistory();
+                },
+                error: (err: any) => {
+                    this.isLoading.set(false);
+                    this.notificationService.openErrorSnackBar(err?.error || err);
+                }
+            });
+        });
+    }
+
     onPageChange(event: PageEvent): void {
         this.page.set(event.pageIndex + 1);
         this.perPage.set(event.pageSize);

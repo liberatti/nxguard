@@ -722,8 +722,16 @@ class ConfigAuditService:
                     "message": f"Total versions ({total_records}) does not exceed retention limit ({retain_versions}). No pruning needed.",
                 }
 
-            retained_records = all_backups[:retain_versions]
-            retained_ids = {r["_id"] for r in retained_records if "_id" in r}
+            active_record_id = None
+            if active_scn:
+                for b in all_backups:
+                    if b.get("scn") == active_scn:
+                        active_record_id = b.get("_id")
+                        break
+
+            window_size = retain_versions - 1 if retain_versions >= 2 else retain_versions
+            retained_records = all_backups[:window_size]
+            keep_ids = {r["_id"] for r in retained_records if "_id" in r}
 
             oldest_retained = retained_records[-1]
             oldest_retained_id = oldest_retained.get("_id", 0)
@@ -732,17 +740,16 @@ class ConfigAuditService:
             baseline_id = baseline_record.get("_id") if baseline_record else None
             baseline_scn = baseline_record.get("scn") if baseline_record else None
 
-            active_record_id = None
-            if active_scn:
-                for b in all_backups:
-                    if b.get("scn") == active_scn:
-                        active_record_id = b.get("_id")
-                        break
-
-            keep_ids = set(retained_ids)
             if baseline_id is not None:
                 keep_ids.add(baseline_id)
-            if active_record_id is not None:
+
+            if active_record_id is not None and active_record_id not in keep_ids:
+                if len(keep_ids) >= retain_versions and len(retained_records) > 1:
+                    for r in reversed(retained_records):
+                        rid = r.get("_id")
+                        if rid is not None and rid != active_record_id and rid != baseline_id:
+                            keep_ids.discard(rid)
+                            break
                 keep_ids.add(active_record_id)
 
             ids_to_prune = [

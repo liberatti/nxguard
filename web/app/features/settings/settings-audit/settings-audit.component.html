@@ -13,12 +13,12 @@
                     <mat-icon>upload_file</mat-icon>
                     <span>{{ 'CONFIG_AUDIT.BTN_IMPORT' | translate }}</span>
                 </button>
-                }
-                <button mat-flat-button color="primary" (click)="loadHistory()" [disabled]="isLoading()"
-                    id="refresh-history-btn">
-                    <mat-icon>{{ isLoading() ? 'hourglass_top' : 'refresh' }}</mat-icon>
-                    <span>{{ 'ACTIONS.REFRESH' | translate }}</span>
+                <button mat-flat-button color="warn" (click)="confirmPrune()" [disabled]="isLoading()"
+                    id="prune-history-btn">
+                    <mat-icon>{{ isLoading() ? 'hourglass_top' : 'auto_delete' }}</mat-icon>
+                    <span>{{ 'CONFIG_AUDIT.BTN_PRUNE' | translate }}</span>
                 </button>
+                }
             </mat-card-actions>
         </mat-card-header>
 

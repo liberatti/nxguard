@@ -92,6 +92,7 @@ def post_fork(server, worker):
         schedule.every(10).seconds.do(update_main_config)
         schedule.every(1).days.do(renew_certificates)
         schedule.every(1).days.do(prune_config_history)
+        prune_config_history()
         with UpstreamStatesDao() as states_dao:
             states_dao.delete_all()
     else:
