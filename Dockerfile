@@ -168,12 +168,12 @@ COPY --from=build_admin /root/rpmbuild/RPMS/**/*.rpm /RPMS/
 RUN rm -f /RPMS/*-devel*.rpm \
  && rpm -ivh /RPMS/*.rpm && rm -rf /RPMS \
  && mkdir -p /data \
- && chown -R nxguard:nxguard /data \
- && chmod 775 /data
+ && chown -R nxguard-admin:nxguard-admin /data \
+ && chmod 750 /data
 
 WORKDIR /opt/nxguard/admin
 
-USER nxguard
+USER nxguard-admin
 
 EXPOSE 5000
 

@@ -33,10 +33,15 @@ cp -r %{_builddir}/site-packages/* %{buildroot}/opt/nxguard/site-packages
 install -d %{buildroot}/opt/nxguard/luajit/share/lua/5.1/nxguard
 cp -r %{_builddir}/luajit/* %{buildroot}/opt/nxguard/luajit/share/lua/5.1/nxguard
 
+%pre
+getent group nxguard-proxy >/dev/null || groupadd -r nxguard-proxy
+getent group nxguard-admin >/dev/null || groupadd -r nxguard-admin
+getent passwd nxguard-admin >/dev/null || useradd -r -g nxguard-admin -G nxguard-proxy -d /opt/nxguard -s /bin/false nxguard-admin
+
 %files
-%attr(0755, nxguard, nxguard) /opt/nxguard/admin
-%attr(0755, nxguard, nxguard) /opt/nxguard/site-packages
-%attr(0755, nxguard, nxguard) /opt/nxguard/luajit/share/lua/5.1/nxguard
+%attr(0750, nxguard-admin, nxguard-admin) /opt/nxguard/admin
+%attr(0755, nxguard-admin, nxguard-admin) /opt/nxguard/site-packages
+%attr(0755, nxguard-admin, nxguard-proxy) /opt/nxguard/luajit/share/lua/5.1/nxguard
 
 %changelog
 * Thu Nov 19 2026 Gustavo Liberatti <gustavo@liberatti.com.br> - 1.0.8-1

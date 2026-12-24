@@ -46,17 +46,34 @@ def _scheduler():
         time.sleep(1)
 
 
+def _needs_permission_fix(path: str) -> bool:
+    if not os.access(path, os.W_OK):
+        return True
+    try:
+        for entry in os.scandir(path):
+            if not os.access(entry.path, os.W_OK):
+                return True
+    except OSError:
+        return True
+    return False
+
+
 def _ensure_storage_permissions():
-    """Ensures database and log directories exist and are writable by nxguard."""
-    for path in [_config.DB_PATH, "/opt/nxguard/logs", "/opt/nxguard/data"]:
+    """Ensures database and log directories exist with least-privilege ownership."""
+    admin_paths = [
+        (_config.DB_PATH, "nxguard-admin:nxguard-admin", "750"),
+        ("/opt/nxguard/data", "nxguard-admin:nxguard-admin", "750"),
+        ("/opt/nxguard/logs", "nxguard-proxy:nxguard-admin", "775"),
+    ]
+    for path, owner, mode in admin_paths:
         try:
             os.makedirs(path, exist_ok=True)
         except Exception:
             pass
-        if not os.access(path, os.W_OK):
+        if _needs_permission_fix(path):
             try:
-                subprocess.run(["sudo", "chown", "-R", "nxguard:nxguard", path], check=False)
-                subprocess.run(["sudo", "chmod", "-R", "777", path], check=False)
+                subprocess.run(["sudo", "/usr/bin/chown", "-R", owner, path], check=False)
+                subprocess.run(["sudo", "/usr/bin/chmod", "-R", mode, path], check=False)
             except Exception as e:
                 logger.warning(f"Could not adjust permissions on {path}: {e}")
 

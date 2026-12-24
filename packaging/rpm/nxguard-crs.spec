@@ -24,7 +24,7 @@ cp -r /root/rpmbuild/BUILD/coreruleset-%{version}/rules/* %{buildroot}/opt/nxgua
 #rm -f %{buildroot}/opt/nxguard/modsec/coreruleset/REQUEST-901-INITIALIZATION.conf
 
 %files
-%attr(0744, nxguard, nxguard) /opt/nxguard/modsec/coreruleset
+%attr(0755, nxguard-admin, nxguard-proxy) /opt/nxguard/modsec/coreruleset
 
 %changelog
 * Fri Nov 20 2026 Gustavo Liberatti <gustavo@liberatti.com.br> - 4.25.2-1

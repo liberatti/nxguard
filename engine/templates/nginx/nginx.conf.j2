@@ -1,7 +1,7 @@
 load_module {{BASE_PATH}}/nginx/modules/ngx_http_modsecurity_module.so;
 load_module {{BASE_PATH}}/nginx/modules/ngx_http_ajp_module.so;
 
-user nxguard nxguard;
+user nxguard-proxy nxguard-proxy;
 pid {{BASE_PATH}}/run/nginx.pid;
 worker_processes {{ NGINX_WORKER_PROCESSES or 'auto' }};
 

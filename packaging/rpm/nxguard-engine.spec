@@ -181,17 +181,24 @@ install -c -m 644 headers/modsecurity/*.h %{buildroot}/opt/nxguard/modsec/includ
 install -c -m 644 examples/reading_logs_via_rule_message/reading_logs_via_rule_message.h %{buildroot}/opt/nxguard/modsec/include/modsecurity/
 install -c -m 644 modsecurity.pc %{buildroot}/opt/nxguard/modsec/lib/pkgconfig/
 
+%pre
+getent group nxguard-proxy >/dev/null || groupadd -r nxguard-proxy
+getent passwd nxguard-proxy >/dev/null || useradd -r -g nxguard-proxy -d /opt/nxguard -s /sbin/nologin nxguard-proxy
+getent group nxguard-admin >/dev/null || groupadd -r nxguard-admin
+getent passwd nxguard-admin >/dev/null || useradd -r -g nxguard-admin -G nxguard-proxy -d /opt/nxguard -s /bin/false nxguard-admin
+usermod -aG nxguard-proxy nxguard-admin 2>/dev/null || :
+
 %files
-%attr(0744, nxguard, nxguard) /opt/nxguard/modsec
-%attr(0744, nxguard, nxguard) /opt/nxguard/luajit
-%attr(0744, nxguard, nxguard) /opt/nxguard/lualib
-%attr(0744, nxguard, nxguard) /opt/nxguard/nginx
-%attr(0744, nxguard, nxguard) /opt/nxguard/html
-%attr(0744, nxguard, nxguard) /opt/nxguard/logs
-%attr(0744, nxguard, nxguard) /opt/nxguard/run
-%attr(0744, nxguard, nxguard) /opt/nxguard/cache
-%attr(0744, nxguard, nxguard) /opt/nxguard/data
-%attr(0744, nxguard, nxguard) /opt/nxguard/temp
+%attr(0755, nxguard-admin, nxguard-proxy) /opt/nxguard/modsec
+%attr(0755, nxguard-admin, nxguard-proxy) /opt/nxguard/luajit
+%attr(0755, nxguard-admin, nxguard-proxy) /opt/nxguard/lualib
+%attr(0755, nxguard-admin, nxguard-proxy) /opt/nxguard/nginx
+%attr(0755, nxguard-admin, nxguard-proxy) /opt/nxguard/html
+%attr(0775, nxguard-proxy, nxguard-admin) /opt/nxguard/logs
+%attr(0755, nxguard-proxy, nxguard-admin) /opt/nxguard/run
+%attr(0755, nxguard-proxy, nxguard-admin) /opt/nxguard/cache
+%attr(0750, nxguard-admin, nxguard-admin) /opt/nxguard/data
+%attr(0755, nxguard-proxy, nxguard-admin) /opt/nxguard/temp
 
 %post
 PATH="/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin:/sbin"
@@ -209,11 +216,16 @@ cd /opt/nxguard/luajit/bin
 ln -sf luajit-2.1.* luajit 2>/dev/null || :
 ldconfig -n 2>/dev/null /opt/nxguard/luajit/lib
 
-if [ `grep -c nxguard /etc/passwd` = "0" ]; then
-	useradd -r -d /opt/nxguard -s /bin/false nxguard
-	echo 'nxguard ALL=(ALL:ALL) NOPASSWD: ALL' > /etc/sudoers.d/nxguard
-fi
-chown -R nxguard:nxguard /opt/nxguard
+cat <<'EOF' > /etc/sudoers.d/nxguard-admin
+nxguard-admin ALL=(root) NOPASSWD: /opt/nxguard/nginx/sbin/nginx *, /usr/bin/pkill -9 nginx, /usr/bin/chown *, /bin/chown *, /usr/bin/chmod *, /bin/chmod *
+EOF
+chmod 0440 /etc/sudoers.d/nxguard-admin
+
+chown -R nxguard-admin:nxguard-proxy /opt/nxguard/modsec /opt/nxguard/luajit /opt/nxguard/lualib /opt/nxguard/nginx /opt/nxguard/html
+chown -R nxguard-proxy:nxguard-admin /opt/nxguard/logs /opt/nxguard/run /opt/nxguard/cache /opt/nxguard/temp
+chown -R nxguard-admin:nxguard-admin /opt/nxguard/data
+chmod 0750 /opt/nxguard/data
+chmod 0775 /opt/nxguard/logs
 
 %changelog
 * Thu Nov 19 2026 Gustavo Liberatti <gustavo@liberatti.com.br> - 1.31.9-1

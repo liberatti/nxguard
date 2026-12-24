@@ -27,6 +27,7 @@ web/npm-debug.log*
 data/
 
 TODO.md
+TODO_*.md
 .agents/backlog
 .github/issues
 engine/lua/nxguard/sensors
