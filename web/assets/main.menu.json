@@ -1,0 +1,88 @@
+[
+  {
+    "label": "NAV.SECTION.OBSERVABILITY",
+    "icon": "analytics",
+    "menu": [
+      {
+        "label": "VIEW.SYSTEM_OVERVIEW.LINK",
+        "route": "/system-overview",
+        "icon": "monitor_heart"
+      },
+      {
+        "label": "VIEW.SECURITY_INSIGHTS.LINK",
+        "route": "/security-insights",
+        "icon": "insights"
+      },
+      {
+        "label": "VIEW.TRANSACTION.LINK",
+        "route": "/threat-detection",
+        "icon": "receipt_long"
+      }
+    ]
+  },
+  {
+    "label": "NAV.SECTION.TRAFFIC",
+    "icon": "hub",
+    "menu": [
+      {
+        "label": "VIEW.SERVICE.LINK",
+        "route": "/services",
+        "icon": "cloud_queue"
+      },
+      {
+        "label": "VIEW.UPSTREAM.LINK",
+        "route": "/upstreams",
+        "icon": "alt_route"
+      },
+      {
+        "label": "VIEW.CERTIFICATE.LINK",
+        "route": "/certificates",
+        "icon": "verified_user"
+      }
+    ]
+  },
+  {
+    "label": "NAV.SECTION.SECURITY",
+    "icon": "shield",
+    "menu": [
+      {
+        "label": "VIEW.SENSOR.LINK",
+        "route": "/sensors",
+        "icon": "security"
+      },
+      {
+        "label": "VIEW.RULECAT.LINK",
+        "route": "/rule-categories",
+        "icon": "policy"
+      }
+    ]
+  },
+  {
+    "label": "NAV.SECTION.ADMINISTRATION",
+    "icon": "admin_panel_settings",
+    "menu": [
+      {
+        "label": "VIEW.USER.LINK",
+        "route": "/users",
+        "icon": "people"
+      },
+      {
+        "label": "VIEW.TLS_PROFILE.LINK",
+        "route": "/tls-profiles",
+        "icon": "enhanced_encryption"
+      },
+      {
+        "label": "VIEW.CONFIG.LINK",
+        "route": "/settings",
+        "icon": "settings",
+        "exact": true
+      },
+      {
+        "label": "VIEW.CONFIG_AUDIT.LINK",
+        "route": "/settings/audit",
+        "icon": "history",
+        "exact": true
+      }
+    ]
+  }
+]

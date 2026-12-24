@@ -1,0 +1,164 @@
+<div class="apply-dialog-container">
+    <div class="apply-dialog-header">
+        <div class="header-title-group">
+            <mat-icon class="title-icon" color="primary">published_with_changes</mat-icon>
+            <h2 class="dialog-title">{{ 'APPLY_DIALOG.TITLE' | translate }}</h2>
+        </div>
+        <button mat-icon-button type="button" (click)="closeDialog()" [disabled]="applying" class="close-header-btn"
+            [matTooltip]="'ACTIONS.CLOSE' | translate">
+            <mat-icon>close</mat-icon>
+        </button>
+    </div>
+
+    <mat-dialog-content class="dialog-content">
+        <!-- Loading Changes State -->
+        @if (loadingChanges) {
+        <div class="state-container">
+            <mat-progress-bar mode="indeterminate"></mat-progress-bar>
+            <p class="state-text">{{ 'APPLY_DIALOG.LOADING' | translate }}</p>
+        </div>
+        }
+
+        <!-- Applying Configuration State -->
+        @if (applying) {
+        <div class="state-container" id="apply-loading-box">
+            <div class="spinner" id="apply-spinner"></div>
+            <p class="state-text">{{ 'APPLY_DIALOG.APPLYING' | translate }}</p>
+        </div>
+        }
+
+        <!-- Results State -->
+        @if (applied && !applying) {
+        <div id="apply-result">
+            @if (success) {
+            <div class="result-message success-message" id="apply-success-message">
+                <mat-icon class="result-icon">check_circle</mat-icon>
+                <div class="result-body">
+                    <strong>{{ 'APPLY_DIALOG.SUCCESS_TITLE' | translate }}</strong>
+                    <p>{{ 'APPLY_DIALOG.SUCCESS_MSG' | translate }}</p>
+                </div>
+            </div>
+            }
+            @if (!success) {
+            <div class="result-message error-message" id="apply-error-message">
+                <div class="error-header-row">
+                    <div class="error-title-group">
+                        <mat-icon class="result-icon">error</mat-icon>
+                        <div class="error-title-text">
+                            <strong>{{ 'APPLY_DIALOG.ERROR_TITLE' | translate }}</strong>
+                            @if (errorSummary) {
+                            <span class="error-summary">{{ errorSummary }}</span>
+                            }
+                        </div>
+                    </div>
+                    <div class="error-header-actions">
+                        <button mat-icon-button type="button" class="ai-explain-btn"
+                            (click)="explainErrorWithAi()" [disabled]="explainingError"
+                            [matTooltip]="'APPLY_DIALOG.EXPLAIN_ERROR_TOOLTIP' | translate"
+                            [attr.aria-label]="'APPLY_DIALOG.EXPLAIN_ERROR_TOOLTIP' | translate"
+                            id="apply-explain-error-btn">
+                            <mat-icon>auto_awesome</mat-icon>
+                        </button>
+                        <button mat-icon-button type="button" class="copy-error-btn" (click)="copyError()"
+                            [matTooltip]="(copiedError ? 'TRANSACTION.COPIED' : 'ACTIONS.COPY') | translate"
+                            [attr.aria-label]="(copiedError ? 'TRANSACTION.COPIED' : 'ACTIONS.COPY') | translate">
+                            <mat-icon>{{ copiedError ? 'check' : 'content_copy' }}</mat-icon>
+                        </button>
+                    </div>
+                </div>
+
+                @if (errorLines.length > 0) {
+                <div class="error-log-box">
+                    @for (line of errorLines; track $index) {
+                    <pre class="error-log-line"><code>{{ line }}</code></pre>
+                    }
+                </div>
+                } @else {
+                <pre class="error-log-line"><code>{{ error }}</code></pre>
+                }
+
+                @if (explainingError) {
+                <div class="ai-explanation-box ai-explanation-loading" role="status">
+                    <mat-spinner diameter="18"></mat-spinner>
+                    <span>{{ 'APPLY_DIALOG.EXPLAINING_ERROR' | translate }}</span>
+                </div>
+                } @else if (explainErrorMsg) {
+                <div class="ai-explanation-box ai-explanation-warn" role="alert">
+                    <mat-icon>info_outline</mat-icon>
+                    <span>{{ explainErrorMsg | translate }}</span>
+                </div>
+                } @else if (errorExplanation) {
+                <div class="ai-explanation-box">
+                    <div class="ai-explanation-header">
+                        <mat-icon>auto_awesome</mat-icon>
+                        <strong>{{ 'APPLY_DIALOG.EXPLAIN_ERROR_TITLE' | translate }}</strong>
+                    </div>
+                    <p class="ai-explanation-text">{{ errorExplanation }}</p>
+                    @if (errorTargetRoute) {
+                    <div class="ai-explanation-actions">
+                        <button mat-stroked-button color="primary" type="button" (click)="navigateToTarget()">
+                            <mat-icon>open_in_new</mat-icon>
+                            <span>{{ errorTargetLabel || ('APPLY_DIALOG.GO_TO_SCREEN' | translate) }}</span>
+                        </button>
+                    </div>
+                    }
+                </div>
+                }
+            </div>
+            }
+        </div>
+        }
+
+        <!-- Changes List (when not applying and not applied) -->
+        @if (!loadingChanges && !applying && !applied) {
+        <div>
+            <p class="section-description">{{ 'APPLY_DIALOG.DESCRIPTION' | translate }}</p>
+
+            @if (changes.length > 0) {
+            <div class="changes-list">
+                <mat-list>
+                    @for (c of changes; track c.name) {
+                    <mat-list-item class="change-item">
+                        <mat-icon matListItemIcon class="change-icon">{{ getModuleIcon(c.name) }}</mat-icon>
+                        <span matListItemTitle class="change-title">{{ getChangeTitleKey(c.name) | translate }}</span>
+                        <span matListItemLine class="change-subtitle">{{ 'APPLY_DIALOG.PENDING_CHANGE' | translate }}</span>
+                    </mat-list-item>
+                    }
+                </mat-list>
+            </div>
+            }
+
+            @if (changes.length === 0) {
+            <div class="empty-state">
+                <mat-icon class="empty-icon">check_circle_outline</mat-icon>
+                <p class="empty-text">{{ 'APPLY_DIALOG.NO_CHANGES' | translate }}</p>
+            </div>
+            }
+        </div>
+        }
+    </mat-dialog-content>
+
+    <mat-dialog-actions align="end" class="dialog-actions">
+        @if (!applying && !applied) {
+            <button mat-stroked-button type="button" (click)="closeDialog()" id="apply-cancel-btn">
+                {{ 'ACTIONS.CANCEL' | translate }}
+            </button>
+            <button mat-flat-button color="primary" type="button" [disabled]="changes.length === 0" (click)="onApply()" id="apply-confirm-btn">
+                <mat-icon>play_arrow</mat-icon>
+                {{ 'ACTIONS.APPLY' | translate }}
+            </button>
+        }
+
+        @if (applied && !applying) {
+            <button mat-stroked-button type="button" (click)="closeDialog()" id="apply-close-btn">
+                {{ 'ACTIONS.CLOSE' | translate }}
+            </button>
+            @if (!success) {
+            <button mat-flat-button color="primary" type="button" (click)="onApply()" id="apply-retry-btn">
+                <mat-icon>refresh</mat-icon>
+                {{ 'ACTIONS.REFRESH' | translate }}
+            </button>
+            }
+        }
+    </mat-dialog-actions>
+</div>

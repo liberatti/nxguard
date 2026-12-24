@@ -1,0 +1,56 @@
+@baseUrl = http://localhost
+
+### Teste 1: test-perf via NXGuard (upstream: Perf_Test)
+GET {{baseUrl}}/test-perf HTTP/1.1
+Host: localhost
+
+### Teste 2: test-perf subpath com query string
+GET {{baseUrl}}/test-perf/ping?hello=nxguard HTTP/1.1
+Host: localhost
+
+### Teste 3: test-ajp GET via NXGuard -> AJP13 (upstream: AJP_Test)
+# Esperado: 200 OK, JSON diagnóstico + Set-Cookie: JSESSIONID=...
+GET {{baseUrl}}/test-ajp/?foo=bar HTTP/1.1
+Host: localhost
+
+### Teste 4: test-ajp POST com body JSON via AJP13
+POST {{baseUrl}}/test-ajp/ HTTP/1.1
+Host: localhost
+Content-Type: application/json
+
+{
+  "test": "ajp post payload"
+}
+
+### Teste 5: test-ajp PATCH com body JSON via AJP13
+# Valida envio de método estendido (SC_M_JK_STORED + SC_A_STORED_METHOD)
+PATCH {{baseUrl}}/test-ajp/ HTTP/1.1
+Host: localhost
+Content-Type: application/json
+
+{
+  "test": "ajp patch payload"
+}
+
+### Teste 6: test-fastcgi GET via NXGuard -> FastCGI (upstream: FastCGI_Test)
+# Esperado: 200 OK, JSON diagnóstico + Set-Cookie: PHPSESSID=...
+GET {{baseUrl}}/test-fastcgi/?foo=bar HTTP/1.1
+Host: localhost
+
+### Teste 7: test-fastcgi POST com body JSON via FastCGI
+POST {{baseUrl}}/test-fastcgi/ HTTP/1.1
+Host: localhost
+Content-Type: application/json
+
+{
+  "test": "fastcgi post payload"
+}
+
+### Teste 8: test-fastcgi PATCH com body JSON via FastCGI
+PATCH {{baseUrl}}/test-fastcgi/ HTTP/1.1
+Host: localhost
+Content-Type: application/json
+
+{
+  "test": "fastcgi patch payload"
+}

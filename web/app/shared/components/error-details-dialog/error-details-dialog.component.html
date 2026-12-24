@@ -1,0 +1,145 @@
+<div class="error-dialog-shell">
+    <!-- Compact Header matching NXGuard dialog shell -->
+    <div class="error-dialog-header">
+        <div class="header-left">
+            <span class="header-badge" [class.badge-security]="errorKind === 'security'"
+                [class.badge-validation]="errorKind === 'validation'">
+                <mat-icon>{{ headerIcon }}</mat-icon>
+            </span>
+            <div class="header-titles">
+                <h2 class="dialog-title">{{ titleKey | translate }}</h2>
+                <p class="dialog-subtitle">{{ subtitleKey | translate }}</p>
+            </div>
+        </div>
+        <div class="header-right">
+            <span class="status-pill" [class.status-warning]="errorKind === 'validation'">
+                {{ statusCodeLabel }}
+            </span>
+            <button mat-icon-button type="button" class="close-icon-btn" (click)="onClose()"
+                [attr.aria-label]="'ACTIONS.CLOSE' | translate"
+                [matTooltip]="'ACTIONS.CLOSE' | translate">
+                <mat-icon>close</mat-icon>
+            </button>
+        </div>
+    </div>
+
+    <mat-dialog-content class="dialog-content">
+        <!-- Request Endpoint Strip -->
+        @if (data.method || data.url) {
+        <div class="request-strip">
+            @if (data.method) {
+            <span class="method-badge" [ngClass]="data.method.toLowerCase()">{{ data.method }}</span>
+            }
+            @if (data.url) {
+            <span class="url-text" [title]="data.url">{{ data.url }}</span>
+            }
+        </div>
+        }
+
+        <!-- Security / WAF Block View -->
+        @if (errorKind === 'security' && securityBlock) {
+        <div class="security-panel">
+            <p class="security-description">{{ blockedByDescriptionKey | translate }}</p>
+
+            <div class="meta-grid">
+                <div class="meta-item">
+                    <span class="meta-label">{{ 'ERROR_DIALOG.LABEL_BLOCKED_BY' | translate }}</span>
+                    <span class="blocked-by-pill">
+                        <mat-icon class="mini-icon">shield</mat-icon>
+                        <span>{{ blockedByLabel }}</span>
+                    </span>
+                </div>
+                <div class="meta-item">
+                    <span class="meta-label">{{ 'ERROR_DIALOG.LABEL_HTTP_STATUS' | translate }}</span>
+                    <span class="meta-value-strong">{{ statusCodeLabel }}@if (securityBlock.message) { &mdash; {{ securityBlock.message }} }</span>
+                </div>
+            </div>
+
+            @if (securityBlock.requestId) {
+            <div class="request-id-box">
+                <span class="meta-label">{{ 'ERROR_DIALOG.LABEL_REQUEST_ID' | translate }}</span>
+                <div class="request-id-row">
+                    <code class="request-id-value">{{ securityBlock.requestId }}</code>
+                    <button mat-icon-button type="button" class="copy-id-btn" (click)="copyRequestId()"
+                        [attr.aria-label]="'ERROR_DIALOG.BTN_COPY_ID' | translate"
+                        [matTooltip]="(copiedRequestId ? 'ERROR_DIALOG.BTN_COPIED' : 'ERROR_DIALOG.BTN_COPY_ID') | translate">
+                        <mat-icon>{{ copiedRequestId ? 'check' : 'content_copy' }}</mat-icon>
+                    </button>
+                </div>
+            </div>
+            }
+        </div>
+        }
+
+        <!-- Validation Errors View -->
+        @if (errorKind === 'validation' && fieldErrors.length > 0) {
+        <div class="validation-panel">
+            <div class="validation-panel-header">
+                <span class="validation-title">
+                    <mat-icon class="mini-icon">warning_amber</mat-icon>
+                    <span>{{ 'ERROR_DIALOG.VALIDATION_FIELDS' | translate }}</span>
+                </span>
+                <span class="field-count-pill">
+                    {{ 'ERROR_DIALOG.FIELD_COUNT' | translate:{ count: fieldErrors.length } }}
+                </span>
+            </div>
+
+            <div class="validation-rows">
+                @for (item of fieldErrors; track item.field) {
+                <div class="validation-row">
+                    <span class="field-badge">{{ item.field }}</span>
+                    <div class="field-messages">
+                        @for (msg of item.messages; track msg) {
+                        <span class="field-message-item">{{ msg }}</span>
+                        }
+                    </div>
+                </div>
+                }
+            </div>
+        </div>
+        }
+
+        <!-- Generic HTTP Error View -->
+        @if (errorKind === 'generic') {
+        <div class="generic-panel">
+            <p class="generic-description">{{ genericDescriptionKey | translate }}</p>
+            @if (genericDetail) {
+            <div class="generic-detail-box">
+                <span class="meta-label">{{ 'ERROR_DIALOG.LABEL_MESSAGE' | translate }}</span>
+                <span class="generic-detail-text">{{ genericDetail }}</span>
+            </div>
+            }
+        </div>
+        }
+
+        <!-- Collapsible Raw JSON -->
+        <mat-expansion-panel class="json-panel" [expanded]="shouldExpandRawJson">
+            <mat-expansion-panel-header>
+                <mat-panel-title class="json-panel-title">
+                    <mat-icon class="json-icon">code</mat-icon>
+                    <span>{{ 'ERROR_DIALOG.RAW_JSON' | translate }}</span>
+                </mat-panel-title>
+            </mat-expansion-panel-header>
+            <div class="json-code-wrapper">
+                <button mat-icon-button type="button" class="json-copy-btn" (click)="copyJson()"
+                    [attr.aria-label]="'ERROR_DIALOG.BTN_COPY_JSON' | translate"
+                    [matTooltip]="(copiedJson ? 'ERROR_DIALOG.BTN_COPIED' : 'ERROR_DIALOG.BTN_COPY_JSON') | translate">
+                    <mat-icon>{{ copiedJson ? 'check' : 'content_copy' }}</mat-icon>
+                </button>
+                <pre class="json-code"><code>{{ rawJson }}</code></pre>
+            </div>
+        </mat-expansion-panel>
+    </mat-dialog-content>
+
+    <mat-dialog-actions align="end" class="dialog-footer">
+        @if (securityBlock?.requestId) {
+        <button mat-stroked-button type="button" (click)="inspectInLogs()" class="footer-btn">
+            <mat-icon>manage_search</mat-icon>
+            <span>{{ 'ERROR_DIALOG.BTN_INSPECT_LOGS' | translate }}</span>
+        </button>
+        }
+        <button mat-flat-button color="primary" type="button" (click)="onClose()" class="footer-btn">
+            {{ 'ACTIONS.CLOSE' | translate }}
+        </button>
+    </mat-dialog-actions>
+</div>

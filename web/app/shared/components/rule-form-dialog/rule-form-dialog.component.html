@@ -1,0 +1,352 @@
+<div class="rule-dialog-container">
+    <!-- Header -->
+    <div class="rule-dialog-header">
+        <div class="header-icon-box">
+            <mat-icon class="header-icon">gavel</mat-icon>
+        </div>
+        <div class="header-title-box">
+            <h2 class="dialog-title">
+                {{ (isView ? 'RULECAT.RULE_DIALOG.VIEW_TITLE' : (isEdit ? 'RULECAT.RULE_DIALOG.EDIT_TITLE' : 'RULECAT.RULE_DIALOG.CREATE_TITLE')) | translate }}
+            </h2>
+            <p class="dialog-subtitle">{{ (isView ? 'RULECAT.RULE_DIALOG.VIEW_SUBTITLE' : 'RULECAT.RULE_DIALOG.SUBTITLE') | translate }}</p>
+        </div>
+        <button mat-icon-button type="button" class="btn-close" (click)="onCancel()" [attr.aria-label]="(isView ? 'ACTIONS.CLOSE' : 'ACTIONS.CANCEL') | translate">
+            <mat-icon>close</mat-icon>
+        </button>
+    </div>
+
+    <!-- Content -->
+    <mat-dialog-content class="rule-dialog-content">
+        <div class="mode-switcher-bar" [class.mode-switcher-bar-split]="isView">
+            @if (isView) {
+            <button mat-stroked-button type="button" class="ai-explain-btn" id="rule-dialog-ai-explain-btn"
+                [disabled]="aiLoading()" (click)="explainWithAi()">
+                <mat-icon class="ai-btn-icon">auto_awesome</mat-icon>
+                <span>{{ 'RULECAT.RULE_DIALOG.AI.EXPLAIN_BTN' | translate }}</span>
+            </button>
+            }
+            <mat-button-toggle-group [value]="editMode" (change)="onEditModeChange($event.value)"
+                aria-label="Edit mode" id="rule-dialog-mode-toggle" class="mode-toggle-group">
+                <mat-button-toggle value="basic" id="rule-mode-basic-btn">
+                    <mat-icon class="mode-icon">tune</mat-icon>
+                    <span>{{ 'RULECAT.RULE_DIALOG.MODE_BASIC' | translate }}</span>
+                </mat-button-toggle>
+                <mat-button-toggle value="advanced" id="rule-mode-advanced-btn">
+                    <mat-icon class="mode-icon">terminal</mat-icon>
+                    <span>{{ 'RULECAT.RULE_DIALOG.MODE_ADVANCED' | translate }}</span>
+                </mat-button-toggle>
+                @if (isView) {
+                <mat-button-toggle value="json" id="rule-mode-json-btn">
+                    <mat-icon class="mode-icon">data_object</mat-icon>
+                    <span>{{ 'RULECAT.RULE_DIALOG.MODE_JSON' | translate }}</span>
+                </mat-button-toggle>
+                }
+            </mat-button-toggle-group>
+        </div>
+
+        @if (isView && (aiLoading() || aiErrorKey() || aiResult())) {
+        <div class="ai-panel-wrapper">
+            @if (aiLoading()) {
+            <div class="ai-loading-card" id="rule-ai-loading-card" role="status">
+                <mat-spinner diameter="20"></mat-spinner>
+                <span>{{ 'RULECAT.RULE_DIALOG.AI.ANALYZING' | translate }}</span>
+            </div>
+            } @else if (aiErrorKey(); as errKey) {
+            <div class="ai-error-banner" id="rule-ai-error-banner" role="alert">
+                <mat-icon>error_outline</mat-icon>
+                <span>{{ errKey | translate }}</span>
+                <button mat-icon-button type="button" class="ai-dismiss-btn ai-error-dismiss"
+                    (click)="dismissAiResult()"
+                    [matTooltip]="'RULECAT.RULE_DIALOG.AI.DISMISS' | translate"
+                    [attr.aria-label]="'RULECAT.RULE_DIALOG.AI.DISMISS' | translate">
+                    <mat-icon>close</mat-icon>
+                </button>
+            </div>
+            } @else if (aiResult(); as result) {
+            <div class="ai-result-card" id="rule-ai-result-card">
+                <div class="ai-result-header">
+                    <div class="ai-result-title">
+                        <mat-icon class="ai-spark-icon">auto_awesome</mat-icon>
+                        <span>{{ 'RULECAT.RULE_DIALOG.AI.RESULT_TITLE' | translate }}</span>
+                    </div>
+                    <div class="ai-result-meta">
+                        <span class="ai-model-badge">{{ result.provider ? (result.provider + ' · ') : '' }}{{ result.model }}</span>
+                        <button mat-icon-button type="button" class="ai-dismiss-btn"
+                            (click)="dismissAiResult()"
+                            [matTooltip]="'RULECAT.RULE_DIALOG.AI.DISMISS' | translate"
+                            [attr.aria-label]="'RULECAT.RULE_DIALOG.AI.DISMISS' | translate">
+                            <mat-icon>close</mat-icon>
+                        </button>
+                    </div>
+                </div>
+                <p class="ai-explanation-text">{{ result.explanation }}</p>
+            </div>
+            }
+        </div>
+        }
+
+        @if (editMode === 'basic') {
+        <form [formGroup]="form" class="rule-form">
+            <!-- Section 1: Identity & Action -->
+            <div class="form-section">
+                <div class="section-header">
+                    <mat-icon class="section-icon">badge</mat-icon>
+                    <span>{{ 'RULECAT.RULE_DIALOG.SECTION_IDENTITY' | translate }}</span>
+                </div>
+
+                <div class="form-grid">
+                    <mat-form-field appearance="outline" class="span-6">
+                        <mat-label>{{ 'RULECAT.RULE_DIALOG.CODE' | translate }}</mat-label>
+                        <input matInput type="number" min="11000" max="11999" formControlName="code" id="rule-dialog-code-input"
+                            [placeholder]="'RULECAT.RULE_DIALOG.CODE_HINT' | translate" required>
+                        <mat-icon matSuffix class="input-icon">tag</mat-icon>
+                        @if (!isView) {
+                        <mat-hint>{{ 'RULECAT.RULE_DIALOG.CODE_HINT' | translate }}</mat-hint>
+                        }
+                        @if (form.get('code')?.hasError('required')) {
+                        <mat-error>{{ 'RULECAT.FIELDS.REQUIRED' | translate }}</mat-error>
+                        } @else if (form.get('code')?.hasError('min') || form.get('code')?.hasError('max')) {
+                        <mat-error>{{ 'RULECAT.RULE_DIALOG.CODE_RANGE_ERROR' | translate }}</mat-error>
+                        }
+                    </mat-form-field>
+
+                    <mat-form-field appearance="outline" class="span-6">
+                        <mat-label>{{ 'RULECAT.RULE_DIALOG.PHASE' | translate }}</mat-label>
+                        <mat-select formControlName="phase" id="rule-dialog-phase-select">
+                            @for (p of phaseOptions; track p.value) {
+                            <mat-option [value]="p.value">{{ p.label }}</mat-option>
+                            }
+                        </mat-select>
+                    </mat-form-field>
+
+                    <mat-form-field appearance="outline" class="span-6" subscriptSizing="dynamic">
+                        <mat-label>{{ 'RULECAT.RULE_DIALOG.ACTION' | translate }}</mat-label>
+                        <mat-select formControlName="action" id="rule-dialog-action-select">
+                            @for (act of actionOptions; track act) {
+                            <mat-option [value]="act">{{ act | uppercase }}</mat-option>
+                            }
+                        </mat-select>
+                    </mat-form-field>
+
+                    <mat-form-field appearance="outline" class="span-6" subscriptSizing="dynamic">
+                        <mat-label>{{ 'RULECAT.RULE_DIALOG.SEVERITY' | translate }}</mat-label>
+                        <mat-select formControlName="severity" id="rule-dialog-severity-select">
+                            @for (sev of severityOptions; track sev) {
+                            <mat-option [value]="sev">{{ sev }}</mat-option>
+                            }
+                        </mat-select>
+                    </mat-form-field>
+
+                    <mat-form-field appearance="outline" class="span-12">
+                        <mat-label>{{ 'RULECAT.RULE_DIALOG.MSG' | translate }}</mat-label>
+                        <input matInput formControlName="msg" id="rule-dialog-msg-input"
+                            [placeholder]="'RULECAT.RULE_DIALOG.MSG_HINT' | translate">
+                        <mat-icon matSuffix class="input-icon">description</mat-icon>
+                    </mat-form-field>
+                </div>
+            </div>
+
+            <!-- Section 2: Inspection Condition -->
+            <div class="form-section">
+                <div class="section-header">
+                    <mat-icon class="section-icon">filter_center_focus</mat-icon>
+                    <span>{{ 'RULECAT.RULE_DIALOG.SECTION_CONDITION' | translate }}</span>
+                </div>
+
+                <div class="form-grid">
+                    <div class="span-12 scope-field-group">
+                        <mat-form-field appearance="outline" class="full-width" subscriptSizing="dynamic">
+                            <mat-label>{{ 'RULECAT.RULE_DIALOG.SCOPE' | translate }}</mat-label>
+                            <input matInput formControlName="scope" id="rule-dialog-scope-input"
+                                [placeholder]="'RULECAT.RULE_DIALOG.SCOPE_HINT' | translate" required>
+                            <mat-icon matSuffix class="input-icon">track_changes</mat-icon>
+                            @if (form.get('scope')?.invalid) {
+                            <mat-error>{{ 'RULECAT.FIELDS.REQUIRED' | translate }}</mat-error>
+                            }
+                        </mat-form-field>
+
+                        <!-- Scope Suggestions -->
+                        @if (!isView) {
+                        <div class="scope-suggestions-box">
+                            <span class="suggestion-label">{{ 'RULECAT.FIELDS.SCOPE' | translate }}:</span>
+                            <div class="suggestion-chips">
+                                @for (s of commonScopes; track s) {
+                                <button type="button" class="scope-pill-btn" [class.selected]="isScopeSelected(s)"
+                                    [attr.aria-pressed]="isScopeSelected(s)"
+                                    (click)="toggleScopeSuggestion(s)" id="scope-pill-{{s}}">
+                                    <mat-icon class="pill-icon">{{ isScopeSelected(s) ? 'check' : 'add' }}</mat-icon>
+                                    {{ s }}
+                                </button>
+                                }
+                            </div>
+                        </div>
+                        }
+                    </div>
+
+                    <mat-form-field appearance="outline" class="span-4" subscriptSizing="dynamic">
+                        <mat-label>{{ 'RULECAT.RULE_DIALOG.OPERATOR' | translate }}</mat-label>
+                        <mat-select formControlName="operator" id="rule-dialog-operator-select">
+                            @for (op of operatorOptions; track op) {
+                            <mat-option [value]="op">{{ op }}</mat-option>
+                            }
+                        </mat-select>
+                    </mat-form-field>
+
+                    <mat-form-field appearance="outline" class="span-8" subscriptSizing="dynamic">
+                        <mat-label>{{ 'RULECAT.RULE_DIALOG.PATTERN' | translate }}</mat-label>
+                        <input matInput formControlName="pattern" id="rule-dialog-pattern-input"
+                            [placeholder]="'RULECAT.RULE_DIALOG.PATTERN_HINT' | translate">
+                        <mat-icon matSuffix class="input-icon">code</mat-icon>
+                    </mat-form-field>
+                </div>
+            </div>
+        </form>
+        } @else if (editMode === 'advanced') {
+        <div class="raw-tab-pane">
+            @if (parsedRawSummary; as parsed) {
+            <div class="parsed-summary-card" id="rule-dialog-parsed-summary">
+                <div class="parsed-summary-title">
+                    <mat-icon class="parsed-icon">analytics</mat-icon>
+                    <span>{{ 'RULECAT.RULE_DIALOG.PARSED_SUMMARY' | translate }}</span>
+                </div>
+                <div class="parsed-chips-row">
+                    <span class="parsed-chip" [class.parsed-chip-error]="!isView && parsed.code !== null && !parsed.isValidIdRange">
+                        <strong>ID:</strong> {{ parsed.code ?? '-' }}
+                    </span>
+                    <span class="parsed-chip">
+                        <strong>{{ 'RULECAT.FIELDS.PHASE' | translate }}:</strong> {{ parsed.phase !== null ? ('P' + parsed.phase) : '-' }}
+                    </span>
+                    <span class="parsed-chip">
+                        <strong>{{ 'RULECAT.RULE_DIALOG.ACTION' | translate }}:</strong> {{ parsed.action || '-' }}
+                    </span>
+                    @if (parsed.severity) {
+                    <span class="parsed-chip">
+                        <strong>{{ 'RULECAT.RULE_DIALOG.SEVERITY' | translate }}:</strong> {{ parsed.severity }}
+                    </span>
+                    }
+                    @if (parsed.scope) {
+                    <span class="parsed-chip parsed-chip-mono">
+                        <strong>{{ 'RULECAT.FIELDS.SCOPE' | translate }}:</strong> {{ parsed.scope }}
+                    </span>
+                    }
+                    @if (parsed.operator) {
+                    <span class="parsed-chip parsed-chip-mono">
+                        {{ parsed.operator }}{{ parsed.pattern ? (' ' + parsed.pattern) : '' }}
+                    </span>
+                    }
+                </div>
+                @if (parsed.msg) {
+                <div class="parsed-msg-row">
+                    <strong>{{ 'RULECAT.RULE_DIALOG.MSG' | translate }}:</strong> {{ parsed.msg }}
+                </div>
+                }
+            </div>
+            }
+
+            @if (isView) {
+            <div class="code-wrapper raw-code-wrapper">
+                <button mat-icon-button type="button" class="code-copy-btn"
+                    (click)="copyToClipboard()"
+                    [matTooltip]="(copied ? 'TRANSACTION.COPIED' : 'RULECAT.RULE_DIALOG.COPY_SECRULE') | translate"
+                    [attr.aria-label]="(copied ? 'TRANSACTION.COPIED' : 'RULECAT.RULE_DIALOG.COPY_SECRULE') | translate"
+                    id="rule-dialog-copy-raw-btn">
+                    <mat-icon>{{ copied ? 'check' : 'content_copy' }}</mat-icon>
+                </button>
+                <pre class="raw-pre"><code class="raw-code" id="rule-dialog-raw-code">{{ form.controls.raw.value || '-' }}</code></pre>
+            </div>
+            } @else {
+            <mat-form-field appearance="outline" class="full-width raw-field">
+                <mat-label>{{ 'RULECAT.RULE_DIALOG.RAW' | translate }}</mat-label>
+                <textarea matInput [formControl]="form.controls.raw" rows="8"
+                    class="raw-textarea" id="rule-dialog-raw-input"
+                    placeholder="SecRule REQUEST_URI &quot;@rx ...&quot; &quot;id:11000,phase:2,block&quot;"></textarea>
+                <mat-hint>{{ 'RULECAT.RULE_DIALOG.RAW_HINT' | translate }}</mat-hint>
+                @if (form.get('raw')?.hasError('invalidSecRuleSyntax')) {
+                <mat-error>{{ 'RULECAT.RULE_DIALOG.SYNTAX_ERROR' | translate }}</mat-error>
+                } @else if (form.get('raw')?.hasError('missingRuleId')) {
+                <mat-error>{{ 'RULECAT.RULE_DIALOG.ID_REQUIRED_ERROR' | translate }}</mat-error>
+                } @else if (form.get('raw')?.hasError('invalidRuleIdRange')) {
+                <mat-error>{{ 'RULECAT.RULE_DIALOG.CODE_RANGE_ERROR' | translate }}</mat-error>
+                }
+            </mat-form-field>
+            }
+        </div>
+        } @else {
+        <div class="raw-tab-pane">
+            <div class="code-wrapper">
+                <button mat-icon-button type="button" class="code-copy-btn"
+                    (click)="copyToClipboard()"
+                    [matTooltip]="(copied ? 'TRANSACTION.COPIED' : 'RULECAT.RULE_DIALOG.COPY_JSON') | translate"
+                    [attr.aria-label]="(copied ? 'TRANSACTION.COPIED' : 'RULECAT.RULE_DIALOG.COPY_JSON') | translate"
+                    id="rule-dialog-copy-json-btn">
+                    <mat-icon>{{ copied ? 'check' : 'content_copy' }}</mat-icon>
+                </button>
+                <pre><code [highlight]="jsonData" language="json" id="rule-dialog-json-code"></code></pre>
+            </div>
+        </div>
+        }
+
+        @if (editMode !== 'json' && showAttachmentSection && (!isView || form.controls.attachment.value)) {
+        <div class="form-section attachment-section">
+            <div class="section-header attachment-header-row">
+                <div class="attachment-title-group">
+                    <mat-icon class="section-icon">attach_file</mat-icon>
+                    <span>{{ 'RULECAT.RULE_DIALOG.SECTION_ATTACHMENT' | translate }}</span>
+                    @if (form.controls.attachment.value) {
+                    <span class="parsed-chip parsed-chip-mono">{{ attachmentFilename }}</span>
+                    <span class="parsed-chip">{{ 'RULECAT.RULE_DIALOG.ATTACHMENT_LINES' | translate:{ count: attachmentLineCount } }}</span>
+                    }
+                </div>
+                @if (!isView) {
+                <div class="attachment-actions">
+                    <input type="file" #attachmentFileInput accept=".data,.txt,.lst,text/plain" hidden
+                        (change)="onAttachmentFileSelected($event)" id="rule-dialog-attachment-file-input">
+                    <button mat-stroked-button type="button" (click)="attachmentFileInput.click()"
+                        id="rule-dialog-attachment-upload-btn">
+                        <mat-icon>upload_file</mat-icon>
+                        {{ 'RULECAT.RULE_DIALOG.ATTACHMENT_UPLOAD' | translate }}
+                    </button>
+                    @if (form.controls.attachment.value) {
+                    <button mat-stroked-button color="warn" type="button" (click)="clearAttachment()"
+                        id="rule-dialog-attachment-remove-btn">
+                        <mat-icon>delete_outline</mat-icon>
+                        {{ 'RULECAT.RULE_DIALOG.ATTACHMENT_REMOVE' | translate }}
+                    </button>
+                    }
+                </div>
+                }
+            </div>
+
+            @if (isView) {
+            <pre class="raw-pre attachment-pre"><code class="raw-code" id="rule-dialog-attachment-view">{{ form.controls.attachment.value }}</code></pre>
+            } @else {
+            <mat-form-field appearance="outline" class="full-width" subscriptSizing="dynamic">
+                <mat-label>{{ 'RULECAT.RULE_DIALOG.ATTACHMENT_CONTENT' | translate }}</mat-label>
+                <textarea matInput [formControl]="form.controls.attachment" rows="5"
+                    class="raw-textarea" id="rule-dialog-attachment-input"
+                    placeholder="entry1&#10;entry2"></textarea>
+                <mat-hint>{{ 'RULECAT.RULE_DIALOG.ATTACHMENT_HINT' | translate }}</mat-hint>
+            </mat-form-field>
+            }
+        </div>
+        }
+    </mat-dialog-content>
+
+    <!-- Dialog Actions -->
+    <mat-dialog-actions align="end" class="rule-dialog-actions">
+        @if (isView) {
+        <button mat-flat-button color="primary" type="button" (click)="onCancel()" id="rule-dialog-close-btn">
+            {{ 'ACTIONS.CLOSE' | translate }}
+        </button>
+        } @else {
+        <button mat-stroked-button type="button" (click)="onCancel()" id="rule-dialog-cancel-btn">
+            {{ 'ACTIONS.CANCEL' | translate }}
+        </button>
+        <button mat-flat-button color="primary" type="button" (click)="onSave()" [disabled]="form.invalid" id="rule-dialog-save-btn">
+            <mat-icon>check</mat-icon>
+            {{ (isEdit ? 'RULECAT.RULE_DIALOG.SAVE_BUTTON' : 'RULECAT.RULE_DIALOG.ADD_BUTTON') | translate }}
+        </button>
+        }
+    </mat-dialog-actions>
+</div>
+

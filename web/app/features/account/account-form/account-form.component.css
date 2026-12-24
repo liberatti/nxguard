@@ -1,0 +1,150 @@
+.account-card {
+    margin-bottom: 24px;
+}
+
+.account-card-content {
+    padding: 24px !important;
+    display: flex;
+    flex-direction: column;
+    gap: 24px;
+}
+
+/* Profile Hero Banner */
+.profile-hero {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    padding: 16px 20px;
+    background: linear-gradient(135deg, rgba(37, 99, 235, 0.04) 0%, rgba(124, 58, 237, 0.03) 100%), var(--surface);
+    border: 1px solid var(--border-dim);
+    border-radius: var(--card-radius);
+}
+
+.hero-avatar-box {
+    width: 60px;
+    height: 60px;
+    border-radius: 50%;
+    border: 2px solid var(--surface);
+    box-shadow: 0 2px 8px rgba(37, 99, 235, 0.12);
+    background: var(--surface);
+    overflow: hidden;
+    flex-shrink: 0;
+}
+
+.hero-avatar {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+}
+
+.hero-details {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    flex: 1;
+    min-width: 0;
+}
+
+.hero-name-row {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    flex-wrap: wrap;
+}
+
+.hero-name {
+    margin: 0;
+    font-size: var(--font-size-lg);
+    font-weight: 600;
+    color: var(--text-main);
+    letter-spacing: -0.2px;
+    line-height: 1.3;
+}
+
+.role-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    padding: 2px 10px;
+    border-radius: 12px;
+    font-size: var(--font-size-2xs);
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.4px;
+    background: rgba(37, 99, 235, 0.1);
+    color: var(--primary);
+    border: 1px solid rgba(37, 99, 235, 0.2);
+}
+
+.role-badge-icon {
+    font-size: 14px !important;
+    width: 14px !important;
+    height: 14px !important;
+}
+
+.hero-email {
+    margin: 0;
+    font-size: var(--font-size-sm);
+    color: var(--text-dim);
+    display: flex;
+    align-items: center;
+    gap: 6px;
+}
+
+.hero-email-icon {
+    font-size: 16px !important;
+    width: 16px !important;
+    height: 16px !important;
+    color: var(--text-muted);
+}
+
+/* Tabs & Form */
+.account-tabs {
+    margin-top: 4px;
+}
+
+.tab-pane-content {
+    padding: 20px 0 8px 0;
+}
+
+.account-form-grid {
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+    max-width: 600px;
+}
+
+.account-field {
+    width: 100%;
+}
+
+.field-icon {
+    color: var(--text-muted);
+    margin-right: 4px;
+}
+
+.password-toggle-btn {
+    color: var(--text-muted);
+    transition: color var(--transition);
+}
+
+.password-toggle-btn:hover {
+    color: var(--primary);
+}
+
+.account-form-actions {
+    display: flex;
+    justify-content: flex-end;
+    gap: 12px;
+    margin-top: 8px;
+}
+
+.save-btn {
+    height: 38px;
+    padding: 0 20px;
+    font-weight: 600;
+    border-radius: var(--btn-radius);
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+}

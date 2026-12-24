@@ -1,0 +1,120 @@
+<h2 mat-dialog-title class="dialog-title">
+    <mat-icon class="title-icon">auto_awesome</mat-icon>
+    <span>{{ 'RULECAT.AI_REVIEW.TITLE' | translate }}</span>
+</h2>
+
+<mat-dialog-content class="dialog-content">
+    <div class="prompt-row">
+        <mat-form-field appearance="outline" floatLabel="always" subscriptSizing="dynamic" class="prompt-field">
+            <mat-label>{{ 'RULECAT.AI_REVIEW.PROMPT_LABEL' | translate }}</mat-label>
+            <textarea matInput id="ruleset-ai-prompt-input" rows="2"
+                [(ngModel)]="customPrompt"
+                [disabled]="loading()"
+                [placeholder]="'RULECAT.AI_REVIEW.PROMPT_PLACEHOLDER' | translate"></textarea>
+        </mat-form-field>
+        <div class="prompt-actions">
+            <button mat-flat-button color="primary" type="button" id="ruleset-ai-run-btn"
+                [disabled]="loading()"
+                (click)="runAnalysis()">
+                <mat-icon>{{ result() ? 'refresh' : 'auto_awesome' }}</mat-icon>
+                <span>{{ (result() ? 'RULECAT.AI_REVIEW.REANALYZE_BTN' : 'RULECAT.AI_REVIEW.ANALYZE_BTN') | translate }}</span>
+            </button>
+        </div>
+    </div>
+
+    @if (loading()) {
+    <div class="ai-state-box" role="status">
+        <mat-spinner diameter="24"></mat-spinner>
+        <span>{{ 'RULECAT.AI_REVIEW.ANALYZING' | translate }}</span>
+    </div>
+    } @else if (errorKey(); as errKey) {
+    <div class="ai-error-box" role="alert">
+        <mat-icon>error_outline</mat-icon>
+        <span>{{ errKey | translate }}</span>
+    </div>
+    } @else if (result(); as res) {
+    @if (res.findings.length === 0) {
+    <div class="ai-empty-findings">
+        <mat-icon>check_circle_outline</mat-icon>
+        <span>{{ 'RULECAT.AI_REVIEW.NO_FINDINGS' | translate }}</span>
+    </div>
+    } @else {
+    <div class="findings-list">
+        @for (finding of res.findings; track $index) {
+        <div class="finding-card">
+            <div class="finding-header">
+                <div class="finding-meta">
+                    <span class="severity-chip" [ngClass]="getSeverityClass(finding.severity)">
+                        {{ finding.severity | uppercase }}
+                    </span>
+                    <span class="category-chip">{{ finding.category | uppercase }}</span>
+                    @if (finding.rule_id !== null && finding.rule_id !== undefined && finding.rule_id !== '') {
+                    <span class="rule-id-chip">#{{ finding.rule_id }}</span>
+                    }
+                    @if (getRemoveRuleIds(finding).length > 0) {
+                    <span class="severity-chip sev-high">
+                        {{ (finding.action === 'consolidate' ? 'RULECAT.AI_REVIEW.ACTION_CONSOLIDATE' : 'RULECAT.AI_REVIEW.ACTION_DELETE') | translate }}:
+                        @for (rid of getRemoveRuleIds(finding); track $index) { #{{ rid }} }
+                    </span>
+                    }
+                </div>
+            </div>
+
+            <p class="finding-issue">{{ finding.issue }}</p>
+            <p class="finding-recommendation">{{ finding.recommendation }}</p>
+
+            @if (finding.suggested_raw) {
+            <div class="suggested-raw-box">
+                @if (getOriginalRuleRaw(finding.rule_id); as originalRaw) {
+                <div class="rule-diff-block rule-diff-previous">
+                    <span class="rule-diff-label">{{ 'RULECAT.AI_REVIEW.PREVIOUS_RULE' | translate }}</span>
+                    <pre class="suggested-raw-pre"><code>{{ originalRaw }}</code></pre>
+                </div>
+                <div class="rule-diff-block rule-diff-modified">
+                    <span class="rule-diff-label">{{ 'RULECAT.AI_REVIEW.MODIFIED_RULE' | translate }}</span>
+                    <div class="raw-code-wrapper">
+                        <button mat-icon-button type="button" class="code-copy-btn"
+                            (click)="copySuggestedRaw(finding.suggested_raw, $index)"
+                            [matTooltip]="(isCopied($index) ? 'TRANSACTION.COPIED' : 'TRANSACTION.AI.COPY_SECRULE') | translate"
+                            [attr.aria-label]="(isCopied($index) ? 'TRANSACTION.COPIED' : 'TRANSACTION.AI.COPY_SECRULE') | translate">
+                            <mat-icon>{{ isCopied($index) ? 'check' : 'content_copy' }}</mat-icon>
+                        </button>
+                        <pre class="suggested-raw-pre"><code>{{ finding.suggested_raw }}</code></pre>
+                    </div>
+                </div>
+                } @else {
+                <div class="raw-code-wrapper">
+                    <button mat-icon-button type="button" class="code-copy-btn"
+                        (click)="copySuggestedRaw(finding.suggested_raw, $index)"
+                        [matTooltip]="(isCopied($index) ? 'TRANSACTION.COPIED' : 'TRANSACTION.AI.COPY_SECRULE') | translate"
+                        [attr.aria-label]="(isCopied($index) ? 'TRANSACTION.COPIED' : 'TRANSACTION.AI.COPY_SECRULE') | translate">
+                        <mat-icon>{{ isCopied($index) ? 'check' : 'content_copy' }}</mat-icon>
+                    </button>
+                    <pre class="suggested-raw-pre"><code>{{ finding.suggested_raw }}</code></pre>
+                </div>
+                }
+            </div>
+            }
+
+            @if (canApplyFinding(finding)) {
+            <div class="finding-actions">
+                <button mat-flat-button [color]="finding.action === 'delete' ? 'warn' : 'primary'" type="button"
+                    [disabled]="isApplied($index)"
+                    (click)="applyFinding(finding, $index)">
+                    <mat-icon>{{ isApplied($index) ? 'check' : (finding.action === 'delete' ? 'delete_outline' : 'auto_fix_high') }}</mat-icon>
+                    <span>{{ (isApplied($index) ? 'RULECAT.AI_REVIEW.APPLIED_BTN' : 'RULECAT.AI_REVIEW.APPLY_BTN') | translate }}</span>
+                </button>
+            </div>
+            }
+        </div>
+        }
+    </div>
+    }
+    }
+</mat-dialog-content>
+
+<mat-dialog-actions align="end">
+    <button mat-stroked-button type="button" (click)="onClose()" id="ruleset-ai-close-btn">
+        {{ 'ACTIONS.CLOSE' | translate }}
+    </button>
+</mat-dialog-actions>

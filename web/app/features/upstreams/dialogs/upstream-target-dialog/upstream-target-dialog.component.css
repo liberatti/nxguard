@@ -1,0 +1,146 @@
+:host {
+    display: block;
+    width: 100%;
+}
+
+.target-dialog-container {
+    display: flex;
+    flex-direction: column;
+    min-width: 380px;
+    max-width: 500px;
+    background: var(--surface);
+    color: var(--text-main);
+}
+
+/* -------------------------------------------------------------------------- */
+/* Dialog Header                                                              */
+/* -------------------------------------------------------------------------- */
+.dialog-header {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 16px;
+    padding: 18px 20px 14px 20px;
+    border-bottom: 1px solid var(--border-dim);
+    box-sizing: border-box;
+}
+
+.header-left {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    flex: 1;
+    min-width: 0;
+}
+
+.header-title-text {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    min-width: 0;
+}
+
+.header-icon-box {
+    width: 40px;
+    height: 40px;
+    border-radius: 10px;
+    background: rgba(37, 99, 235, 0.1);
+    color: var(--primary);
+    border: 1px solid rgba(37, 99, 235, 0.2);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+}
+
+.header-icon {
+    font-size: 22px;
+    width: 22px;
+    height: 22px;
+}
+
+.dialog-title {
+    margin: 0 !important;
+    padding: 0 !important;
+    border-bottom: none !important;
+    font-size: var(--font-size-lg) !important;
+    font-weight: 700 !important;
+    color: var(--text-main) !important;
+    line-height: 1.25 !important;
+}
+
+.dialog-title::before {
+    display: none !important;
+    content: none !important;
+}
+
+.dialog-subtitle {
+    margin: 0;
+    font-size: var(--font-size-xs);
+    color: var(--text-dim);
+    line-height: 1.35;
+}
+
+.btn-header-close {
+    flex-shrink: 0;
+    color: var(--text-muted);
+    transition: color var(--transition);
+}
+
+.btn-header-close:hover {
+    color: var(--text-main);
+}
+
+/* -------------------------------------------------------------------------- */
+/* Dialog Content Body                                                        */
+/* -------------------------------------------------------------------------- */
+.dialog-content-body {
+    padding: 20px !important;
+    margin: 0 !important;
+    background: var(--surface);
+    overflow-y: auto;
+    box-sizing: border-box;
+}
+
+.field-row {
+    width: 100%;
+}
+
+.field-grid-2 {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 14px;
+}
+
+.full-width {
+    width: 100%;
+}
+
+.field-icon {
+    color: var(--text-muted);
+    margin-right: 8px;
+    font-size: 20px;
+    width: 20px;
+    height: 20px;
+}
+
+/* -------------------------------------------------------------------------- */
+/* Dialog Actions                                                             */
+/* -------------------------------------------------------------------------- */
+.dialog-actions {
+    padding: 14px 20px !important;
+    margin: 0 !important;
+    border-top: 1px solid var(--border-dim);
+    display: flex;
+    justify-content: flex-end;
+    align-items: center;
+    gap: 10px;
+    width: 100%;
+    box-sizing: border-box;
+    background: var(--bg-main, #f8fafc);
+}
+
+:host-context(.dark-theme) .dialog-actions,
+:host-context([data-theme="dark"]) .dialog-actions {
+    background: rgba(0, 0, 0, 0.2);
+}

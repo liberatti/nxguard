@@ -1,0 +1,30 @@
+<div class="confirm-dialog-container">
+    <div class="confirm-dialog-header">
+        <div class="header-title-group">
+            <div class="header-icon-badge" [class.primary]="color === 'primary'">
+                <mat-icon class="dialog-icon">{{ icon }}</mat-icon>
+            </div>
+            <h2 class="dialog-title">{{ title }}</h2>
+        </div>
+        <button mat-icon-button type="button" (click)="onDismiss()" class="close-header-btn"
+            id="confirm-dialog-close-btn" [matTooltip]="'ACTIONS.CLOSE' | translate">
+            <mat-icon>close</mat-icon>
+        </button>
+    </div>
+
+    <mat-dialog-content class="dialog-content">
+        <p class="dialog-message">{{ message }}</p>
+    </mat-dialog-content>
+
+    <mat-dialog-actions align="end" class="dialog-actions">
+        <button mat-stroked-button type="button" (click)="onDismiss()" cdkFocusInitial
+            class="action-btn" id="confirm-dialog-cancel-btn">
+            <span>{{ cancelText || ('ACTIONS.CANCEL' | translate) }}</span>
+        </button>
+        <button mat-flat-button [color]="color" type="button" (click)="onConfirm()"
+            class="action-btn" id="confirm-dialog-confirm-btn">
+            <mat-icon>check</mat-icon>
+            <span>{{ confirmText || ('ACTIONS.CONFIRM' | translate) }}</span>
+        </button>
+    </mat-dialog-actions>
+</div>

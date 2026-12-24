@@ -1,0 +1,233 @@
+<div class="overview-page" id="system-overview-page">
+    <mat-card class="overview-header-card">
+        <mat-card-header>
+            <mat-card-title class="title-with-icon">
+                <mat-icon class="title-icon">monitor_heart</mat-icon>
+                <span>{{ 'SYSTEM_OVERVIEW.TITLE' | translate }}</span>
+            </mat-card-title>
+            <mat-card-subtitle>{{ 'SYSTEM_OVERVIEW.SUBTITLE' | translate }}</mat-card-subtitle>
+            <mat-card-actions class="align-right header-actions">
+                <button mat-stroked-button type="button" (click)="loadOverview()" [disabled]="isLoading()" id="overview-refresh-btn">
+                    <mat-icon>refresh</mat-icon>
+                    <span>{{ 'SYSTEM_OVERVIEW.REFRESH' | translate }}</span>
+                </button>
+            </mat-card-actions>
+        </mat-card-header>
+        @if (isLoading()) {
+        <mat-progress-bar mode="indeterminate"></mat-progress-bar>
+        }
+    </mat-card>
+
+    @if (hasError() && !overview()) {
+    <mat-card class="state-card">
+        <mat-icon class="error-icon">error_outline</mat-icon>
+        <p>{{ 'SYSTEM_OVERVIEW.LOAD_ERROR' | translate }}</p>
+        <button mat-flat-button color="primary" type="button" (click)="loadOverview()">
+            {{ 'SYSTEM_OVERVIEW.RETRY' | translate }}
+        </button>
+    </mat-card>
+    } @else if (overview(); as data) {
+    <div class="kpi-grid">
+        <mat-card class="kpi-card">
+            <mat-card-content class="kpi-content">
+                <span class="kpi-label">{{ 'SYSTEM_OVERVIEW.KPI.ACTIVE_NODES' | translate }}</span>
+                <span class="kpi-value">{{ data.nodes.length }}</span>
+            </mat-card-content>
+        </mat-card>
+        <mat-card class="kpi-card">
+            <mat-card-content class="kpi-content">
+                <span class="kpi-label">{{ 'SYSTEM_OVERVIEW.KPI.ACTIVE_SCN' | translate }}</span>
+                <span class="kpi-value mono-val">{{ data.active_scn || '-' }}</span>
+            </mat-card-content>
+        </mat-card>
+        <mat-card class="kpi-card">
+            <mat-card-content class="kpi-content">
+                <span class="kpi-label">{{ 'SYSTEM_OVERVIEW.KPI.PENDING_CHANGES' | translate }}</span>
+                <span class="kpi-value" [class.warn-text]="data.pending_changes.count > 0">
+                    {{ data.pending_changes.count }}
+                </span>
+            </mat-card-content>
+        </mat-card>
+        <mat-card class="kpi-card">
+            <mat-card-content class="kpi-content">
+                <span class="kpi-label">{{ 'SYSTEM_OVERVIEW.KPI.LOGGING_MODE' | translate }}</span>
+                <span class="kpi-value">{{ data.integrations.logging_mode | uppercase }}</span>
+            </mat-card-content>
+        </mat-card>
+    </div>
+
+    <mat-card class="section-card">
+        <mat-card-header>
+            <mat-card-title>{{ 'SYSTEM_OVERVIEW.NODES.TITLE' | translate }}</mat-card-title>
+        </mat-card-header>
+        <mat-card-content>
+
+        @if (data.nodes.length === 0) {
+        <div class="empty-box">{{ 'SYSTEM_OVERVIEW.NODES.EMPTY' | translate }}</div>
+        } @else {
+        <div class="table-wrap">
+            <table mat-table [dataSource]="data.nodes" class="nodes-table">
+                <ng-container matColumnDef="node_id">
+                    <th mat-header-cell *matHeaderCellDef>{{ 'SYSTEM_OVERVIEW.NODES.COL_HOST' | translate }}</th>
+                    <td mat-cell *matCellDef="let node" class="mono-cell">{{ node.node_id }}</td>
+                </ng-container>
+
+                <ng-container matColumnDef="role">
+                    <th mat-header-cell *matHeaderCellDef>{{ 'SYSTEM_OVERVIEW.NODES.COL_ROLE' | translate }}</th>
+                    <td mat-cell *matCellDef="let node">
+                        <span class="pill badge-muted">{{ node.role | uppercase }}</span>
+                    </td>
+                </ng-container>
+
+                <ng-container matColumnDef="status">
+                    <th mat-header-cell *matHeaderCellDef>{{ 'SYSTEM_OVERVIEW.NODES.COL_STATUS' | translate }}</th>
+                    <td mat-cell *matCellDef="let node">
+                        <span class="pill" [ngClass]="getStatusBadgeClass(node.status)">{{ node.status }}</span>
+                    </td>
+                </ng-container>
+
+                <ng-container matColumnDef="scn">
+                    <th mat-header-cell *matHeaderCellDef>{{ 'SYSTEM_OVERVIEW.NODES.COL_SCN' | translate }}</th>
+                    <td mat-cell *matCellDef="let node">
+                        <div class="scn-cell">
+                            <span class="mono-cell">{{ node.scn || '-' }}</span>
+                            <span class="pill" [ngClass]="node.scn_in_sync ? 'badge-ok' : 'badge-warn'">
+                                {{ (node.scn_in_sync ? 'SYSTEM_OVERVIEW.NODES.IN_SYNC' : 'SYSTEM_OVERVIEW.NODES.OUT_OF_SYNC') | translate }}
+                            </span>
+                        </div>
+                    </td>
+                </ng-container>
+
+                <ng-container matColumnDef="version">
+                    <th mat-header-cell *matHeaderCellDef>{{ 'SYSTEM_OVERVIEW.NODES.COL_VERSION' | translate }}</th>
+                    <td mat-cell *matCellDef="let node" class="mono-cell">{{ node.version }}</td>
+                </ng-container>
+
+                <ng-container matColumnDef="last_check">
+                    <th mat-header-cell *matHeaderCellDef>{{ 'SYSTEM_OVERVIEW.NODES.COL_LAST_CHECK' | translate }}</th>
+                    <td mat-cell *matCellDef="let node">{{ node.last_check | dateFormat }}</td>
+                </ng-container>
+
+                <tr mat-header-row *matHeaderRowDef="nodeColumns"></tr>
+                <tr mat-row *matRowDef="let row; columns: nodeColumns;"></tr>
+            </table>
+        </div>
+        }
+        </mat-card-content>
+    </mat-card>
+
+    <div class="two-col-grid">
+        <mat-card class="section-card">
+            <mat-card-header>
+                <mat-card-title>{{ 'SYSTEM_OVERVIEW.INTEGRATIONS.TITLE' | translate }}</mat-card-title>
+                <mat-card-actions class="align-right">
+                    <a mat-button color="primary" routerLink="/settings">{{ 'SYSTEM_OVERVIEW.INTEGRATIONS.CONFIGURE' | translate }}</a>
+                </mat-card-actions>
+            </mat-card-header>
+            <mat-card-content>
+            <div class="integration-list">
+                <div class="integration-row">
+                    <div class="integration-info">
+                        <mat-icon>dns</mat-icon>
+                        <div>
+                            <div class="integration-name">{{ 'SYSTEM_OVERVIEW.INTEGRATIONS.ELASTICSEARCH' | translate }}</div>
+                            @if (data.integrations.elasticsearch.url) {
+                            <div class="integration-meta mono-cell">{{ data.integrations.elasticsearch.url }}</div>
+                            }
+                        </div>
+                    </div>
+                    <span class="pill" [ngClass]="getStatusBadgeClass(data.integrations.elasticsearch.status)">
+                        {{ getIntegrationStatusKey(data.integrations.elasticsearch.status) | translate }}
+                    </span>
+                </div>
+
+                <div class="integration-row">
+                    <div class="integration-info">
+                        <mat-icon>dashboard</mat-icon>
+                        <div>
+                            <div class="integration-name">{{ 'SYSTEM_OVERVIEW.INTEGRATIONS.DASHBOARDS' | translate }}</div>
+                            @if (data.integrations.dashboards.url) {
+                            <div class="integration-meta mono-cell">{{ data.integrations.dashboards.url }}</div>
+                            }
+                        </div>
+                    </div>
+                    <span class="pill" [ngClass]="getStatusBadgeClass(data.integrations.dashboards.status)">
+                        {{ getIntegrationStatusKey(data.integrations.dashboards.status) | translate }}
+                    </span>
+                </div>
+
+                <div class="integration-row">
+                    <div class="integration-info">
+                        <mat-icon>shield</mat-icon>
+                        <div>
+                            <div class="integration-name">{{ 'SYSTEM_OVERVIEW.INTEGRATIONS.IPXA' | translate }}</div>
+                            @if (data.integrations.ipxa.url) {
+                            <div class="integration-meta mono-cell">{{ data.integrations.ipxa.url }}</div>
+                            }
+                        </div>
+                    </div>
+                    <span class="pill" [ngClass]="getStatusBadgeClass(data.integrations.ipxa.status)">
+                        {{ getIntegrationStatusKey(data.integrations.ipxa.status) | translate }}
+                    </span>
+                </div>
+
+                <div class="integration-row">
+                    <div class="integration-info">
+                        <mat-icon>auto_awesome</mat-icon>
+                        <div>
+                            <div class="integration-name">{{ 'SYSTEM_OVERVIEW.INTEGRATIONS.AI' | translate }}</div>
+                            @if (data.integrations.ai.provider) {
+                            <div class="integration-meta mono-cell">
+                                {{ data.integrations.ai.provider }}{{ data.integrations.ai.model ? (' · ' + data.integrations.ai.model) : '' }}
+                            </div>
+                            }
+                        </div>
+                    </div>
+                    <span class="pill" [ngClass]="getStatusBadgeClass(data.integrations.ai.status)">
+                        {{ getIntegrationStatusKey(data.integrations.ai.status) | translate }}
+                    </span>
+                </div>
+            </div>
+            </mat-card-content>
+        </mat-card>
+
+        <mat-card class="section-card">
+            <mat-card-header>
+                <mat-card-title>{{ 'SYSTEM_OVERVIEW.GATEWAY.TITLE' | translate }}</mat-card-title>
+            </mat-card-header>
+            <mat-card-content>
+            <div class="summary-grid">
+                <a class="summary-tile" routerLink="/services">
+                    <mat-icon>cloud_queue</mat-icon>
+                    <span class="summary-count">{{ data.summary.services.active }} / {{ data.summary.services.total }}</span>
+                    <span class="summary-label">{{ 'SYSTEM_OVERVIEW.GATEWAY.SERVICES' | translate }}</span>
+                    <span class="summary-sub">{{ 'SYSTEM_OVERVIEW.GATEWAY.SERVICES_SUB' | translate }}</span>
+                </a>
+                <a class="summary-tile" routerLink="/upstreams">
+                    <mat-icon>alt_route</mat-icon>
+                    <span class="summary-count">{{ data.summary.upstreams.healthy }} / {{ data.summary.upstreams.unhealthy }}</span>
+                    <span class="summary-label">{{ 'SYSTEM_OVERVIEW.GATEWAY.UPSTREAMS' | translate }}</span>
+                    <span class="summary-sub">{{ 'SYSTEM_OVERVIEW.GATEWAY.UPSTREAMS_SUB' | translate }}</span>
+                </a>
+                <a class="summary-tile" routerLink="/sensors">
+                    <mat-icon>security</mat-icon>
+                    <span class="summary-count">{{ data.summary.sensors }}</span>
+                    <span class="summary-label">{{ 'SYSTEM_OVERVIEW.GATEWAY.SENSORS' | translate }}</span>
+                </a>
+                <a class="summary-tile" routerLink="/rule-categories">
+                    <mat-icon>policy</mat-icon>
+                    <span class="summary-count">{{ data.summary.rule_categories }}</span>
+                    <span class="summary-label">{{ 'SYSTEM_OVERVIEW.GATEWAY.RULE_CATEGORIES' | translate }}</span>
+                </a>
+                <a class="summary-tile" routerLink="/certificates">
+                    <mat-icon>verified_user</mat-icon>
+                    <span class="summary-count">{{ data.summary.certificates.valid }} / {{ data.summary.certificates.expired }}</span>
+                    <span class="summary-label">{{ 'SYSTEM_OVERVIEW.GATEWAY.CERTIFICATES' | translate }}</span>
+                    <span class="summary-sub">{{ 'SYSTEM_OVERVIEW.GATEWAY.CERTIFICATES_SUB' | translate }}</span>
+                </a>
+            </div>
+            </mat-card-content>
+        </mat-card>
+    </div>
+    }
+</div>

@@ -1,0 +1,4 @@
+# MODSEC Service Config =================================
+SecRequestBodyLimit {{ [((body_limit | int * 1048576) if body_limit else 10485760), 1073741824] | min }}
+SecRequestBodyNoFilesLimit {{ [((body_limit | int * 1048576) if body_limit else 10485760), 1073741824] | min }}
+SecAuditLogStorageDir /opt/nxguard/logs/audit/{{ render_name }}

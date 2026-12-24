@@ -1,0 +1,23 @@
+upstream acme {
+  server 127.0.0.1:5000 max_fails=3 weight=1 fail_timeout=300;
+}
+
+{%- for u in upstreams %}
+{%- if u.type == 'backend' %}
+upstream {{ u.render_name if u.render_name else u.name }} {
+  {%- if u.persist %}
+  {%- if u.persist.type == 'COOKIE' %}
+  hash $cookie_{{ (u.persist.cookie_var or u.persist.cookie_name or 'LB_X_NxGuard') | replace('-', '_') }} consistent;
+  {%- endif %}
+  {%- endif %}
+  {%- for t in u.targets %}
+  server {{t.host}}:{{t.port}} max_fails={{ u.retry if u.retry is not none else 3 }} weight={{t.weight or 1}} fail_timeout={{ u.retry_timeout if u.retry_timeout is not none else 300 }}{% if t.state %} {{t.state}}{% endif %};
+  {%- endfor %}
+  keepalive 64;
+  keepalive_requests 10000;
+}
+{%- endif %}
+{%- if u.type == 'static' %}
+# static upstream is defined in the route location block, no need to define it here
+{%- endif %}
+{%- endfor %}

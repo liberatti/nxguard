@@ -1,0 +1,109 @@
+name: CI / cleanup cache
+
+on:
+  schedule:
+    - cron: '0 */6 * * *' # Every 6 hours
+  workflow_dispatch:
+
+permissions:
+  actions: write
+  contents: write
+
+concurrency:
+  group: cleanup-cache-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  cleanup:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Delete caches unused > 1 day or exceeding 512 MB budget
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          set -euo pipefail
+          cutoff=$(date -d "1 day ago" +%s)
+          max_bytes=$((512 * 1024 * 1024))
+
+          caches_json=$(gh api --paginate "/repos/$GH_REPO/actions/caches?per_page=100")
+          echo "$caches_json" | jq -s -r --argjson cutoff "$cutoff" --argjson max_bytes "$max_bytes" '
+            def ts: ((.last_accessed_at // .created_at) | sub("\\.[0-9]+Z$"; "Z") | fromdateiso8601);
+            [ .[] | .actions_caches[] ]
+            | (map(select(ts < $cutoff) | .id)) as $expired
+            | (map(select(ts >= $cutoff)) | sort_by(ts) | reverse) as $active
+            | (reduce $active[] as $item (
+                { total: 0, over: [] };
+                if .total > 0 and (.total + ($item.size_in_bytes // 0)) > $max_bytes then
+                  .over += [$item.id]
+                else
+                  .total += ($item.size_in_bytes // 0)
+                end
+              ) | .over) as $oversized
+            | ($expired + $oversized) | unique | .[]
+          ' | while read -r id; do
+            if [ -n "$id" ]; then
+              echo "Deleting cache ID: $id"
+              gh api -X DELETE "/repos/$GH_REPO/actions/caches/$id"
+            fi
+          done
+
+      - name: Delete artifacts older than 1 day
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          set -euo pipefail
+          cutoff=$(date -d "1 day ago" +%s)
+
+          artifacts_json=$(gh api --paginate "/repos/$GH_REPO/actions/artifacts?per_page=100")
+          echo "$artifacts_json" | jq -s -r --argjson cutoff "$cutoff" '
+              [ .[] | .artifacts[] ]
+              | .[]
+              | select((.created_at | sub("\\.[0-9]+Z$"; "Z") | fromdateiso8601) < $cutoff)
+              | "\(.id)\t\(.name)"
+            ' | while IFS=$'\t' read -r id name; do
+              if [ -n "$id" ]; then
+                echo "Deleting artifact ID: $id ($name)"
+                gh api -X DELETE "/repos/$GH_REPO/actions/artifacts/$id"
+              fi
+            done
+
+      - name: Delete workflow runs older than 30 days
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          set -euo pipefail
+          cutoff=$(date -d "30 days ago" +%s)
+
+          runs_json=$(gh api --paginate "/repos/$GH_REPO/actions/runs?per_page=100")
+          echo "$runs_json" | jq -s -r --argjson cutoff "$cutoff" '
+              [ .[] | .workflow_runs[] ]
+              | .[]
+              | select(.status == "completed" and (.created_at | sub("\\.[0-9]+Z$"; "Z") | fromdateiso8601) < $cutoff)
+              | .id
+            ' | while read -r id; do
+              if [ -n "$id" ]; then
+                echo "Deleting workflow run ID: $id"
+                gh api -X DELETE "/repos/$GH_REPO/actions/runs/$id"
+              fi
+            done
+
+      - name: Keep at most 3 latest releases
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          gh api --paginate "/repos/$GH_REPO/releases?per_page=100" \
+            | jq -s -r '
+              [ .[] | .[] ]
+              | sort_by(.created_at) | reverse
+              | .[3:] | .[]
+              | "\(.id)\t\(.tag_name)"
+            ' | while IFS=$'\t' read -r id tag; do
+              if [ -n "$id" ]; then
+                echo "Deleting release ID: $id ($tag)"
+                gh api -X DELETE "/repos/$GH_REPO/releases/$id"
+              fi
+            done

@@ -1,0 +1,64 @@
+<div class="apm-datetime-field">
+    <mat-form-field appearance="outline" subscriptSizing="dynamic" class="apm-datetime-form-field">
+        <mat-label>{{ label }}</mat-label>
+        <mat-icon matPrefix class="apm-field-icon">calendar_today</mat-icon>
+        <input matInput
+               class="apm-datetime-input"
+               [matDatepicker]="picker"
+               [(ngModel)]="dateInput"
+               (dateChange)="onDateChange($event)"
+               [placeholder]="placeholder"
+               [disabled]="disabled"
+               readonly
+               id="datetime-date-input">
+        @if (formattedValue) {
+        <span matTextSuffix class="apm-time-suffix">{{ selectedHour }}:{{ selectedMinute }}:{{ selectedSecond }}</span>
+        }
+        <mat-datepicker-toggle matIconSuffix [for]="picker"
+                               id="datetime-date-toggle"></mat-datepicker-toggle>
+        <mat-datepicker #picker>
+          <mat-datepicker-actions class="apm-datepicker-actions">
+            <div class="apm-time-row">
+              <mat-form-field class="apm-time-field" appearance="outline" subscriptSizing="dynamic">
+                <mat-label>{{ 'DATETIME.HOUR' | translate }}</mat-label>
+                <mat-select [(ngModel)]="selectedHour" (selectionChange)="onTimeChange()">
+                  @for (hour of hours; track hour) {
+                    <mat-option [value]="hour">{{ hour }}</mat-option>
+                  }
+                </mat-select>
+              </mat-form-field>
+              <span class="apm-time-sep">:</span>
+              <mat-form-field class="apm-time-field" appearance="outline" subscriptSizing="dynamic">
+                <mat-label>{{ 'DATETIME.MINUTE' | translate }}</mat-label>
+                <mat-select [(ngModel)]="selectedMinute" (selectionChange)="onTimeChange()">
+                  @for (minute of minutes; track minute) {
+                    <mat-option [value]="minute">{{ minute }}</mat-option>
+                  }
+                </mat-select>
+              </mat-form-field>
+              <span class="apm-time-sep">:</span>
+              <mat-form-field class="apm-time-field" appearance="outline" subscriptSizing="dynamic">
+                <mat-label>{{ 'DATETIME.SECOND' | translate }}</mat-label>
+                <mat-select [(ngModel)]="selectedSecond" (selectionChange)="onTimeChange()">
+                  @for (second of seconds; track second) {
+                    <mat-option [value]="second">{{ second }}</mat-option>
+                  }
+                </mat-select>
+              </mat-form-field>
+            </div>
+            <div class="apm-actions-row">
+              <button mat-stroked-button type="button" (click)="setNow()" id="datetime-now-btn">
+                {{ 'DATETIME.NOW' | translate }}
+              </button>
+              <button mat-flat-button color="primary"
+                      type="button"
+                      (click)="onConfirm()"
+                      id="datetime-confirm-btn"
+                      matDatepickerApply>
+                {{ 'ACTIONS.CONFIRM' | translate }}
+              </button>
+            </div>
+          </mat-datepicker-actions>
+        </mat-datepicker>
+    </mat-form-field>
+</div>

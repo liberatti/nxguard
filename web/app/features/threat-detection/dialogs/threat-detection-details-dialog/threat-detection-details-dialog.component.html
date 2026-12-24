@@ -1,0 +1,461 @@
+<div class="raw-dialog-container">
+    <div class="raw-dialog-header">
+        <div class="header-left">
+            <div class="title-row">
+                <mat-icon class="header-icon">policy</mat-icon>
+                <h2 class="dialog-title">{{ 'TRANSACTION.DETAILS_TITLE' | translate }}</h2>
+            </div>
+            <div class="meta-row">
+                @if (data.unique_id) {
+                <span class="meta-badge uid" [matTooltip]="data.unique_id">
+                    ID: {{ data.unique_id }}
+                </span>
+                }
+                @if (data.http && data.http.request && data.http.request.method) {
+                <span class="meta-badge method">{{ data.http.request.method }}</span>
+                }
+                @if (data.http && data.http.response && data.http.response.status_code) {
+                <span class="meta-badge status-{{ (data.http.response.status_code || 200) < 400 ? 'ok' : 'err' }}">
+                    {{ data.http.response.status_code }}
+                </span>
+                }
+                @if (data.action) {
+                <span class="meta-badge action-{{ data.action | lowercase }}">{{ data.action }}</span>
+                }
+                @if (data.blocked_by && data.blocked_by !== 'none') {
+                <span class="meta-badge blocked-by">{{ data.blocked_by }}</span>
+                }
+                @if (data.upstream && data.upstream.status) {
+                <span class="meta-badge upstream-status">Upstream: {{ data.upstream.status }}</span>
+                }
+            </div>
+        </div>
+
+        <div class="header-actions">
+            <button mat-icon-button (click)="onDismiss()" [matTooltip]="'ACTIONS.CLOSE' | translate">
+                <mat-icon>close</mat-icon>
+            </button>
+        </div>
+    </div>
+
+    <mat-dialog-content class="raw-dialog-content">
+        <mat-tab-group [selectedIndex]="selectedTabIndex()" (selectedIndexChange)="selectedTabIndex.set($event)"
+            animationDuration="150ms" class="dialog-tabs">
+            <!-- Tab 1: Overview -->
+            <mat-tab>
+                <ng-template mat-tab-label>
+                    <mat-icon class="tab-icon">summarize</mat-icon>
+                    <span>{{ 'TRANSACTION.OVERVIEW.TAB' | translate }}</span>
+                </ng-template>
+                <div class="tab-pane overview-pane">
+                    <dl class="overview-grid">
+                        <div class="overview-item span-2">
+                            <dt>{{ 'TRANSACTION.OVERVIEW.REQUEST' | translate }}</dt>
+                            <dd class="mono">{{ data.http?.request?.method || '-' }} {{ data.http?.request?.uri || '' }}
+                            </dd>
+                        </div>
+                        <div class="overview-item">
+                            <dt>{{ 'TRANSACTION.OVERVIEW.CLIENT' | translate }}</dt>
+                            <dd class="mono">
+                                {{ data.source?.ip || '-' }}@if (data.source?.port) {:{{ data.source.port }}}
+                                @if (data.source?.geo?.country) {
+                                <span class="overview-muted">({{ data.source.geo.country }})</span>
+                                }
+                            </dd>
+                        </div>
+                        <div class="overview-item">
+                            <dt>{{ 'TRANSACTION.OVERVIEW.DESTINATION' | translate }}</dt>
+                            <dd class="mono">
+                                {{ data.destination?.host || data.destination?.ip || '-' }}@if (data.destination?.port) {:{{ data.destination.port }}}
+                                @if (data.destination?.host && data.destination?.ip) {
+                                <span class="overview-muted">({{ data.destination.ip }})</span>
+                                }
+                            </dd>
+                        </div>
+                        <div class="overview-item">
+                            <dt>{{ 'TRANSACTION.OVERVIEW.PROTOCOL' | translate }}</dt>
+                            <dd class="mono">
+                                HTTP/{{ data.http?.version || '-' }}
+                                @if (data.http?.duration !== undefined && data.http?.duration !== null) {
+                                <span class="overview-muted">· {{ data.http.duration }}s</span>
+                                }
+                            </dd>
+                        </div>
+                        <div class="overview-item">
+                            <dt>{{ 'TRANSACTION.OVERVIEW.SERVER_ID' | translate }}</dt>
+                            <dd class="mono">{{ data.server_id || '-' }}</dd>
+                        </div>
+                        <div class="overview-item">
+                            <dt>{{ 'TRANSACTION.OVERVIEW.ROUTE' | translate }}</dt>
+                            <dd>{{ data.route_name || data.service?.name || '-' }}</dd>
+                        </div>
+                        <div class="overview-item">
+                            <dt>{{ 'TRANSACTION.OVERVIEW.LOGTIME' | translate }}</dt>
+                            <dd>{{ data.logtime ? (data.logtime | date:'medium') : '-' }}</dd>
+                        </div>
+                        <div class="overview-item">
+                            <dt>{{ 'TRANSACTION.OVERVIEW.SCORE' | translate }}</dt>
+                            <dd>{{ data.score ?? '-' }}</dd>
+                        </div>
+                        @if (blockReasonKey) {
+                        <div class="overview-item span-2">
+                            <dt>{{ 'TRANSACTION.OVERVIEW.BLOCK_REASON' | translate }}</dt>
+                            <dd>{{ blockReasonKey | translate }}</dd>
+                        </div>
+                        }
+                        @if (mtlsStatusKey) {
+                        <div class="overview-item">
+                            <dt>{{ 'TRANSACTION.OVERVIEW.MTLS' | translate }}</dt>
+                            <dd>{{ mtlsStatusKey | translate }}</dd>
+                        </div>
+                        }
+                    </dl>
+
+                    @if (hasAuditMetadata) {
+                    <div class="matched-rules-section">
+                        <h3 class="section-title">
+                            <mat-icon class="section-icon">speed</mat-icon>
+                            <span>{{ 'TRANSACTION.OVERVIEW.WAF_ENGINE' | translate }}</span>
+                        </h3>
+                        <dl class="overview-grid">
+                            @if (data.audit?.engine) {
+                            <div class="overview-item">
+                                <dt>{{ 'TRANSACTION.OVERVIEW.ENGINE' | translate }}</dt>
+                                <dd class="mono">{{ data.audit?.engine }}</dd>
+                            </div>
+                            }
+                            @if (data.audit?.connector) {
+                            <div class="overview-item">
+                                <dt>{{ 'TRANSACTION.OVERVIEW.CONNECTOR' | translate }}</dt>
+                                <dd class="mono">{{ data.audit?.connector }}</dd>
+                            </div>
+                            }
+                            @if (data.audit?.mode) {
+                            <div class="overview-item">
+                                <dt>{{ 'TRANSACTION.OVERVIEW.MODE' | translate }}</dt>
+                                <dd>{{ data.audit?.mode }}</dd>
+                            </div>
+                            }
+                            @if (data.audit?.components?.length) {
+                            <div class="overview-item">
+                                <dt>{{ 'TRANSACTION.OVERVIEW.COMPONENTS' | translate }}</dt>
+                                <dd class="mono">{{ data.audit?.components?.join(', ') }}</dd>
+                            </div>
+                            }
+                            @if (stopwatchEntries.length) {
+                            <div class="overview-item span-2">
+                                <dt>{{ 'TRANSACTION.OVERVIEW.STOPWATCH' | translate }}</dt>
+                                <dd class="stopwatch-row">
+                                    @for (sw of stopwatchEntries; track sw.key) {
+                                    <span class="rule-meta-pill">{{ sw.key }}: {{ sw.value }}</span>
+                                    }
+                                </dd>
+                            </div>
+                            }
+                        </dl>
+                    </div>
+                    }
+
+                    <div class="matched-rules-section">
+                        <h3 class="section-title">
+                            <mat-icon class="section-icon">gpp_maybe</mat-icon>
+                            <span>{{ 'TRANSACTION.OVERVIEW.MATCHED_RULES' | translate }}</span>
+                            <span class="count-pill">{{ matchedRules.length }}</span>
+                        </h3>
+                        @if (matchedRules.length === 0) {
+                        <p class="overview-muted">{{ 'TRANSACTION.OVERVIEW.NO_MATCHED_RULES' | translate }}</p>
+                        } @else {
+                        <ul class="matched-rules-list">
+                            @for (rule of matchedRules; track $index) {
+                            <li class="matched-rule-item">
+                                <div class="matched-rule-head">
+                                    <span class="rule-id-badge">{{ rule.ruleId }}</span>
+                                    @if (rule.severity) {
+                                    <span class="severity-badge sev-{{ rule.severity | lowercase }}">{{ rule.severity
+                                        }}</span>
+                                    }
+                                    <span class="rule-message">{{ rule.message }}</span>
+                                </div>
+                                @if (rule.data) {
+                                <code class="rule-data">{{ rule.data }}</code>
+                                }
+                                @if (rule.match) {
+                                <div class="rule-extra-line">
+                                    <strong>{{ 'TRANSACTION.OVERVIEW.MATCH' | translate }}:</strong>
+                                    <span class="mono">{{ rule.match }}</span>
+                                </div>
+                                }
+                                @if (rule.file || rule.ver || rule.rev || rule.maturity || rule.accuracy) {
+                                <div class="rule-meta-row">
+                                    @if (rule.file) {
+                                    <span class="rule-meta-pill">{{ 'TRANSACTION.OVERVIEW.FILE' | translate }}: {{ rule.file }}@if (rule.lineNumber) {:{{ rule.lineNumber }}}</span>
+                                    }
+                                    @if (rule.ver) {
+                                    <span class="rule-meta-pill">ver: {{ rule.ver }}</span>
+                                    }
+                                    @if (rule.rev) {
+                                    <span class="rule-meta-pill">rev: {{ rule.rev }}</span>
+                                    }
+                                    @if (rule.maturity) {
+                                    <span class="rule-meta-pill">maturity: {{ rule.maturity }}</span>
+                                    }
+                                    @if (rule.accuracy) {
+                                    <span class="rule-meta-pill">accuracy: {{ rule.accuracy }}</span>
+                                    }
+                                </div>
+                                }
+                                @if (rule.tags.length) {
+                                <div class="rule-meta-row">
+                                    @for (tag of rule.tags; track $index) {
+                                    <span class="rule-tag-pill">{{ tag }}</span>
+                                    }
+                                </div>
+                                }
+                            </li>
+                            }
+                        </ul>
+                        }
+                    </div>
+                </div>
+            </mat-tab>
+
+            <!-- Tab 2: AI Analysis -->
+            <mat-tab>
+                <ng-template mat-tab-label>
+                    <mat-icon class="tab-icon">auto_awesome</mat-icon>
+                    <span>{{ 'TRANSACTION.AI.TAB_TITLE' | translate }}</span>
+                </ng-template>
+                <div class="tab-pane">
+                    <div class="ai-actions" id="threat-detection-ai-toolbar">
+                        <button mat-stroked-button type="button" id="ai-explain-log-btn"
+                            [class.ai-btn-active]="activeAiMode() === 'explain'" [disabled]="aiLoading()"
+                            (click)="analyzeWithAi('explain')">
+                            <mat-icon>psychology</mat-icon>
+                            <span>{{ 'TRANSACTION.AI.EXPLAIN_BTN' | translate }}</span>
+                        </button>
+                        <button mat-stroked-button type="button" id="ai-suggest-block-btn"
+                            [class.ai-btn-active]="activeAiMode() === 'suggest_block'" [disabled]="aiLoading()"
+                            (click)="analyzeWithAi('suggest_block')">
+                            <mat-icon>block</mat-icon>
+                            <span>{{ 'TRANSACTION.AI.SUGGEST_BLOCK_BTN' | translate }}</span>
+                            @if (!isBlockedTransaction) {
+                            <span class="recommended-tag">{{ 'TRANSACTION.AI.RECOMMENDED' | translate }}</span>
+                            }
+                        </button>
+                        <button mat-stroked-button type="button" id="ai-suggest-allow-btn"
+                            [class.ai-btn-active]="activeAiMode() === 'suggest_allow'" [disabled]="aiLoading()"
+                            (click)="analyzeWithAi('suggest_allow')">
+                            <mat-icon>verified_user</mat-icon>
+                            <span>{{ 'TRANSACTION.AI.SUGGEST_ALLOW_BTN' | translate }}</span>
+                            @if (isBlockedTransaction) {
+                            <span class="recommended-tag">{{ 'TRANSACTION.AI.RECOMMENDED' | translate }}</span>
+                            }
+                        </button>
+                    </div>
+
+                    @if (aiLoading()) {
+                    <div class="ai-loading-card" id="ai-loading-card" role="status">
+                        <mat-spinner diameter="22"></mat-spinner>
+                        <span>{{ 'TRANSACTION.AI.ANALYZING' | translate }}</span>
+                    </div>
+                    } @else if (aiErrorKey(); as errKey) {
+                    <div class="ai-error-banner" id="ai-error-banner" role="alert">
+                        <mat-icon>error_outline</mat-icon>
+                        <span>{{ errKey | translate }}</span>
+                    </div>
+                    } @else if (aiResult(); as result) {
+                    <div class="ai-result-card" id="ai-result-card">
+                        <div class="ai-result-header">
+                            <div class="ai-result-title">
+                                <mat-icon class="ai-spark-icon">auto_awesome</mat-icon>
+                                <span>{{ ('TRANSACTION.AI.MODE_' + (result.mode | uppercase)) | translate }}</span>
+                            </div>
+                            <span class="ai-model-badge">{{ result.provider ? (result.provider + ' · ') : '' }}{{
+                                result.model }}</span>
+                        </div>
+                        <p class="ai-explanation-text">{{ result.explanation }}</p>
+
+                        @if (aiSuggestions.length > 0) {
+                        <div class="ai-secrule-suggestions">
+                            @for (s of aiSuggestions; track $index) {
+                            <div class="ai-suggestion-card" [class.permissive]="s.variant === 'permissive'"
+                                [class.specific]="s.variant !== 'permissive'">
+                                <div class="ai-suggestion-header">
+                                    <span class="ai-variant-badge" [class.permissive]="s.variant === 'permissive'"
+                                        [class.specific]="s.variant !== 'permissive'">
+                                        <mat-icon class="ai-variant-icon">{{ s.variant === 'permissive' ? 'tune' : 'gps_fixed' }}</mat-icon>
+                                        <span>{{ (s.variant === 'permissive' ? 'TRANSACTION.AI.VARIANT_PERMISSIVE' : 'TRANSACTION.AI.VARIANT_SPECIFIC') | translate }}</span>
+                                    </span>
+                                    @if (s.title) {
+                                    <span class="ai-suggestion-title">{{ s.title }}</span>
+                                    }
+                                </div>
+                                @if (s.description) {
+                                <p class="ai-suggestion-desc">{{ s.description }}</p>
+                                }
+                                <div class="ai-secrule-code-wrapper">
+                                    <button mat-icon-button type="button" class="ai-secrule-copy-btn"
+                                        [id]="'ai-copy-secrule-btn-' + $index"
+                                        (click)="copySecRule(s.secrule, $index)"
+                                        [matTooltip]="(copiedSuggestionIndex() === $index ? 'TRANSACTION.COPIED' : 'TRANSACTION.AI.COPY_SECRULE') | translate"
+                                        [attr.aria-label]="'TRANSACTION.AI.COPY_SECRULE' | translate">
+                                        <mat-icon>{{ copiedSuggestionIndex() === $index ? 'check' : 'content_copy' }}</mat-icon>
+                                    </button>
+                                    <pre class="ai-secrule-pre"><code [id]="'ai-suggested-secrule-' + $index">{{ s.secrule }}</code></pre>
+                                </div>
+                            </div>
+                            }
+                        </div>
+                        }
+
+                        @if (result.mode === 'suggest_block' || result.mode === 'suggest_allow') {
+                        <div class="ai-refine-box">
+                            <mat-form-field appearance="outline" floatLabel="always" subscriptSizing="dynamic" class="ai-refine-field">
+                                <mat-label>{{ 'TRANSACTION.AI.REFINE_LABEL' | translate }}</mat-label>
+                                <textarea matInput id="ai-complementary-prompt-input" rows="2"
+                                    [(ngModel)]="complementaryPrompt"
+                                    [placeholder]="'TRANSACTION.AI.REFINE_PLACEHOLDER' | translate"></textarea>
+                            </mat-form-field>
+                            <div class="ai-refine-actions">
+                                <button mat-flat-button color="primary" type="button" id="ai-regenerate-secrule-btn"
+                                    [disabled]="aiLoading() || !complementaryPrompt.trim()"
+                                    (click)="regenerateWithPrompt()">
+                                    <mat-icon>refresh</mat-icon>
+                                    <span>{{ 'TRANSACTION.AI.REGENERATE_BTN' | translate }}</span>
+                                </button>
+                            </div>
+                        </div>
+                        }
+                    </div>
+                    } @else {
+                    <div class="ai-empty-state" id="ai-empty-state">
+                        <mat-icon class="ai-empty-icon">auto_awesome</mat-icon>
+                        <span>{{ 'TRANSACTION.AI.EMPTY_HINT' | translate }}</span>
+                    </div>
+                    }
+                </div>
+            </mat-tab>
+
+            <!-- Tab 3: HTTP & Payload (Parts B, C, E, F, J) -->
+            <mat-tab>
+                <ng-template mat-tab-label>
+                    <mat-icon class="tab-icon">http</mat-icon>
+                    <span>{{ 'TRANSACTION.HTTP.TAB' | translate }}</span>
+                </ng-template>
+                <div class="tab-pane">
+                    @if (!hasHttpDetails) {
+                    <p class="overview-muted">{{ 'TRANSACTION.HTTP.NO_DATA' | translate }}</p>
+                    } @else {
+                    @if (requestHeaders.length) {
+                    <div class="http-section">
+                        <h3 class="section-title">
+                            <mat-icon class="section-icon">call_made</mat-icon>
+                            <span>{{ 'TRANSACTION.HTTP.REQUEST_HEADERS' | translate }}</span>
+                            <span class="count-pill">{{ requestHeaders.length }}</span>
+                        </h3>
+                        <div class="headers-table">
+                            @for (h of requestHeaders; track $index) {
+                            <div class="header-row">
+                                <span class="header-name">{{ h.name }}</span>
+                                <span class="header-value">{{ h.value }}</span>
+                            </div>
+                            }
+                        </div>
+                    </div>
+                    }
+
+                    @if (requestBody) {
+                    <div class="http-section">
+                        <h3 class="section-title">
+                            <mat-icon class="section-icon">upload</mat-icon>
+                            <span>{{ 'TRANSACTION.HTTP.REQUEST_BODY' | translate }}</span>
+                        </h3>
+                        <div class="code-wrapper">
+                            <pre><code>{{ requestBody }}</code></pre>
+                        </div>
+                    </div>
+                    }
+
+                    @if (uploadedFiles.length) {
+                    <div class="http-section">
+                        <h3 class="section-title">
+                            <mat-icon class="section-icon">attach_file</mat-icon>
+                            <span>{{ 'TRANSACTION.HTTP.UPLOADED_FILES' | translate }}</span>
+                            <span class="count-pill">{{ uploadedFiles.length }}</span>
+                        </h3>
+                        <div class="headers-table">
+                            @for (f of uploadedFiles; track $index) {
+                            <div class="header-row">
+                                <span class="header-name">{{ f.name || f.filename || ('#' + ($index + 1)) }}</span>
+                                <span class="header-value">{{ f.filename || '' }} @if (f.size !== undefined) {({{ f.size }} B)}</span>
+                            </div>
+                            }
+                        </div>
+                    </div>
+                    }
+
+                    @if (responseHeaders.length) {
+                    <div class="http-section">
+                        <h3 class="section-title">
+                            <mat-icon class="section-icon">call_received</mat-icon>
+                            <span>{{ 'TRANSACTION.HTTP.RESPONSE_HEADERS' | translate }}</span>
+                            <span class="count-pill">{{ responseHeaders.length }}</span>
+                        </h3>
+                        <div class="headers-table">
+                            @for (h of responseHeaders; track $index) {
+                            <div class="header-row">
+                                <span class="header-name">{{ h.name }}</span>
+                                <span class="header-value">{{ h.value }}</span>
+                            </div>
+                            }
+                        </div>
+                    </div>
+                    }
+
+                    @if (responseBody) {
+                    <div class="http-section">
+                        <h3 class="section-title">
+                            <mat-icon class="section-icon">download</mat-icon>
+                            <span>{{ 'TRANSACTION.HTTP.RESPONSE_BODY' | translate }}</span>
+                        </h3>
+                        <div class="code-wrapper">
+                            <pre><code>{{ responseBody }}</code></pre>
+                        </div>
+                    </div>
+                    }
+                    }
+                </div>
+            </mat-tab>
+
+            <!-- Tab 4: Raw JSON -->
+            <mat-tab>
+                <ng-template mat-tab-label>
+                    <mat-icon class="tab-icon">code</mat-icon>
+                    <span>{{ 'TRANSACTION.RAW_TAB' | translate }}</span>
+                </ng-template>
+                <div class="tab-pane">
+                    <div class="code-wrapper">
+                        <button mat-icon-button type="button" class="code-copy-btn"
+                            (click)="copyToClipboard()"
+                            [matTooltip]="(copied ? 'TRANSACTION.COPIED' : 'TRANSACTION.COPY_JSON') | translate"
+                            [attr.aria-label]="(copied ? 'TRANSACTION.COPIED' : 'TRANSACTION.COPY_JSON') | translate">
+                            <mat-icon>{{ copied ? 'check' : 'content_copy' }}</mat-icon>
+                        </button>
+                        <pre><code [highlight]="jsonData" language="json" id="transaction-raw-content"></code></pre>
+                    </div>
+                    <button mat-stroked-button (click)="copyToClipboard()">
+                        <mat-icon>{{ copied ? 'check' : 'content_copy' }}</mat-icon>
+                        {{ (copied ? 'TRANSACTION.COPIED' : 'TRANSACTION.COPY_JSON') | translate }}
+                    </button>
+                </div>
+            </mat-tab>
+        </mat-tab-group>
+    </mat-dialog-content>
+
+    <mat-dialog-actions align="end" class="raw-dialog-actions">
+
+        <button mat-flat-button color="primary" (click)="onDismiss()" id="close-transaction-raw-btn">
+            {{ 'ACTIONS.CLOSE' | translate }}
+        </button>
+    </mat-dialog-actions>
+</div>

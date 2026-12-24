@@ -1,0 +1,80 @@
+<div class="import-dialog-container">
+    <div class="import-dialog-header">
+        <div class="header-title-group">
+            <div class="header-icon-box">
+                <mat-icon>upload_file</mat-icon>
+            </div>
+            <div>
+                <h2 class="dialog-title">{{ 'CONFIG_AUDIT.IMPORT_TITLE' | translate }}</h2>
+                <p class="dialog-subtitle">{{ 'CONFIG_AUDIT.IMPORT_DESC' | translate }}</p>
+            </div>
+        </div>
+        <button mat-icon-button type="button" (click)="onDismiss()" class="close-header-btn"
+            id="import-config-header-close-btn" [matTooltip]="'ACTIONS.CLOSE' | translate">
+            <mat-icon>close</mat-icon>
+        </button>
+    </div>
+
+    <mat-dialog-content class="import-dialog-content">
+        <div class="notice-banner">
+            <mat-icon class="notice-icon">warning_amber</mat-icon>
+            <p class="notice-text" [innerHTML]="'CONTENT.RESTORE_NOTICE' | translate"></p>
+        </div>
+
+        @if (!restoreReady) {
+        <div class="loading-box">
+            <div class="spinner"></div>
+            <p class="loading-text">{{ 'APPLY_DIALOG.APPLYING' | translate }}</p>
+        </div>
+        }
+
+        @if (restoreReady) {
+        <form class="restore-form" id="import-config-form">
+            <div class="file-dropzone" [class.has-file]="selectedFile">
+                <input class="file-input" type="file" id="uploadConfig" accept="application/json, .json"
+                    (change)="onFileSelected($event)">
+
+                @if (!selectedFile) {
+                <label for="uploadConfig" class="dropzone-label" id="upload-config-label">
+                    <div class="dropzone-icon-wrapper">
+                        <mat-icon class="dropzone-icon">cloud_upload</mat-icon>
+                    </div>
+                    <span class="dropzone-title">{{ 'CONFIG_AUDIT.IMPORT_CHOOSE_FILE' | translate }}</span>
+                    <span class="dropzone-hint">{{ 'CONFIG_AUDIT.IMPORT_FORMAT_HINT' | translate }}</span>
+                </label>
+                }
+
+                @if (selectedFile) {
+                <div class="file-selected-card">
+                    <div class="file-info-group">
+                        <div class="file-icon-badge">
+                            <mat-icon>data_object</mat-icon>
+                        </div>
+                        <div class="file-details">
+                            <span class="file-name">{{ selectedFile.name }}</span>
+                            <span class="file-size">{{ formatFileSize(selectedFile.size) }}</span>
+                        </div>
+                    </div>
+                    <button type="button" mat-icon-button (click)="clearSelectedFile($event)"
+                        [matTooltip]="'ACTIONS.REMOVE' | translate" id="clear-selected-file-btn">
+                        <mat-icon>close</mat-icon>
+                    </button>
+                </div>
+                }
+            </div>
+        </form>
+        }
+    </mat-dialog-content>
+
+    <mat-dialog-actions align="end" class="dialog-actions">
+        <button mat-stroked-button type="button" (click)="onDismiss()" [disabled]="!restoreReady"
+            id="import-config-cancel-btn">
+            {{ 'ACTIONS.CANCEL' | translate }}
+        </button>
+        <button mat-flat-button color="warn" type="button" (click)="onSubmit()"
+            [disabled]="!selectedFile || !restoreReady" class="action-btn" id="restore-config-btn">
+            <mat-icon>restore</mat-icon>
+            <span>{{ 'ACTIONS.RESTORE' | translate }}</span>
+        </button>
+    </mat-dialog-actions>
+</div>

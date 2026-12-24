@@ -1,0 +1,118 @@
+<div class="navbar-container" [class.example-is-mobile]="isMobile()">
+    <!-- Top navbar -->
+    <mat-toolbar class="navbar">
+        <button mat-icon-button (click)="onSidenavToggle()" id="toggle-sidenav-btn" class="menu-btn">
+            <mat-icon>menu</mat-icon>
+        </button>
+
+        <div class="navbar-brand" [routerLink]="['/']">
+            <img class="brand-logo-img" src="assets/logo.png" alt="NXGuard Logo">
+            <span class="gradient-text brand-title">NXGUARD</span>
+        </div>
+
+        <span class="navbar-spacer"></span>
+
+        <div class="navbar-actions">
+            <!-- Notifications / Apply Icon Button -->
+            <button mat-icon-button (click)="onApply()" id="navbar-apply-btn"
+                class="nav-icon-btn notification-apply-btn" [matTooltip]="'APPLY_DIALOG.TITLE' | translate">
+                <mat-icon aria-hidden="false" [matBadge]="changes.length || null" matBadgeColor="warn" [matBadgeHidden]="!changes.length"
+                    [class.has-notifications]="trackingEvt">
+                    notifications
+                </mat-icon>
+            </button>
+
+            <!-- User Profile -->
+            @if (oauth.userInfo()) {
+            <button mat-button [matMenuTriggerFor]="userMenu" id="user-menu-btn"
+                class="user-btn">
+                <div class="user-btn-content">
+                    <img [src]="'https://api.dicebear.com/7.x/avataaars/svg?seed=Alex'" class="user-avatar">
+                    <span class="user-name">{{ oauth.userInfo()?.name }}</span>
+                    <mat-icon class="dropdown-icon">arrow_drop_down</mat-icon>
+                </div>
+            </button>
+            }
+            <mat-menu #userMenu="matMenu" class="premium-menu" xPosition="before">
+                <a mat-menu-item [routerLink]="['/account']">
+                    <mat-icon>person</mat-icon>
+                    <span>{{ 'NAV.ACCOUNT' | translate }}</span>
+                </a>
+                <a mat-menu-item (click)="signOut()">
+                    <mat-icon>exit_to_app</mat-icon>
+                    <span>{{ 'NAV.LOGOUT' | translate }}</span>
+                </a>
+            </mat-menu>
+        </div>
+    </mat-toolbar>
+
+    <mat-sidenav-container class="navbar-sidenav-container">
+        <!-- Side nav -->
+        <mat-sidenav [opened]="isSidenavActive()" [mode]="isMobile() ? 'over' : 'side'" class="sidenav"
+            id="main-sidenav">
+
+            <div class="sidenav-inner">
+                <mat-nav-list class="sidenav-menu-list">
+                    @for (link of menu; track link.label) {
+                    <div class="menu-item-group">
+                        @if (link.route) {
+                        <a mat-list-item [routerLink]="[link.route]" routerLinkActive="active-link"
+                            [routerLinkActiveOptions]="{ exact: !!link.exact }" (click)="onMenuClick()"
+                            class="nav-link-item">
+                            <mat-icon matListItemIcon class="nav-link-icon">{{ link.icon }}</mat-icon>
+                            <span matListItemTitle class="nav-link-title">{{ link.label | translate }}</span>
+                        </a>
+                        } @else {
+                        <div (click)="toggleSubMenu(link)"
+                            (keydown.enter)="toggleSubMenu(link)"
+                            (keydown.space)="$event.preventDefault(); toggleSubMenu(link)"
+                            role="button"
+                            tabindex="0"
+                            [attr.aria-expanded]="!!link.expanded"
+                            class="submenu-toggle-item"
+                            [class.expanded]="link.expanded"
+                            [class.has-active]="isGroupActive(link)">
+                            <mat-icon class="submenu-toggle-icon">{{ link.icon }}</mat-icon>
+                            <span class="submenu-toggle-title">{{ link.label | translate }}</span>
+                            <mat-icon class="submenu-arrow-icon">{{ link.expanded ? 'expand_less' : 'expand_more' }}</mat-icon>
+                        </div>
+
+                        @if (link.expanded) {
+                        <div class="submenu-container" [class.has-active]="isGroupActive(link)">
+                            @for (subLink of link.menu; track subLink.label) {
+                            <a [routerLink]="[subLink.route]" routerLinkActive="active-link"
+                                [routerLinkActiveOptions]="{ exact: subLink.exact ?? (subLink.route === '/settings') }"
+                                (click)="onMenuClick()" class="subnav-link-item">
+                                <mat-icon class="subnav-link-icon">{{ subLink.icon }}</mat-icon>
+                                <span class="subnav-link-title">{{ subLink.label | translate }}</span>
+                            </a>
+                            }
+                        </div>
+                        }
+                        }
+                    </div>
+                    }
+                </mat-nav-list>
+
+                <div class="sidenav-footer">
+                    <button type="button" class="about-discreet-btn" (click)="showAbout()" id="sidenav-about-btn">
+                        <mat-icon class="about-icon">info_outline</mat-icon>
+                        <span>{{ 'NAV.ABOUT' | translate }} NXGUARD</span>
+                    </button>
+                </div>
+            </div>
+        </mat-sidenav>
+
+        <!-- Main content -->
+        <mat-sidenav-content class="sidenav-content">
+            <div class="content-wrapper">
+                <router-outlet></router-outlet>
+            </div>
+
+            <footer class="admin-footer">
+                <div [innerHTML]="'CONTENT.COPY' | translate"></div>
+                <div class="engine-version-text">NXGUARD Engine {{ version }}</div>
+            </footer>
+        </mat-sidenav-content>
+    </mat-sidenav-container>
+</div>

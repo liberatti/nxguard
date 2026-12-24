@@ -1,0 +1,969 @@
+<div class="insights-page" id="security-insights-page">
+    <mat-card class="insights-header-card">
+        <mat-card-header>
+            <mat-card-title class="title-with-icon">
+                <mat-icon class="title-icon">insights</mat-icon>
+                <span>{{ 'SECURITY_INSIGHTS.TITLE' | translate }}</span>
+            </mat-card-title>
+            <mat-card-subtitle>{{ 'SECURITY_INSIGHTS.SUBTITLE' | translate }}</mat-card-subtitle>
+            <mat-card-actions class="align-right header-actions">
+                <button mat-stroked-button type="button" (click)="resetFilters()" [disabled]="isLoading" id="insights-reset-btn">
+                    <mat-icon>restart_alt</mat-icon>
+                    <span>{{ 'SECURITY_INSIGHTS.RESET_FILTERS' | translate }}</span>
+                </button>
+                <div class="refresh-control-pill glass-effect" id="insights-refresh-control">
+                    <button mat-icon-button type="button" class="manual-refresh-btn" (click)="refresh()"
+                        [matTooltip]="'SECURITY_INSIGHTS.REFRESH.LABEL' | translate" id="insights-refresh-btn">
+                        <mat-icon class="refresh-icon" [class.spinning]="isRefreshing">autorenew</mat-icon>
+                    </button>
+                    <div class="refresh-control-divider"></div>
+                    <button mat-button type="button" class="refresh-menu-trigger" [matMenuTriggerFor]="refreshMenu"
+                        [matTooltip]="'SECURITY_INSIGHTS.REFRESH.LABEL' | translate">
+                        <span class="refresh-label">{{ currentRefreshLabel | translate }}</span>
+                        <mat-icon class="dropdown-caret">expand_more</mat-icon>
+                    </button>
+                </div>
+
+                <mat-menu #refreshMenu="matMenu" xPosition="before" class="refresh-dropdown-panel">
+                    <button mat-menu-item (click)="onRefreshIntervalChange(5)" [class.selected-interval]="refreshIntervalSeconds === 5">
+                        <mat-icon class="menu-check-icon">{{ refreshIntervalSeconds === 5 ? 'check' : '' }}</mat-icon>
+                        <span>{{ 'SECURITY_INSIGHTS.REFRESH.5S' | translate }}</span>
+                    </button>
+                    <button mat-menu-item (click)="onRefreshIntervalChange(10)" [class.selected-interval]="refreshIntervalSeconds === 10">
+                        <mat-icon class="menu-check-icon">{{ refreshIntervalSeconds === 10 ? 'check' : '' }}</mat-icon>
+                        <span>{{ 'SECURITY_INSIGHTS.REFRESH.10S' | translate }}</span>
+                    </button>
+                    <button mat-menu-item (click)="onRefreshIntervalChange(15)" [class.selected-interval]="refreshIntervalSeconds === 15">
+                        <mat-icon class="menu-check-icon">{{ refreshIntervalSeconds === 15 ? 'check' : '' }}</mat-icon>
+                        <span>{{ 'SECURITY_INSIGHTS.REFRESH.15S' | translate }}</span>
+                    </button>
+                    <button mat-menu-item (click)="onRefreshIntervalChange(30)" [class.selected-interval]="refreshIntervalSeconds === 30">
+                        <mat-icon class="menu-check-icon">{{ refreshIntervalSeconds === 30 ? 'check' : '' }}</mat-icon>
+                        <span>{{ 'SECURITY_INSIGHTS.REFRESH.30S' | translate }}</span>
+                    </button>
+                    <button mat-menu-item (click)="onRefreshIntervalChange(60)" [class.selected-interval]="refreshIntervalSeconds === 60">
+                        <mat-icon class="menu-check-icon">{{ refreshIntervalSeconds === 60 ? 'check' : '' }}</mat-icon>
+                        <span>{{ 'SECURITY_INSIGHTS.REFRESH.60S' | translate }}</span>
+                    </button>
+                    <mat-divider></mat-divider>
+                    <button mat-menu-item (click)="onRefreshIntervalChange(0)" [class.selected-interval]="refreshIntervalSeconds === 0">
+                        <mat-icon class="menu-check-icon">{{ refreshIntervalSeconds === 0 ? 'check' : '' }}</mat-icon>
+                        <span>{{ 'SECURITY_INSIGHTS.REFRESH.OFF' | translate }}</span>
+                    </button>
+                </mat-menu>
+            </mat-card-actions>
+        </mat-card-header>
+
+        @if (isLoading) {
+        <mat-progress-bar mode="indeterminate"></mat-progress-bar>
+        }
+
+        <mat-card-content class="filters-bar">
+            <div class="dimension-filters">
+                <mat-form-field appearance="outline" subscriptSizing="dynamic" class="filter-field" [class.filter-active]="!!selectedService">
+                    <mat-label>{{ 'SECURITY_INSIGHTS.FILTERS.SERVICE' | translate }}</mat-label>
+                    <mat-icon matPrefix class="filter-prefix-icon">dns</mat-icon>
+                    <mat-select [(ngModel)]="selectedService" (selectionChange)="onFilterChange()"
+                        panelClass="insights-select-panel" panelWidth="auto" id="insights-filter-service">
+                        <mat-option value="">{{ 'SECURITY_INSIGHTS.FILTERS.ALL' | translate }}</mat-option>
+                        @for (svc of insights?.filter_options?.services || []; track svc) {
+                        <mat-option [value]="svc" [matTooltip]="svc">{{ svc }}</mat-option>
+                        }
+                    </mat-select>
+                    @if (selectedService) {
+                    <button matSuffix mat-icon-button type="button" class="filter-clear-btn"
+                        (click)="clearDimensionFilter('service', $event)"
+                        [attr.aria-label]="'ACTIONS.CLOSE' | translate">
+                        <mat-icon>close</mat-icon>
+                    </button>
+                    }
+                </mat-form-field>
+
+                <mat-form-field appearance="outline" subscriptSizing="dynamic" class="filter-field" [class.filter-active]="!!selectedRoute">
+                    <mat-label>{{ 'SECURITY_INSIGHTS.FILTERS.ROUTE' | translate }}</mat-label>
+                    <mat-icon matPrefix class="filter-prefix-icon">alt_route</mat-icon>
+                    <mat-select [(ngModel)]="selectedRoute" (selectionChange)="onFilterChange()"
+                        panelClass="insights-select-panel" panelWidth="auto" id="insights-filter-route">
+                        <mat-option value="">{{ 'SECURITY_INSIGHTS.FILTERS.ALL' | translate }}</mat-option>
+                        @for (rt of insights?.filter_options?.routes || []; track rt) {
+                        <mat-option [value]="rt" [matTooltip]="rt">{{ rt }}</mat-option>
+                        }
+                    </mat-select>
+                    @if (selectedRoute) {
+                    <button matSuffix mat-icon-button type="button" class="filter-clear-btn"
+                        (click)="clearDimensionFilter('route', $event)"
+                        [attr.aria-label]="'ACTIONS.CLOSE' | translate">
+                        <mat-icon>close</mat-icon>
+                    </button>
+                    }
+                </mat-form-field>
+
+                <mat-form-field appearance="outline" subscriptSizing="dynamic" class="filter-field" [class.filter-active]="!!selectedSensor">
+                    <mat-label>{{ 'SECURITY_INSIGHTS.FILTERS.SENSOR' | translate }}</mat-label>
+                    <mat-icon matPrefix class="filter-prefix-icon">security</mat-icon>
+                    <mat-select [(ngModel)]="selectedSensor" (selectionChange)="onFilterChange()"
+                        panelClass="insights-select-panel" panelWidth="auto" id="insights-filter-sensor">
+                        <mat-option value="">{{ 'SECURITY_INSIGHTS.FILTERS.ALL' | translate }}</mat-option>
+                        @for (sn of insights?.filter_options?.sensors || []; track sn) {
+                        <mat-option [value]="sn" [matTooltip]="sn">{{ sn }}</mat-option>
+                        }
+                    </mat-select>
+                    @if (selectedSensor) {
+                    <button matSuffix mat-icon-button type="button" class="filter-clear-btn"
+                        (click)="clearDimensionFilter('sensor', $event)"
+                        [attr.aria-label]="'ACTIONS.CLOSE' | translate">
+                        <mat-icon>close</mat-icon>
+                    </button>
+                    }
+                </mat-form-field>
+
+                <button type="button" class="apm-date-range-trigger" id="insights-utc-range"
+                    (click)="openCustomRangeDialog()"
+                    [matTooltip]="'TRANSACTION.DATE_RANGE.TOOLTIP' | translate">
+                    <span class="apm-trigger-prefix">
+                        <mat-icon class="apm-trigger-cal">calendar_today</mat-icon>
+                        <mat-icon class="apm-trigger-caret">expand_more</mat-icon>
+                    </span>
+                    <span class="apm-trigger-body">
+                        @if (activeRangeLabelKey) {
+                        <span class="apm-trigger-preset-badge">{{ activeRangeLabelKey | translate }}</span>
+                        }
+                        <span class="apm-trigger-date">{{ utcStartLabel }}</span>
+                        <mat-icon class="apm-trigger-arrow">arrow_forward</mat-icon>
+                        <span class="apm-trigger-date">{{ utcEndLabel }}</span>
+                        <span class="apm-trigger-tz">UTC</span>
+                    </span>
+                </button>
+            </div>
+        </mat-card-content>
+    </mat-card>
+
+    @if (hasError) {
+    <mat-card class="state-card error-card" id="insights-error-state" role="alert">
+        <mat-icon class="state-icon error-icon">error_outline</mat-icon>
+        <div class="state-copy">
+            <h3>{{ 'SECURITY_INSIGHTS.ERROR_TITLE' | translate }}</h3>
+            <p>{{ 'SECURITY_INSIGHTS.ERROR_DESC' | translate }}</p>
+        </div>
+        <button mat-flat-button color="primary" type="button" (click)="loadInsights()">
+            <mat-icon>refresh</mat-icon>
+            <span>{{ 'SECURITY_INSIGHTS.RETRY' | translate }}</span>
+        </button>
+    </mat-card>
+    } @else if (!isLoading && insights && insights.total_events === 0) {
+    <mat-card class="state-card empty-card" id="insights-empty-state">
+        <mat-icon class="state-icon">query_stats</mat-icon>
+        <div class="state-copy">
+            <h3>{{ 'SECURITY_INSIGHTS.EMPTY_TITLE' | translate }}</h3>
+            <p>{{ 'SECURITY_INSIGHTS.EMPTY_DESC' | translate }}</p>
+        </div>
+        <button mat-stroked-button type="button" (click)="resetFilters()">
+            <mat-icon>restart_alt</mat-icon>
+            <span>{{ 'SECURITY_INSIGHTS.RESET_FILTERS' | translate }}</span>
+        </button>
+    </mat-card>
+    <ng-container *ngTemplateOutlet="detectionOnlyRoutesCard"></ng-container>
+    } @else if (insights) {
+    <!-- KPI Row -->
+    <div class="kpi-grid">
+        <mat-card class="kpi-card">
+            <div class="kpi-label">{{ 'SECURITY_INSIGHTS.KPI.TOTAL_EVENTS' | translate }}</div>
+            <div class="kpi-value">{{ insights.total_events | number }}</div>
+            <div class="kpi-sub">{{ utcRangeLabel }}</div>
+        </mat-card>
+
+        <mat-card class="kpi-card kpi-blocked">
+            <div class="kpi-label">{{ 'SECURITY_INSIGHTS.KPI.BLOCKED' | translate }}</div>
+            <div class="kpi-value">{{ blockedCount !== null ? (blockedCount | number) : ('SECURITY_INSIGHTS.UNAVAILABLE' | translate) }}</div>
+            <div class="kpi-sub">
+                {{ blockedRateLabel }} · {{ 'SECURITY_INSIGHTS.KPI.KNOWN_DECISIONS' | translate:{ count: (insights.known_decisions | number) } }}
+            </div>
+        </mat-card>
+
+        <mat-card class="kpi-card kpi-allowed">
+            <div class="kpi-label">{{ 'SECURITY_INSIGHTS.KPI.IPXA_CACHE_HIT' | translate }}</div>
+            <div class="kpi-value">
+                @if (insights.ipxa_cache.hit_rate !== null) {
+                {{ insights.ipxa_cache.hit_rate }}%
+                } @else {
+                <span class="unavailable-text">{{ 'SECURITY_INSIGHTS.UNAVAILABLE' | translate }}</span>
+                }
+            </div>
+            <div class="kpi-sub">
+                @if (insights.ipxa_cache.present > 0) {
+                {{ 'SECURITY_INSIGHTS.KPI.IPXA_CACHE_SUB' | translate:{ cached: (insights.ipxa_cache.cached | number), present: (insights.ipxa_cache.present | number) } }}
+                } @else {
+                {{ 'SECURITY_INSIGHTS.UNAVAILABLE' | translate }}
+                }
+            </div>
+        </mat-card>
+
+        <mat-card class="kpi-card">
+            <div class="kpi-label">{{ 'SECURITY_INSIGHTS.KPI.EST_NON_UPSTREAM_LATENCY' | translate }}</div>
+            <div class="kpi-value">
+                @if (insights.metrics.estimated_non_upstream_latency_ms !== null) {
+                {{ insights.metrics.estimated_non_upstream_latency_ms }} ms
+                } @else {
+                <span class="unavailable-text">{{ 'SECURITY_INSIGHTS.UNAVAILABLE' | translate }}</span>
+                }
+            </div>
+            <div class="kpi-sub">{{ 'SECURITY_INSIGHTS.KPI.EST_LATENCY_NOTE' | translate }}</div>
+        </mat-card>
+
+        <mat-card class="kpi-card">
+            <div class="kpi-label">{{ 'SECURITY_INSIGHTS.KPI.ANOMALY_SCORE' | translate }}</div>
+            <div class="kpi-value">
+                @if (insights.metrics.avg_score !== null) {
+                {{ insights.metrics.avg_score }}
+                } @else {
+                <span class="unavailable-text">{{ 'SECURITY_INSIGHTS.UNAVAILABLE' | translate }}</span>
+                }
+            </div>
+            <div class="kpi-sub">
+                {{ 'SECURITY_INSIGHTS.KPI.MAX_SCORE' | translate }}:
+                {{ insights.metrics.max_score !== null ? insights.metrics.max_score : ('SECURITY_INSIGHTS.UNAVAILABLE' | translate) }}
+            </div>
+        </mat-card>
+    </div>
+
+    <!-- Per-Layer Security Signals -->
+    <mat-card class="panel-card" id="insights-layer-signals">
+        <mat-card-header>
+            <mat-card-title>{{ 'SECURITY_INSIGHTS.PANELS.LAYER_SIGNALS' | translate }}</mat-card-title>
+            <mat-card-subtitle>{{ 'SECURITY_INSIGHTS.PANELS.LAYER_OVERLAP_NOTICE' | translate }}</mat-card-subtitle>
+        </mat-card-header>
+        <mat-card-content>
+            <div class="layer-signals-grid">
+                <div class="layer-signal-tile">
+                    <span class="layer-label">{{ 'SECURITY_INSIGHTS.PANELS.REPUTATION_BLOCKS' | translate }}</span>
+                    <span class="layer-value">
+                        {{ insights.layer_signals.reputation_present > 0 ? (insights.layer_signals.reputation_blocks | number) : ('SECURITY_INSIGHTS.UNAVAILABLE' | translate) }}
+                    </span>
+                </div>
+                <div class="layer-signal-tile">
+                    <span class="layer-label">{{ 'SECURITY_INSIGHTS.PANELS.GEOIP_BLOCKS' | translate }}</span>
+                    <span class="layer-value">
+                        {{ insights.layer_signals.geoip_present > 0 ? (insights.layer_signals.geoip_blocks | number) : ('SECURITY_INSIGHTS.UNAVAILABLE' | translate) }}
+                    </span>
+                </div>
+                <div class="layer-signal-tile">
+                    <span class="layer-label">{{ 'SECURITY_INSIGHTS.PANELS.RATE_LIMIT_BLOCKS' | translate }}</span>
+                    <span class="layer-value">
+                        {{ insights.layer_signals.rate_limit_present > 0 ? (insights.layer_signals.rate_limit_blocks | number) : ('SECURITY_INSIGHTS.UNAVAILABLE' | translate) }}
+                    </span>
+                </div>
+                <div class="layer-signal-tile">
+                    <span class="layer-label">{{ 'SECURITY_INSIGHTS.PANELS.MTLS_FAILURES' | translate }}</span>
+                    <span class="layer-value">
+                        {{ insights.layer_signals.mtls_present > 0 ? (insights.layer_signals.mtls_failures | number) : ('SECURITY_INSIGHTS.UNAVAILABLE' | translate) }}
+                    </span>
+                    <span class="layer-note">{{ 'SECURITY_INSIGHTS.PANELS.MTLS_NOTE' | translate }}</span>
+                </div>
+            </div>
+
+            <div class="modsec-mode-section">
+                <div class="modsec-mode-header">
+                    <h4 class="sub-heading">{{ 'SECURITY_INSIGHTS.PANELS.MODSEC_BY_MODE' | translate }}</h4>
+                    <span class="layer-note">{{ 'SECURITY_INSIGHTS.PANELS.DETECTION_ONLY_NOTE' | translate }}</span>
+                </div>
+                @if (!insights.layer_signals.modsec_messages_by_mode.length) {
+                <p class="panel-empty">{{ 'SECURITY_INSIGHTS.NO_TRIGGERED_RULES' | translate }}</p>
+                } @else {
+                <div class="chip-grid">
+                    @for (m of insights.layer_signals.modsec_messages_by_mode; track m.mode) {
+                    <span class="dim-pill" [class.unknown-key]="m.mode === 'unknown'">
+                        <strong>{{ m.mode }}</strong>: {{ m.event_count | number }} {{ 'SECURITY_INSIGHTS.PANELS.EVENTS_COUNT' | translate }} · {{ m.message_count | number }} {{ 'SECURITY_INSIGHTS.PANELS.MESSAGES_COUNT' | translate }}
+                    </span>
+                    }
+                </div>
+                }
+            </div>
+        </mat-card-content>
+    </mat-card>
+
+    <!-- Charts Row -->
+    <div class="charts-grid">
+        <mat-card class="panel-card chart-wide">
+            <mat-card-header>
+                <mat-card-title>{{ 'SECURITY_INSIGHTS.PANELS.TIMELINE' | translate }}</mat-card-title>
+                <mat-card-subtitle>{{ 'SECURITY_INSIGHTS.PANELS.TIMELINE_SUB' | translate }}</mat-card-subtitle>
+            </mat-card-header>
+            <mat-card-content>
+                <div class="chart-box">
+                    <canvas id="insights-timeline-chart"></canvas>
+                </div>
+            </mat-card-content>
+        </mat-card>
+
+        <mat-card class="panel-card">
+            <mat-card-header>
+                <mat-card-title>{{ 'SECURITY_INSIGHTS.PANELS.DECISIONS' | translate }}</mat-card-title>
+                <mat-card-subtitle>{{ 'SECURITY_INSIGHTS.PANELS.DECISIONS_SUB' | translate }}</mat-card-subtitle>
+            </mat-card-header>
+            <mat-card-content>
+                <div class="chart-box">
+                    <canvas id="insights-decision-chart"></canvas>
+                </div>
+            </mat-card-content>
+        </mat-card>
+    </div>
+
+    <!-- Bandwidth Throughput Chart -->
+    <mat-card class="panel-card" id="insights-bandwidth-card">
+        <mat-card-header>
+            <mat-card-title>{{ 'SECURITY_INSIGHTS.PANELS.BANDWIDTH_TITLE' | translate }}</mat-card-title>
+            <mat-card-subtitle>{{ 'SECURITY_INSIGHTS.PANELS.BANDWIDTH_DESC' | translate }}</mat-card-subtitle>
+            <mat-card-actions class="align-right badge-group">
+                <div class="legend-badge"
+                    (click)="toggleBandwidthDataset(0)"
+                    [class.dataset-hidden]="!isBandwidthDatasetVisible(0)"
+                    [matTooltip]="'SECURITY_INSIGHTS.PANELS.BYTES_IN' | translate">
+                    <span class="legend-color-dot inbound-dot"></span>
+                    <div class="legend-text-col">
+                        <span class="legend-badge-label">{{ 'SECURITY_INSIGHTS.PANELS.BYTES_IN' | translate }}</span>
+                        <span class="legend-badge-value">
+                            {{ insights.metrics.bytes_in !== null ? (insights.metrics.bytes_in | byteFormat) : ('SECURITY_INSIGHTS.UNAVAILABLE' | translate) }}
+                        </span>
+                    </div>
+                </div>
+                <div class="legend-badge"
+                    (click)="toggleBandwidthDataset(1)"
+                    [class.dataset-hidden]="!isBandwidthDatasetVisible(1)"
+                    [matTooltip]="'SECURITY_INSIGHTS.PANELS.BYTES_OUT' | translate">
+                    <span class="legend-color-dot outbound-dot"></span>
+                    <div class="legend-text-col">
+                        <span class="legend-badge-label">{{ 'SECURITY_INSIGHTS.PANELS.BYTES_OUT' | translate }}</span>
+                        <span class="legend-badge-value">
+                            {{ insights.metrics.bytes_out !== null ? (insights.metrics.bytes_out | byteFormat) : ('SECURITY_INSIGHTS.UNAVAILABLE' | translate) }}
+                        </span>
+                    </div>
+                </div>
+            </mat-card-actions>
+        </mat-card-header>
+        <mat-card-content>
+            <div class="chart-box">
+                <canvas id="insights-bandwidth-chart"></canvas>
+            </div>
+        </mat-card-content>
+    </mat-card>
+
+    <!-- Breakdown Panels Grid -->
+    <div class="panels-grid">
+        <!-- Top Services -->
+        <mat-card class="panel-card">
+            <mat-card-header>
+                <mat-card-title>{{ 'SECURITY_INSIGHTS.PANELS.TOP_SERVICES' | translate }}</mat-card-title>
+            </mat-card-header>
+            <mat-card-content>
+                @if (!insights.top_services.length) {
+                <p class="panel-empty">{{ 'SECURITY_INSIGHTS.UNAVAILABLE' | translate }}</p>
+                } @else {
+                <div class="bar-list">
+                    @for (item of insights.top_services; track item.key) {
+                    <div class="bar-item">
+                        <div class="bar-meta">
+                            <span class="bar-key" [class.unknown-key]="item.key === 'unknown'">{{ item.key }}</span>
+                            <span class="bar-nums">{{ item.count | number }} ({{ item.blocked || 0 }} {{ 'SECURITY_INSIGHTS.DECISIONS.BLOCKED' | translate }})</span>
+                        </div>
+                        <div class="bar-track"><div class="bar-fill" [style.width]="barWidth(item, insights.top_services)"></div></div>
+                    </div>
+                    }
+                </div>
+                }
+            </mat-card-content>
+        </mat-card>
+
+        <!-- Top Routes -->
+        <mat-card class="panel-card">
+            <mat-card-header>
+                <mat-card-title>{{ 'SECURITY_INSIGHTS.PANELS.TOP_ROUTES' | translate }}</mat-card-title>
+            </mat-card-header>
+            <mat-card-content>
+                @if (!insights.top_routes.length) {
+                <p class="panel-empty">{{ 'SECURITY_INSIGHTS.UNAVAILABLE' | translate }}</p>
+                } @else {
+                <div class="bar-list">
+                    @for (item of insights.top_routes; track item.key) {
+                    <div class="bar-item">
+                        <div class="bar-meta">
+                            <span class="bar-key" [class.unknown-key]="item.key === 'unknown'">{{ item.key }}</span>
+                            <span class="bar-nums">{{ item.count | number }} ({{ item.blocked || 0 }} {{ 'SECURITY_INSIGHTS.DECISIONS.BLOCKED' | translate }})</span>
+                        </div>
+                        <div class="bar-track"><div class="bar-fill" [style.width]="barWidth(item, insights.top_routes)"></div></div>
+                    </div>
+                    }
+                </div>
+                }
+            </mat-card-content>
+        </mat-card>
+
+        <!-- Top Sensors -->
+        <mat-card class="panel-card">
+            <mat-card-header>
+                <mat-card-title>{{ 'SECURITY_INSIGHTS.PANELS.TOP_SENSORS' | translate }}</mat-card-title>
+            </mat-card-header>
+            <mat-card-content>
+                @if (!insights.top_sensors.length) {
+                <p class="panel-empty">{{ 'SECURITY_INSIGHTS.UNAVAILABLE' | translate }}</p>
+                } @else {
+                <div class="bar-list">
+                    @for (item of insights.top_sensors; track item.key) {
+                    <div class="bar-item">
+                        <div class="bar-meta">
+                            <span class="bar-key" [class.unknown-key]="item.key === 'unknown'">{{ item.key }}</span>
+                            <span class="bar-nums">{{ item.count | number }} ({{ item.blocked || 0 }} {{ 'SECURITY_INSIGHTS.DECISIONS.BLOCKED' | translate }})</span>
+                        </div>
+                        <div class="bar-track"><div class="bar-fill" [style.width]="barWidth(item, insights.top_sensors)"></div></div>
+                    </div>
+                    }
+                </div>
+                }
+            </mat-card-content>
+        </mat-card>
+
+        <!-- Inspection Categories (grouped by NXGuard RuleCategory, expandable to Top Triggered WAF Rules) -->
+        <mat-card class="panel-card span-full" id="insights-inspection-rules">
+            <mat-card-header>
+                <mat-card-title>{{ 'SECURITY_INSIGHTS.PANELS.TAG_CATEGORIES' | translate }}</mat-card-title>
+                <mat-card-subtitle>{{ 'SECURITY_INSIGHTS.PANELS.TAG_CATEGORIES_SUB' | translate }}</mat-card-subtitle>
+            </mat-card-header>
+            <mat-card-content>
+                @if (!insights.inspection_categories.length) {
+                <p class="panel-empty">{{ 'SECURITY_INSIGHTS.PANELS.NO_TAGS' | translate }}</p>
+                } @else {
+                <div class="table-scroll">
+                    <table class="insights-table">
+                        <thead>
+                            <tr>
+                                <th class="expand-col"></th>
+                                <th>{{ 'RULECAT.FIELDS.ID' | translate }}</th>
+                                <th>{{ 'RULECAT.FIELDS.NAME' | translate }}</th>
+                                <th>{{ 'RULECAT.FIELDS.PHASE' | translate }}</th>
+                                <th>{{ 'RULECAT.FIELDS.PROVIDER' | translate }}</th>
+                                <th class="num-col">{{ 'SECURITY_INSIGHTS.PANELS.UNIQUE_TX' | translate }}</th>
+                                <th class="num-col">{{ 'SECURITY_INSIGHTS.PANELS.OCCURRENCES' | translate }}</th>
+                                <th class="action-col"></th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @for (cat of insights.inspection_categories; track cat.category_id) {
+                            <tr class="clickable-row" [class.expanded-parent-row]="expandedCategory === cat.category_id"
+                                (click)="toggleCategoryExpand(cat.category_id)">
+                                <td class="expand-col">
+                                    <mat-icon class="expand-icon">{{ expandedCategory === cat.category_id ? 'expand_more' : 'chevron_right' }}</mat-icon>
+                                </td>
+                                <td>
+                                    <span class="rule-code-badge" [class.unknown-key]="cat.category_id === 'unknown'">{{ cat.category_id }}</span>
+                                </td>
+                                <td class="mono-cell" [class.unknown-key]="cat.category_name === 'unknown'">
+                                    <strong>{{ cat.category_name }}</strong>
+                                </td>
+                                <td>
+                                    @if (cat.phase !== null && cat.phase !== undefined) {
+                                    <span class="dim-pill">P{{ cat.phase }}</span>
+                                    } @else {
+                                    <span class="unknown-key">{{ 'SECURITY_INSIGHTS.UNKNOWN' | translate }}</span>
+                                    }
+                                </td>
+                                <td [class.unknown-key]="cat.provider === 'unknown'">{{ cat.provider }}</td>
+                                <td class="num-col"><strong>{{ cat.unique_transactions | number }}</strong></td>
+                                <td class="num-col">{{ cat.occurrences | number }}</td>
+                                <td class="action-col">
+                                    <button mat-icon-button type="button"
+                                        (click)="$event.stopPropagation(); openCategoryInLogs(cat)"
+                                        [matTooltip]="'SECURITY_INSIGHTS.PANELS.OPEN_IN_LOGS' | translate">
+                                        <mat-icon class="row-link-icon">open_in_new</mat-icon>
+                                    </button>
+                                </td>
+                            </tr>
+                            @if (expandedCategory === cat.category_id) {
+                            <tr class="expanded-detail-row">
+                                <td colspan="8">
+                                    <div class="expanded-rules-box">
+                                        <h4 class="sub-heading">{{ 'SECURITY_INSIGHTS.PANELS.TOP_RULES' | translate }}</h4>
+                                        @if (!cat.top_rules?.length) {
+                                        <p class="panel-empty">{{ 'SECURITY_INSIGHTS.NO_TRIGGERED_RULES' | translate }}</p>
+                                        } @else {
+                                        <ul class="rule-list">
+                                            @for (r of cat.top_rules; track r.rule_code) {
+                                            <li class="rule-row rule-row-clickable" (click)="openRuleDetails(r)"
+                                                [matTooltip]="'RULECAT.RULE_DIALOG.VIEW_TITLE' | translate">
+                                                <span class="rule-code-badge">{{ r.rule_code }}</span>
+                                                <span class="sev-badge" [ngClass]="severityClass(r.severity)">{{ r.severity }}</span>
+                                                <span class="rule-msg">{{ r.message || ('SECURITY_INSIGHTS.UNKNOWN' | translate) }}</span>
+                                                <span class="rule-count">{{ r.count | number }}</span>
+                                                <mat-icon class="rule-view-icon">open_in_new</mat-icon>
+                                            </li>
+                                            }
+                                        </ul>
+                                        }
+                                    </div>
+                                </td>
+                            </tr>
+                            }
+                            }
+                        </tbody>
+                    </table>
+                </div>
+                }
+            </mat-card-content>
+        </mat-card>
+
+        <!-- Source IPs & Reputation -->
+        <mat-card class="panel-card span-full" id="insights-top-sources">
+            <mat-card-header>
+                <mat-card-title>{{ 'SECURITY_INSIGHTS.PANELS.TOP_SOURCES' | translate }}</mat-card-title>
+                <mat-card-subtitle>{{ 'SECURITY_INSIGHTS.PANELS.TOP_SOURCES_SUB' | translate }}</mat-card-subtitle>
+            </mat-card-header>
+            <mat-card-content>
+                @if (!insights.top_sources.length) {
+                <p class="panel-empty">{{ 'SECURITY_INSIGHTS.PANELS.NO_SOURCES' | translate }}</p>
+                } @else {
+                <div class="table-scroll">
+                    <table class="insights-table">
+                        <thead>
+                            <tr>
+                                <th>{{ 'SECURITY_INSIGHTS.PANELS.SOURCE_IP' | translate }}</th>
+                                <th>{{ 'SECURITY_INSIGHTS.PANELS.COUNTRY' | translate }}</th>
+                                <th class="num-col">{{ 'SECURITY_INSIGHTS.PANELS.BLOCKED_COUNT' | translate }}</th>
+                                <th class="num-col">{{ 'SECURITY_INSIGHTS.PANELS.HIGHEST_SCORE' | translate }}</th>
+                                <th class="num-col">{{ 'SECURITY_INSIGHTS.PANELS.REPUTATION_SCORE' | translate }}</th>
+                                <th>{{ 'SECURITY_INSIGHTS.PANELS.REASONS' | translate }}</th>
+                                <th class="action-col"></th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @for (src of insights.top_sources; track src.source_ip + '-' + src.country) {
+                            <tr class="clickable-row" (click)="openSourceInLogs(src.source_ip)"
+                                [matTooltip]="'SECURITY_INSIGHTS.PANELS.OPEN_IN_LOGS' | translate">
+                                <td class="mono-cell" [class.unknown-key]="src.source_ip === 'unknown'">{{ src.source_ip }}</td>
+                                <td [class.unknown-key]="src.country === 'unknown'">
+                                    {{ src.country === 'unknown' ? ('SECURITY_INSIGHTS.UNKNOWN' | translate) : src.country }}
+                                </td>
+                                <td class="num-col"><strong>{{ src.blocked_count | number }}</strong> / {{ src.total_count | number }}</td>
+                                <td class="num-col">
+                                    @if (src.max_score !== null) {
+                                    {{ src.max_score }}
+                                    } @else {
+                                    <span class="unknown-key">{{ 'SECURITY_INSIGHTS.UNKNOWN' | translate }}</span>
+                                    }
+                                </td>
+                                <td class="num-col">
+                                    @if (src.reputation_known && src.reputation_score !== null) {
+                                    {{ src.reputation_score }}
+                                    } @else {
+                                    <span class="unknown-key">{{ 'SECURITY_INSIGHTS.UNKNOWN' | translate }}</span>
+                                    }
+                                </td>
+                                <td>
+                                    @if (src.reputation_known && src.reputation_reasons.length) {
+                                    <div class="chip-grid">
+                                        @for (reason of src.reputation_reasons; track reason) {
+                                        <span class="dim-pill">{{ reason }}</span>
+                                        }
+                                    </div>
+                                    } @else {
+                                    <span class="unknown-key">{{ 'SECURITY_INSIGHTS.UNKNOWN' | translate }}</span>
+                                    }
+                                </td>
+                                <td class="action-col">
+                                    <mat-icon class="row-link-icon">open_in_new</mat-icon>
+                                </td>
+                            </tr>
+                            }
+                        </tbody>
+                    </table>
+                </div>
+                }
+            </mat-card-content>
+        </mat-card>
+
+        <!-- Estimated Non-Upstream Latency (P95) by Service / Route -->
+        <mat-card class="panel-card span-full" id="insights-service-route-latency">
+            <mat-card-header>
+                <mat-card-title>{{ 'SECURITY_INSIGHTS.PANELS.SERVICE_ROUTE_LATENCY' | translate }}</mat-card-title>
+                <mat-card-subtitle>{{ 'SECURITY_INSIGHTS.PANELS.SERVICE_ROUTE_LATENCY_SUB' | translate }}</mat-card-subtitle>
+            </mat-card-header>
+            <mat-card-content>
+                @if (!insights.service_route_latency.length) {
+                <p class="panel-empty">{{ 'SECURITY_INSIGHTS.PANELS.NO_LATENCY_DATA' | translate }}</p>
+                } @else {
+                <div class="table-scroll">
+                    <table class="insights-table">
+                        <thead>
+                            <tr>
+                                <th>{{ 'SECURITY_INSIGHTS.FILTERS.SERVICE' | translate }}</th>
+                                <th>{{ 'SECURITY_INSIGHTS.FILTERS.ROUTE' | translate }}</th>
+                                <th class="num-col">{{ 'SECURITY_INSIGHTS.PANELS.EVENT_VOLUME' | translate }}</th>
+                                <th class="num-col">{{ 'SECURITY_INSIGHTS.PANELS.AVG_RESP_BYTES' | translate }}</th>
+                                <th class="num-col">{{ 'SECURITY_INSIGHTS.PANELS.P95_EST_LATENCY' | translate }}</th>
+                                <th class="action-col"></th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @for (row of insights.service_route_latency; track row.service + '-' + row.route) {
+                            <tr class="clickable-row" (click)="openLatencyGroupInLogs(row.service, row.route)"
+                                [matTooltip]="'SECURITY_INSIGHTS.PANELS.OPEN_IN_LOGS' | translate">
+                                <td [class.unknown-key]="row.service === 'unknown'">{{ row.service }}</td>
+                                <td class="mono-cell" [class.unknown-key]="row.route === 'unknown'">{{ row.route }}</td>
+                                <td class="num-col">{{ row.event_count | number }}</td>
+                                <td class="num-col">
+                                    @if (row.avg_response_bytes !== null) {
+                                    {{ row.avg_response_bytes | byteFormat }}
+                                    } @else {
+                                    <span class="unknown-key">{{ 'SECURITY_INSIGHTS.UNAVAILABLE' | translate }}</span>
+                                    }
+                                </td>
+                                <td class="num-col">
+                                    @if (row.p95_non_upstream_ms !== null) {
+                                    <strong>{{ row.p95_non_upstream_ms }} ms</strong>
+                                    } @else {
+                                    <span class="unknown-key">{{ 'SECURITY_INSIGHTS.UNAVAILABLE' | translate }}</span>
+                                    }
+                                </td>
+                                <td class="action-col">
+                                    <mat-icon class="row-link-icon">open_in_new</mat-icon>
+                                </td>
+                            </tr>
+                            }
+                        </tbody>
+                    </table>
+                </div>
+                }
+            </mat-card-content>
+        </mat-card>
+
+        <!-- Silent Signals: Allowed with Score > 0 (grouped by Service, expandable to routes) -->
+        <mat-card class="panel-card span-full" id="insights-silent-signals">
+            <mat-card-header>
+                <mat-card-title>{{ 'SECURITY_INSIGHTS.PANELS.SILENT_SIGNALS' | translate }}</mat-card-title>
+                <mat-card-subtitle>{{ 'SECURITY_INSIGHTS.PANELS.SILENT_SIGNALS_SUB' | translate }}</mat-card-subtitle>
+            </mat-card-header>
+            <mat-card-content>
+                @if (!insights.silent_signals.length) {
+                <p class="panel-empty">{{ 'SECURITY_INSIGHTS.PANELS.NO_SILENT_SIGNALS' | translate }}</p>
+                } @else {
+                <div class="table-scroll">
+                    <table class="insights-table">
+                        <thead>
+                            <tr>
+                                <th class="expand-col"></th>
+                                <th>{{ 'SECURITY_INSIGHTS.FILTERS.SERVICE' | translate }}</th>
+                                <th class="num-col">{{ 'SECURITY_INSIGHTS.FILTERS.ROUTE' | translate }}</th>
+                                <th class="num-col">{{ 'SECURITY_INSIGHTS.PANELS.HIGHEST_SCORE' | translate }}</th>
+                                <th class="num-col">{{ 'SECURITY_INSIGHTS.PANELS.COUNT' | translate }}</th>
+                                <th class="action-col"></th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @for (svc of insights.silent_signals; track svc.service) {
+                            <tr class="clickable-row" [class.expanded-parent-row]="expandedSilentService === svc.service"
+                                (click)="toggleSilentServiceExpand(svc.service)">
+                                <td class="expand-col">
+                                    <mat-icon class="expand-icon">{{ expandedSilentService === svc.service ? 'expand_more' : 'chevron_right' }}</mat-icon>
+                                </td>
+                                <td [class.unknown-key]="svc.service === 'unknown'"><strong>{{ svc.service }}</strong></td>
+                                <td class="num-col">{{ svc.route_count | number }}</td>
+                                <td class="num-col"><strong>{{ svc.max_score }}</strong></td>
+                                <td class="num-col">{{ svc.total_count | number }}</td>
+                                <td class="action-col">
+                                    <button mat-icon-button type="button"
+                                        (click)="$event.stopPropagation(); openSilentServiceInLogs(svc.service)"
+                                        [matTooltip]="'SECURITY_INSIGHTS.PANELS.OPEN_IN_LOGS' | translate">
+                                        <mat-icon class="row-link-icon">open_in_new</mat-icon>
+                                    </button>
+                                </td>
+                            </tr>
+                            @if (expandedSilentService === svc.service) {
+                            <tr class="expanded-detail-row">
+                                <td colspan="6">
+                                    <div class="expanded-rules-box">
+                                        <table class="insights-table">
+                                            <thead>
+                                                <tr>
+                                                    <th>{{ 'SECURITY_INSIGHTS.FILTERS.ROUTE' | translate }} / URI</th>
+                                                    <th>{{ 'SECURITY_INSIGHTS.FILTERS.AUDIT_MODE' | translate }}</th>
+                                                    <th>{{ 'SECURITY_INSIGHTS.PANELS.OBSERVED_RULES' | translate }}</th>
+                                                    <th class="num-col">{{ 'SECURITY_INSIGHTS.PANELS.HIGHEST_SCORE' | translate }}</th>
+                                                    <th class="num-col">{{ 'SECURITY_INSIGHTS.PANELS.COUNT' | translate }}</th>
+                                                    <th class="action-col"></th>
+                                                </tr>
+                                            </thead>
+                                            <tbody>
+                                                @for (sig of svc.routes; track sig.route + '-' + sig.uri + '-' + sig.audit_mode) {
+                                                <tr class="clickable-row" (click)="openSilentSignalInLogs(sig)"
+                                                    [matTooltip]="'SECURITY_INSIGHTS.PANELS.OPEN_IN_LOGS' | translate">
+                                                    <td class="mono-cell">
+                                                        <div>{{ sig.route }}</div>
+                                                        <div class="layer-note">{{ sig.uri }}</div>
+                                                    </td>
+                                                    <td [class.unknown-key]="sig.audit_mode === 'unknown'">{{ sig.audit_mode }}</td>
+                                                    <td>
+                                                        @if (sig.rules.length) {
+                                                        <div class="chip-grid">
+                                                            @for (rc of sig.rules; track rc) {
+                                                            <span class="rule-code-badge">{{ rc }}</span>
+                                                            }
+                                                        </div>
+                                                        } @else {
+                                                        <span class="unknown-key">{{ 'SECURITY_INSIGHTS.UNKNOWN' | translate }}</span>
+                                                        }
+                                                    </td>
+                                                    <td class="num-col"><strong>{{ sig.max_score }}</strong></td>
+                                                    <td class="num-col">{{ sig.count | number }}</td>
+                                                    <td class="action-col">
+                                                        <mat-icon class="row-link-icon">open_in_new</mat-icon>
+                                                    </td>
+                                                </tr>
+                                                }
+                                            </tbody>
+                                        </table>
+                                    </div>
+                                </td>
+                            </tr>
+                            }
+                            }
+                        </tbody>
+                    </table>
+                </div>
+                }
+            </mat-card-content>
+        </mat-card>
+
+        <ng-container *ngTemplateOutlet="detectionOnlyRoutesCard"></ng-container>
+
+        <!-- Audit Modes & Blocked By -->
+        <mat-card class="panel-card">
+            <mat-card-header>
+                <mat-card-title>{{ 'SECURITY_INSIGHTS.PANELS.WAF_ENFORCEMENT' | translate }}</mat-card-title>
+            </mat-card-header>
+            <mat-card-content class="split-list">
+                <div>
+                    <h4 class="sub-heading">{{ 'SECURITY_INSIGHTS.PANELS.AUDIT_MODES' | translate }}</h4>
+                    <div class="chip-grid">
+                        @for (item of insights.audit_modes; track item.key) {
+                        <span class="dim-pill" [class.unknown-key]="item.key === 'unknown'">{{ item.key }}: <strong>{{ item.count | number }}</strong></span>
+                        }
+                    </div>
+                </div>
+                <div>
+                    <h4 class="sub-heading">{{ 'SECURITY_INSIGHTS.PANELS.BLOCKED_BY' | translate }}</h4>
+                    <div class="chip-grid">
+                        @for (item of insights.blocked_by; track item.key) {
+                        <span class="dim-pill" [class.unknown-key]="item.key === 'unknown'">{{ item.key }}: <strong>{{ item.count | number }}</strong></span>
+                        }
+                    </div>
+                </div>
+            </mat-card-content>
+        </mat-card>
+
+        <!-- HTTP Methods & Status Codes -->
+        <mat-card class="panel-card">
+            <mat-card-header>
+                <mat-card-title>{{ 'SECURITY_INSIGHTS.PANELS.HTTP_PROFILE' | translate }}</mat-card-title>
+            </mat-card-header>
+            <mat-card-content class="split-list">
+                <div>
+                    <h4 class="sub-heading">{{ 'SECURITY_INSIGHTS.PANELS.METHODS' | translate }}</h4>
+                    <div class="chip-grid">
+                        @for (item of insights.http_methods; track item.key) {
+                        <span class="dim-pill" [class.unknown-key]="item.key === 'unknown'">{{ item.key }}: <strong>{{ item.count | number }}</strong></span>
+                        }
+                    </div>
+                </div>
+                <div>
+                    <h4 class="sub-heading">{{ 'SECURITY_INSIGHTS.PANELS.STATUS_CODES' | translate }}</h4>
+                    <div class="chip-grid">
+                        @for (item of insights.status_codes; track item.key) {
+                        <span class="dim-pill" [class.unknown-key]="item.key === 'unknown'">{{ item.key }}: <strong>{{ item.count | number }}</strong></span>
+                        }
+                    </div>
+                </div>
+            </mat-card-content>
+        </mat-card>
+
+        <!-- GeoIP & Threat Intel (IPXA / Reputation / Rate Limit / mTLS) -->
+        <mat-card class="panel-card span-full">
+            <mat-card-header>
+                <mat-card-title>{{ 'SECURITY_INSIGHTS.PANELS.EDGE_INTEL' | translate }}</mat-card-title>
+            </mat-card-header>
+            <mat-card-content class="intel-grid">
+                <div>
+                    <h4 class="sub-heading">IPXA</h4>
+                    <div class="chip-grid">
+                        @for (item of insights.ipxa_statuses; track item.key) {
+                        <span class="dim-pill" [class.unknown-key]="item.key === 'unknown'">{{ item.key }}: <strong>{{ item.count | number }}</strong></span>
+                        }
+                    </div>
+                </div>
+                <div>
+                    <h4 class="sub-heading">{{ 'SECURITY_INSIGHTS.PANELS.REPUTATION' | translate }}</h4>
+                    <div class="chip-grid">
+                        @for (item of insights.reputation_actions; track item.key) {
+                        <span class="dim-pill" [class.unknown-key]="item.key === 'unknown'">{{ item.key }}: <strong>{{ item.count | number }}</strong></span>
+                        }
+                    </div>
+                </div>
+                <div>
+                    <h4 class="sub-heading">{{ 'SECURITY_INSIGHTS.PANELS.GEOIP' | translate }}</h4>
+                    <div class="chip-grid">
+                        @for (item of insights.geo_countries; track item.key) {
+                        <span class="dim-pill" [class.unknown-key]="item.key === 'unknown'">{{ item.key }}: <strong>{{ item.count | number }}</strong></span>
+                        }
+                    </div>
+                </div>
+                <div>
+                    <h4 class="sub-heading">{{ 'SECURITY_INSIGHTS.PANELS.RATE_LIMIT' | translate }}</h4>
+                    <div class="chip-grid">
+                        @for (item of insights.rate_limit_actions; track item.key) {
+                        <span class="dim-pill" [class.unknown-key]="item.key === 'unknown'">{{ item.key }}: <strong>{{ item.count | number }}</strong></span>
+                        }
+                    </div>
+                </div>
+                <div>
+                    <h4 class="sub-heading">{{ 'SECURITY_INSIGHTS.PANELS.MTLS' | translate }}</h4>
+                    <div class="chip-grid">
+                        @for (item of insights.mtls_statuses; track item.key) {
+                        <span class="dim-pill" [class.unknown-key]="item.key === 'unknown'">{{ item.key }}: <strong>{{ item.count | number }}</strong></span>
+                        }
+                    </div>
+                </div>
+            </mat-card-content>
+        </mat-card>
+    </div>
+    }
+
+    <ng-template #detectionOnlyRoutesCard>
+        <mat-card class="panel-card span-full" id="insights-detection-only-routes">
+            <mat-card-header>
+                <mat-card-title>{{ 'SECURITY_INSIGHTS.PANELS.DETECTION_ONLY_ROUTES' | translate }}</mat-card-title>
+                <mat-card-subtitle>{{ 'SECURITY_INSIGHTS.PANELS.DETECTION_ONLY_ROUTES_SUB' | translate }}</mat-card-subtitle>
+                @if (detectionOnlyGroups.length > 0) {
+                <mat-card-actions class="align-right">
+                    <span class="dim-pill" id="insights-detection-only-summary">
+                        {{ 'SECURITY_INSIGHTS.PANELS.DETECTION_ONLY_SUMMARY' | translate:{ services: (detectionOnlyGroups.length | number), routes: (detectionOnlyTotalRoutes | number) } }}
+                    </span>
+                </mat-card-actions>
+                }
+            </mat-card-header>
+            <mat-card-content>
+                @if (!detectionOnlyGroups.length) {
+                <p class="panel-empty">{{ 'SECURITY_INSIGHTS.PANELS.NO_DETECTION_ONLY_ROUTES' | translate }}</p>
+                } @else {
+                <div class="table-scroll">
+                    <table class="insights-table">
+                        <thead>
+                            <tr>
+                                <th class="expand-col"></th>
+                                <th>{{ 'SECURITY_INSIGHTS.FILTERS.SERVICE' | translate }}</th>
+                                <th>{{ 'SECURITY_INSIGHTS.FILTERS.SENSOR' | translate }}</th>
+                                <th class="num-col">{{ 'SECURITY_INSIGHTS.FILTERS.ROUTE' | translate }}</th>
+                                <th class="action-col"></th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @for (svc of detectionOnlyGroups; track svc.service_id) {
+                            <tr class="clickable-row"
+                                tabindex="0"
+                                [attr.aria-expanded]="expandedDetectionOnlyService === svc.service_id"
+                                [class.expanded-parent-row]="expandedDetectionOnlyService === svc.service_id"
+                                (click)="toggleDetectionOnlyServiceExpand(svc.service_id)"
+                                (keydown.enter)="toggleDetectionOnlyServiceExpand(svc.service_id)"
+                                (keydown.space)="$event.preventDefault(); toggleDetectionOnlyServiceExpand(svc.service_id)">
+                                <td class="expand-col">
+                                    <mat-icon class="expand-icon">{{ expandedDetectionOnlyService === svc.service_id ? 'expand_more' : 'chevron_right' }}</mat-icon>
+                                </td>
+                                <td>
+                                    <div class="service-cell-meta">
+                                        <strong>{{ svc.service }}</strong>
+                                        <span class="service-status-pill" [class.status-active]="svc.active" [class.status-inactive]="!svc.active">
+                                            {{ (svc.active ? 'VIEW.SERVICE.ACTIVE_STATUS' : 'VIEW.SERVICE.INACTIVE_STATUS') | translate }}
+                                        </span>
+                                    </div>
+                                </td>
+                                <td>
+                                    <div class="chip-grid">
+                                        @for (sn of svc.sensors; track sn) {
+                                        <span class="rule-code-badge">{{ sn }}</span>
+                                        }
+                                    </div>
+                                </td>
+                                <td class="num-col"><strong>{{ svc.route_count | number }}</strong></td>
+                                <td class="action-col">
+                                    <button mat-icon-button type="button"
+                                        (click)="$event.stopPropagation(); openServiceEdit(svc.service_id)"
+                                        [matTooltip]="'SECURITY_INSIGHTS.PANELS.OPEN_SERVICE' | translate"
+                                        [attr.aria-label]="'SECURITY_INSIGHTS.PANELS.OPEN_SERVICE' | translate">
+                                        <mat-icon class="row-link-icon">edit</mat-icon>
+                                    </button>
+                                </td>
+                            </tr>
+                            @if (expandedDetectionOnlyService === svc.service_id) {
+                            <tr class="expanded-detail-row">
+                                <td colspan="5">
+                                    <div class="expanded-rules-box">
+                                        <table class="insights-table">
+                                            <thead>
+                                                <tr>
+                                                    <th>{{ 'SECURITY_INSIGHTS.FILTERS.ROUTE' | translate }}</th>
+                                                    <th>{{ 'ROUTE.REQUEST_PATH' | translate }}</th>
+                                                    <th>{{ 'ROUTE.TYPE' | translate }}</th>
+                                                    <th>{{ 'SECURITY_INSIGHTS.FILTERS.SENSOR' | translate }}</th>
+                                                    <th>{{ 'SECURITY_INSIGHTS.FILTERS.AUDIT_MODE' | translate }}</th>
+                                                    <th class="action-col"></th>
+                                                </tr>
+                                            </thead>
+                                            <tbody>
+                                                @for (rt of svc.routes; track rt.route_id) {
+                                                <tr class="clickable-row"
+                                                    (click)="openDetectionOnlyRouteInLogs(svc.service, rt)"
+                                                    [matTooltip]="'SECURITY_INSIGHTS.PANELS.OPEN_IN_LOGS' | translate">
+                                                    <td class="mono-cell"><strong>{{ rt.route }}</strong></td>
+                                                    <td>
+                                                        @if (rt.paths.length) {
+                                                        <div class="chip-grid">
+                                                            @for (path of rt.paths; track path) {
+                                                            <span class="dim-pill mono-cell">{{ path }}</span>
+                                                            }
+                                                        </div>
+                                                        } @else {
+                                                        <span class="unknown-key">—</span>
+                                                        }
+                                                    </td>
+                                                    <td>
+                                                        <span class="dim-pill">{{ rt.type || ('SECURITY_INSIGHTS.UNKNOWN' | translate) }}</span>
+                                                    </td>
+                                                    <td>
+                                                        <span class="rule-code-badge">{{ rt.sensor }}</span>
+                                                    </td>
+                                                    <td>
+                                                        <span class="sev-badge sev-warn detection-only-pill">
+                                                            <mat-icon class="mini-status-icon">visibility</mat-icon>
+                                                            DetectionOnly
+                                                        </span>
+                                                    </td>
+                                                    <td class="action-col">
+                                                        <button mat-icon-button type="button"
+                                                            (click)="$event.stopPropagation(); openDetectionOnlyRouteInLogs(svc.service, rt)"
+                                                            [matTooltip]="'SECURITY_INSIGHTS.PANELS.OPEN_IN_LOGS' | translate"
+                                                            [attr.aria-label]="'SECURITY_INSIGHTS.PANELS.OPEN_IN_LOGS' | translate">
+                                                            <mat-icon class="row-link-icon">open_in_new</mat-icon>
+                                                        </button>
+                                                    </td>
+                                                </tr>
+                                                }
+                                            </tbody>
+                                        </table>
+                                    </div>
+                                </td>
+                            </tr>
+                            }
+                            }
+                        </tbody>
+                    </table>
+                </div>
+                }
+            </mat-card-content>
+        </mat-card>
+    </ng-template>
+</div>

@@ -1,0 +1,244 @@
+#####################################################################
+# service: {{name}}
+#####################################################################
+{% if rate_limit_per_sec and rate_limit_per_sec > 0 %}
+limit_req_zone $binary_remote_addr zone={{render_name}}_rate:2m rate={{rate_limit_per_sec}}r/s;
+{% endif %}
+
+server {
+  lua_code_cache on;
+
+  server_name {% for t in sans %}{{ t }}{% if not loop.last %} {% endif %}{% endfor %};
+
+  # Enforce Host header and service name
+  if ($missing_domain_match) { return 410; }
+
+  # directory traversal protection
+  if ($request_uri ~* "(\.\./|\.\.\\|%2e%2e%2f|%2e%2e/|\.\.%2f|%00)") { return 403; }
+
+  # deny access to hidden files
+  location ~ /\. {
+    deny all;
+    access_log off;
+    log_not_found off;
+  }
+
+  {% if rate_limit_per_sec and rate_limit_per_sec > 0 %}
+  limit_req zone={{render_name}}_rate burst=25 nodelay;
+  {% endif %}
+
+  set $service '{{name}}';
+  set $service_render '{{render_name}}';
+  set $real_method $request_method;
+
+  {% if compression_types and compression_types|length > 0 %}
+{% include 'nginx/gzip.j2' %}
+  {% endif %}
+
+  proxy_no_cache $cookie_nocache $arg_nocache$arg_comment;
+  proxy_no_cache $http_pragma    $http_authorization;
+  proxy_request_buffering on;
+  proxy_buffers 8 {{buffer}}k;
+  proxy_buffer_size {{buffer}}k;
+  proxy_busy_buffers_size {{buffer}}k;
+  proxy_set_header Proxy "";
+  proxy_hide_header Server;
+  add_header X-Request-Id $request_id always;
+  {% for header in headers %}
+  {%- if (header.direction or 'RESPONSE')|upper != 'REQUEST' %}
+  add_header {{ header.name }} '{{ (header.content or '') | replace('\\', '\\\\') | replace("'", "\\'") }}' always;
+  proxy_hide_header {{ header.name }};
+  {%- endif %}
+  {%- endfor %}
+
+  {% if service_policy_file %}
+  modsecurity_transaction_id "$request_id";
+  modsecurity_rules_file {{service_policy_file}};
+  {% endif %}
+
+  {% if ssl_enable %}
+  ssl_protocols {{ ssl_protocols_str }};
+  ssl_prefer_server_ciphers {{ ssl_prefer_server_ciphers_str }};
+  ssl_session_cache shared:SSL:4m;
+  ssl_session_timeout {{ ssl_session_timeout_str }};
+  ssl_session_tickets {{ ssl_session_tickets_str }};
+  {% if ssl_ciphers_str %}
+  ssl_ciphers {{ ssl_ciphers_str }};
+  {% endif %}
+  {% if ssl_tls13_ciphersuites_str %}
+  ssl_conf_command Ciphersuites {{ ssl_tls13_ciphersuites_str }};
+  {% endif %}
+  ssl_ecdh_curve {{ ssl_ecdh_curve_str }};
+  ssl_stapling {{ ssl_stapling_str }};
+  ssl_stapling_verify {{ ssl_stapling_str }};
+  ssl_certificate {{BASE_PATH}}/keystore/{% if IS_TEST %}test-{% endif %}{{certificate.name}}.crt;
+  ssl_certificate_key {{BASE_PATH}}/keystore/{% if IS_TEST %}test-{% endif %}{{certificate.name}}.key;
+  {% endif %}
+
+  location ^~ /.well-known/acme-challenge/ {
+    modsecurity off;
+    default_type "text/plain";
+    proxy_redirect off;
+    proxy_pass http://acme;
+    proxy_read_timeout 120s;
+    proxy_connect_timeout 120s;
+  }
+
+  proxy_ssl_server_name on;
+  proxy_ssl_verify off;
+
+  {% for b in bindings %}
+  {% if b.protocol == 'HTTP' %}
+  listen {{b.port}};
+  {% if b.ssl_upgrade %}
+  if ($ssl_upgrade) { return 301 https://$server_name:{{b.ssl_upgrade_port if b.ssl_upgrade_port else 443}}$request_uri; }
+  {% endif %}
+  {% endif %}
+
+  {% if ssl_enable and b.protocol == 'HTTPS' %}
+  listen {{b.port}} ssl;
+  {% endif %}
+  {% endfor %}
+
+  {% for r in routes %}
+  {% if r.location_regex %}
+  location ~ {{ r.location_regex }} {
+    set $route '{{r.name}}';
+    set $sensor '{{r.sensor.name if r.sensor else "-"}}';
+    set $sensor_id '{{r.sensor._id if r.sensor else "-"}}';
+    set $monitor_only '{{ "1" if r.monitor_only else "0" }}';
+    {%- if r.type == 'UPSTREAM' and r.upstream and r.upstream.name %}
+    set $upstream '{{r.upstream.name}}';
+    {%- else %}
+    set $upstream '-';
+    {%- endif %}
+
+    {% if r.sensor and r.sensor.ipxa_enabled %}
+    access_by_lua_file {{BASE_PATH}}/luajit/share/lua/5.1/nxguard/sensors/{{r.sensor.render_name}}.lua;
+    {% endif %}
+
+    {%- if r.sensor and r.sensor_policy_file %}
+    modsecurity on;
+    {%- if r.route_policy_file %}
+    modsecurity_rules_file {{r.route_policy_file }};
+    {% endif %}
+    modsecurity_rules_file {{r.sensor_policy_file }};
+    {%- else %}
+    modsecurity off;
+    {% endif %}
+
+    {%- if r.type == 'REDIRECT' %}
+    return 301 "{{r.redirect.url}}";
+    {%- elif r.type == 'UPSTREAM' and r.upstream and r.upstream.render_name and (r.upstream.type or 'backend') == 'backend' %}
+    {%- if (r.upstream.protocol or 'HTTP')|upper == 'AJP' %}
+    ajp_keep_conn on;
+    ajp_intercept_errors off;
+    ajp_connect_timeout {{ r.upstream.conn_timeout or 10 }}s;
+    ajp_read_timeout {{ timeout or 60 }}s;
+    ajp_send_timeout {{ timeout or 60 }}s;
+    ajp_buffer_size {{ buffer or 16 }}k;
+    ajp_buffers 8 {{ buffer or 16 }}k;
+    ajp_busy_buffers_size {{ buffer or 16 }}k;
+    {%- if r.upstream.retry == 0 %}
+    ajp_next_upstream off;
+    {%- else %}
+    ajp_next_upstream error timeout invalid_header http_500 http_503;
+    {%- endif %}
+    ajp_pass {{ r.upstream.render_name }};
+    {%- elif (r.upstream.protocol or 'HTTP')|upper == 'FASTCGI' %}
+    {%- set fcgi_root = (r.upstream.script_path or '/var/www/html').rstrip('/') %}
+    {%- set fcgi_index = r.upstream.index or 'index.php' %}
+    include fastcgi_params;
+    fastcgi_keep_conn on;
+    fastcgi_intercept_errors off;
+    fastcgi_connect_timeout {{ r.upstream.conn_timeout or 10 }}s;
+    fastcgi_read_timeout {{ timeout or 60 }}s;
+    fastcgi_send_timeout {{ timeout or 60 }}s;
+    fastcgi_buffer_size {{ buffer or 16 }}k;
+    fastcgi_buffers 8 {{ buffer or 16 }}k;
+    fastcgi_busy_buffers_size {{ buffer or 16 }}k;
+    {%- if fcgi_root.endswith('.php') %}
+    fastcgi_param SCRIPT_FILENAME {{ fcgi_root }};
+    {%- else %}
+    fastcgi_index {{ fcgi_index }};
+    set $fcgi_script "{{ fcgi_root }}/{{ fcgi_index }}";
+    if ($uri ~* "^/(.+\.php)$") {
+      set $fcgi_script "{{ fcgi_root }}/$1";
+    }
+    fastcgi_param SCRIPT_FILENAME $fcgi_script;
+    {%- endif %}
+    fastcgi_param HTTP_X_FORWARDED_FOR $proxy_add_x_forwarded_for;
+    fastcgi_param HTTP_X_FORWARDED_PROTO $scheme;
+    fastcgi_param HTTP_X_FORWARDED_HOST $http_host;
+    fastcgi_param HTTP_X_FORWARDED_PORT $server_port;
+    {%- if r.upstream.retry == 0 %}
+    fastcgi_next_upstream off;
+    {%- else %}
+    fastcgi_next_upstream error timeout invalid_header http_500 http_503;
+    {%- endif %}
+    fastcgi_pass {{ r.upstream.render_name }};
+    {%- else %}
+    proxy_http_version 1.1;
+    proxy_intercept_errors off;
+    proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+    proxy_set_header X-Forwarded-Proto $scheme;
+    proxy_set_header X-Forwarded-Host $http_host;
+    proxy_set_header X-Forwarded-Port $server_port;
+    proxy_read_timeout {{timeout}}s;
+    {%- if r.preserve_host is defined and r.preserve_host == false %}
+    {%- set _uh = (r.upstream_host or '') | trim %}
+    {%- if _uh %}
+    proxy_set_header Host "{{ _uh }}";
+    {%- if (r.upstream.protocol or 'HTTP')|upper == 'HTTPS' %}
+    proxy_ssl_name "{{ _uh.split(':')[0] }}";
+    {%- endif %}
+    {%- elif r.upstream.targets and r.upstream.targets | length > 0 %}
+    {%- set _t0 = r.upstream.targets[0] %}
+    proxy_set_header Host {{ _t0.host }}{% if _t0.port and _t0.port not in [80, 443] %}:{{ _t0.port }}{% endif %};
+    {%- if (r.upstream.protocol or 'HTTP')|upper == 'HTTPS' %}
+    proxy_ssl_name "{{ _t0.host }}";
+    {%- endif %}
+    {%- else %}
+    proxy_set_header Host $http_host;
+    {%- endif %}
+    {%- else %}
+    proxy_set_header Host $http_host;
+    {%- endif %}
+    proxy_set_header X-Real-IP $remote_addr;
+    proxy_set_header Upgrade $http_upgrade;
+    proxy_set_header Connection $connection_upgrade;
+    {%- for header in headers %}
+    {%- if (header.direction or 'RESPONSE')|upper == 'REQUEST' %}
+    proxy_set_header {{ header.name }} '{{ (header.content or '') | replace('\\', '\\\\') | replace("'", "\\'") }}';
+    {%- endif %}
+    {%- endfor %}
+    proxy_redirect off;
+    proxy_pass http://{{r.upstream.render_name}}/$1$is_args$args;
+    {%- endif %}
+    {%- elif r.type in ['UPSTREAM', 'STATIC'] and r.upstream and r.upstream.type == 'static' and r.static %}
+    root {{ r.static.root }};
+    index {{ r.static.index }};
+    {%- if r.static.try_files %}
+    try_files {{ r.static.try_files }};
+    {%- endif %}
+    {%- endif %}
+  }
+  {% endif %}
+  {% endfor %}
+
+  error_page 404 403 500 502 503 504 @custom_error;
+  location @custom_error {
+    modsecurity off;
+    content_by_lua_file {{BASE_PATH}}/luajit/share/lua/5.1/nxguard/handlers/error_handler.lua;
+  }
+
+  location @rate_limited {
+    modsecurity off;
+    add_header X-RateLimit-Triggered true;
+    return 429;
+  }
+
+  access_log off;
+  error_log /opt/nxguard/logs/error-{{render_name if render_name else name}}.log warn;
+  log_by_lua_file {{BASE_PATH}}/luajit/share/lua/5.1/nxguard/handlers/access_logger.lua;
+}

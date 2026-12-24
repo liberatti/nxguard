@@ -1,0 +1,640 @@
+<ng-container>
+    <mat-card class="trn-card">
+        <mat-card-header>
+            <mat-card-title class="title-with-icon">
+                <mat-icon class="title-icon">receipt_long</mat-icon>
+                <span>{{ 'VIEW.TRANSACTION.TITLE' | translate }}</span>
+            </mat-card-title>
+            <mat-card-subtitle>{{ 'VIEW.TRANSACTION.SUBTITLE' | translate }}</mat-card-subtitle>
+            <mat-card-actions class="align-right header-actions">
+                <button mat-stroked-button class="export-btn" (click)="onExportJson()"
+                    [disabled]="isExporting || isLoading || (transactionPA.total_elements || 0) === 0"
+                    [matTooltip]="'TRANSACTION.EXPORT.TOOLTIP' | translate"
+                    id="export-transactions-btn">
+                    <mat-icon>{{ isExporting ? 'hourglass_top' : 'download' }}</mat-icon>
+                    <span>{{ (isExporting ? 'TRANSACTION.EXPORT.EXPORTING' : 'TRANSACTION.EXPORT.BUTTON') | translate }}</span>
+                </button>
+
+                <div class="refresh-control-pill" id="trn-refresh-control">
+                    <button type="button" class="manual-refresh-btn" (click)="onRefresh()"
+                        [matTooltip]="'SECURITY_INSIGHTS.REFRESH.LABEL' | translate" id="trn-refresh-btn">
+                        <mat-icon class="refresh-icon" [class.spinning]="isRefreshing">autorenew</mat-icon>
+                    </button>
+                    <div class="refresh-control-divider"></div>
+                    <button type="button" class="refresh-menu-trigger" [matMenuTriggerFor]="refreshMenu"
+                        [matTooltip]="'SECURITY_INSIGHTS.REFRESH.LABEL' | translate" id="trn-refresh-menu-btn">
+                        <span class="refresh-label">{{ currentRefreshLabel | translate }}</span>
+                        <mat-icon class="dropdown-caret">expand_more</mat-icon>
+                    </button>
+                </div>
+
+                <mat-menu #refreshMenu="matMenu" xPosition="before" class="refresh-dropdown-panel">
+                    <button mat-menu-item (click)="onRefreshIntervalChange(5)" [class.selected-interval]="refreshIntervalSeconds === 5">
+                        <mat-icon class="menu-check-icon">{{ refreshIntervalSeconds === 5 ? 'check' : '' }}</mat-icon>
+                        <span>{{ 'SECURITY_INSIGHTS.REFRESH.5S' | translate }}</span>
+                    </button>
+                    <button mat-menu-item (click)="onRefreshIntervalChange(10)" [class.selected-interval]="refreshIntervalSeconds === 10">
+                        <mat-icon class="menu-check-icon">{{ refreshIntervalSeconds === 10 ? 'check' : '' }}</mat-icon>
+                        <span>{{ 'SECURITY_INSIGHTS.REFRESH.10S' | translate }}</span>
+                    </button>
+                    <button mat-menu-item (click)="onRefreshIntervalChange(15)" [class.selected-interval]="refreshIntervalSeconds === 15">
+                        <mat-icon class="menu-check-icon">{{ refreshIntervalSeconds === 15 ? 'check' : '' }}</mat-icon>
+                        <span>{{ 'SECURITY_INSIGHTS.REFRESH.15S' | translate }}</span>
+                    </button>
+                    <button mat-menu-item (click)="onRefreshIntervalChange(30)" [class.selected-interval]="refreshIntervalSeconds === 30">
+                        <mat-icon class="menu-check-icon">{{ refreshIntervalSeconds === 30 ? 'check' : '' }}</mat-icon>
+                        <span>{{ 'SECURITY_INSIGHTS.REFRESH.30S' | translate }}</span>
+                    </button>
+                    <button mat-menu-item (click)="onRefreshIntervalChange(60)" [class.selected-interval]="refreshIntervalSeconds === 60">
+                        <mat-icon class="menu-check-icon">{{ refreshIntervalSeconds === 60 ? 'check' : '' }}</mat-icon>
+                        <span>{{ 'SECURITY_INSIGHTS.REFRESH.60S' | translate }}</span>
+                    </button>
+                    <mat-divider></mat-divider>
+                    <button mat-menu-item (click)="onRefreshIntervalChange(0)" [class.selected-interval]="refreshIntervalSeconds === 0">
+                        <mat-icon class="menu-check-icon">{{ refreshIntervalSeconds === 0 ? 'check' : '' }}</mat-icon>
+                        <span>{{ 'SECURITY_INSIGHTS.REFRESH.OFF' | translate }}</span>
+                    </button>
+                </mat-menu>
+            </mat-card-actions>
+        </mat-card-header>
+
+        @if (isLoading || isExporting) {
+            <mat-progress-bar mode="indeterminate"></mat-progress-bar>
+        }
+
+        <mat-card-content>
+            <div class="filter-toolbar">
+                <button mat-flat-button color="primary" class="filter-dialog-btn" (click)="openFilterDialog()"
+                    [matTooltip]="'TRANSACTION.FILTER.DIALOG_TITLE' | translate">
+                    <mat-icon>filter_alt</mat-icon>
+                    <span>{{ 'TRANSACTION.FILTER.ADD_FILTER' | translate }}</span>
+                </button>
+
+                <button type="button" class="apm-date-range-trigger" (click)="openDateRangeDialog()"
+                    [matTooltip]="'TRANSACTION.DATE_RANGE.TOOLTIP' | translate"
+                    id="trn-date-range-btn">
+                    <span class="apm-trigger-prefix">
+                        <mat-icon class="apm-trigger-cal">calendar_today</mat-icon>
+                        <mat-icon class="apm-trigger-caret">expand_more</mat-icon>
+                    </span>
+                    <span class="apm-trigger-body">
+                        @if (activeRangeLabelKey) {
+                        <span class="apm-trigger-preset-badge">{{ activeRangeLabelKey | translate }}</span>
+                        }
+                        <span class="apm-trigger-date">{{ formattedStartDate }}</span>
+                        <mat-icon class="apm-trigger-arrow">arrow_forward</mat-icon>
+                        <span class="apm-trigger-date">{{ formattedEndDate }}</span>
+                    </span>
+                </button>
+            </div>
+
+            @if (form.value.filters && form.value.filters.length > 0) {
+            <div class="active-filters-container">
+                <span class="active-filters-title">{{ 'TRANSACTION.FILTER.ACTIVE_FILTERS' | translate }}:</span>
+                <mat-chip-listbox class="active-chips-box">
+                    @for (p of form.value.filters; track p) {
+                    <mat-chip-row (removed)="onRemoveFilter(p)"
+                        class="filter-chip-item">
+                        <mat-icon matChipAvatar class="chip-avatar-icon">filter_list</mat-icon>
+                        <span class="chip-filter-label">{{ formatFilterChip(p) }}</span>
+                        <button matChipRemove>
+                            <mat-icon>cancel</mat-icon>
+                        </button>
+                    </mat-chip-row>
+                    }
+                </mat-chip-listbox>
+                <button mat-button color="warn" class="btn-clear-all" (click)="onClearAllFilters()">
+                    <mat-icon>clear_all</mat-icon>
+                    {{ 'TRANSACTION.FILTER.CLEAR_ALL' | translate }}
+                </button>
+            </div>
+            }
+        </mat-card-content>
+
+        <div class="chart-container">
+            <div class="chart-header">
+                <div class="chart-info">
+                    <div class="chart-title-line">
+                        <mat-icon class="chart-header-icon">query_stats</mat-icon>
+                        <span class="chart-title">{{ 'TRANSACTION.CHART.TITLE' | translate }}</span>
+                    </div>
+                    <span class="chart-subtitle">{{ 'TRANSACTION.CHART.SUBTITLE' | translate }}</span>
+                </div>
+
+                <div class="chart-actions-summary">
+                    @if (totalTransactions > 0) {
+                    <div class="chart-kpi kpi-total" [matTooltip]="'TRANSACTION.CHART.TOTAL_TRANSACTIONS' | translate">
+                        <span class="kpi-label">{{ 'TRANSACTION.CHART.TOTAL' | translate }}</span>
+                        <span class="kpi-val">{{ totalTransactions | number }}</span>
+                    </div>
+
+                    @for (stat of actionStats; track stat.action) {
+                    <div class="chart-kpi kpi-action action-{{ stat.action | lowercase }}"
+                        (click)="toggleDataset(stat.action)"
+                        [class.is-hidden]="isDatasetHidden(stat.action)"
+                        [matTooltip]="'TRANSACTION.CHART.TOGGLE_SERIES' | translate">
+                        <span class="kpi-indicator" [style.background-color]="stat.color.border"></span>
+                        <span class="kpi-name">{{ stat.action }}</span>
+                        <span class="kpi-val">{{ stat.count | number }}</span>
+                        <span class="kpi-pct">({{ stat.percentage | number:'1.0-1' }}%)</span>
+                    </div>
+                    }
+                    }
+
+                    @if (isChartZoomed) {
+                    <button mat-button class="btn-chart-reset-zoom" (click)="resetChartZoom()" [matTooltip]="'TRANSACTION.CHART.RESET_ZOOM' | translate">
+                        <mat-icon>zoom_out_map</mat-icon>
+                        <span>{{ 'TRANSACTION.CHART.RESET_ZOOM' | translate }}</span>
+                    </button>
+                    }
+                </div>
+            </div>
+
+            <div class="chart-canvas-wrapper">
+                <canvas id="trn-chart"></canvas>
+                @if (!hasChartData && !isLoadingChart) {
+                <div class="chart-empty-state">
+                    <mat-icon class="chart-empty-icon">analytics</mat-icon>
+                    <span class="chart-empty-title">{{ 'TRANSACTION.CHART.NO_DATA' | translate }}</span>
+                    <span class="chart-empty-subtitle">{{ 'TRANSACTION.CHART.NO_DATA_HINT' | translate }}</span>
+                </div>
+                }
+            </div>
+        </div>
+
+        <div class="table-responsive-container">
+            <table mat-table [dataSource]="transactionDS" multiTemplateDataRows=true class="trn-table">
+                <!-- Expand & Actions Column -->
+                <ng-container matColumnDef="expand">
+                    <th mat-header-cell *matHeaderCellDef class="col-expand"></th>
+                    <td mat-cell *matCellDef="let element" class="col-expand">
+                        <div class="expand-actions-wrapper">
+                            <button mat-icon-button (click)="expandCollapse(element); $event.stopPropagation()"
+                                [attr.aria-label]="isRowExpanded(element) ? 'Collapse' : 'Expand'">
+                                @if (isRowExpanded(element)) {
+                                <mat-icon>keyboard_arrow_up</mat-icon>
+                                } @else {
+                                <mat-icon>keyboard_arrow_down</mat-icon>
+                                }
+                            </button>
+                            <button mat-icon-button (click)="onShowRAW(element); $event.stopPropagation()"
+                                [matTooltip]="'TRANSACTION.VIEW_RAW_JSON' | translate"
+                                id="view-raw-json-btn">
+                                <mat-icon>code</mat-icon>
+                            </button>
+                        </div>
+                    </td>
+                </ng-container>
+
+                <!-- Time Column -->
+                <ng-container matColumnDef="logtime">
+                    <th mat-header-cell *matHeaderCellDef class="col-time"> Time </th>
+                    <td mat-cell *matCellDef="let element" class="col-time">
+                        <span class="time-text">{{ element.logtime | dateFormat }}</span>
+                    </td>
+                </ng-container>
+
+                <!-- Score Column -->
+                <ng-container matColumnDef="score">
+                    <th mat-header-cell *matHeaderCellDef class="col-score"> Score </th>
+                    <td mat-cell *matCellDef="let element" class="col-score">
+                        <span class="score_chip score-clickable {{ element.action | lowercase }}"
+                            (click)="onShowReputation(element); $event.stopPropagation()"
+                            [matTooltip]="('REPUTATION_DIALOG.TITLE' | translate) + ' - ' + ('REPUTATION_DIALOG.SCORE' | translate) + ': ' + (element.score || 0)">
+                            {{ element.score || 0 }}
+                        </span>
+                    </td>
+                </ng-container>
+
+                <!-- Source Column -->
+                <ng-container matColumnDef="source">
+                    <th mat-header-cell *matHeaderCellDef class="col-source"> Source </th>
+                    <td mat-cell *matCellDef="let element" class="col-source">
+                        @if (element.source) {
+                        <span class="source-ip" [matTooltip]="element.source.ip">{{ element.source.ip }}</span>
+                        @if (element.source.geo?.country && element.source.geo.country !== '--') {
+                        <span class="fi fi-{{ element.source.geo.country | lowercase }} flag-clickable"
+                            (click)="onShowGeoIP(element); $event.stopPropagation()"
+                            [matTooltip]="('GEOIP_DIALOG.TITLE' | translate) + ': ' + element.source.geo.country"
+                            matTooltipPosition="below" matTooltipHideDelay="2000">
+                        </span>
+                        }
+                        }
+                    </td>
+                </ng-container>
+
+                <!-- Service Column -->
+                <ng-container matColumnDef="service">
+                    <th mat-header-cell *matHeaderCellDef class="col-service"> Service </th>
+                    <td mat-cell *matCellDef="let element" class="col-service">
+                        @if (element.service) {
+                        <span class="service-badge" [matTooltip]="element.service.name || element.service._id">
+                            {{ element.service.name || element.service._id }}
+                        </span>
+                        }
+                    </td>
+                </ng-container>
+
+                <!-- Status Column -->
+                <ng-container matColumnDef="status">
+                    <th mat-header-cell *matHeaderCellDef class="col-status"> Status </th>
+                    <td mat-cell *matCellDef="let element" class="col-status">
+                        <div class="status-cell-wrapper">
+                            <span class="status-pill status-{{ getStatusClass(getStatusCode(element)) }}">
+                                {{ getStatusCode(element) }}
+                            </span>
+                            @if (element.blocked_by && element.blocked_by !== 'none') {
+                            <span class="blocked-badge badge-{{ element.blocked_by | lowercase }}"
+                                [matTooltip]="('TRANSACTION.BLOCKED_BY' | translate) + ': ' + element.blocked_by">
+                                {{ element.blocked_by }}
+                            </span>
+                            } @else if (element.action === 'blocked' || element.action === 'BLOCKED') {
+                            <span class="blocked-badge badge-waf">
+                                WAF
+                            </span>
+                            }
+                        </div>
+                    </td>
+                </ng-container>
+
+                <!-- Request Column -->
+                <ng-container matColumnDef="request_line">
+                    <th mat-header-cell *matHeaderCellDef class="col-request"> Request </th>
+                    <td mat-cell *matCellDef="let element" class="col-request">
+                        <div class="request-cell-wrapper">
+                            <span class="method-tag method-{{ getMethod(element) | lowercase }}">
+                                {{ getMethod(element) }}
+                            </span>
+                            <span class="uri-path" [matTooltip]="element.http?.request_line || (element.http?.request?.method + ' ' + (element.http?.request?.uri || '/'))">
+                                {{ getUri(element) }}
+                            </span>
+                        </div>
+                    </td>
+                </ng-container>
+
+                <!-- Duration Column -->
+                <ng-container matColumnDef="duration">
+                    <th mat-header-cell *matHeaderCellDef class="col-duration"> Duration </th>
+                    <td mat-cell *matCellDef="let element" class="col-duration">
+                        <span class="duration-text">{{ (element.http?.duration || 0) | timeFormat }}</span>
+                    </td>
+                </ng-container>
+
+            <!-- Expanded Detail Container -->
+            <ng-container matColumnDef="expandedDetail">
+                <td mat-cell *matCellDef="let element" class="exp-panel-cell" [attr.colspan]="transactionDC.length">
+                    @if (isRowExpanded(element)) {
+                    <div class="exp-panel {{ element.action | lowercase }}">
+                        <mat-accordion multi="true">
+                            <!-- Request Details Panel -->
+                            <mat-expansion-panel [expanded]="true">
+                                <mat-expansion-panel-header>
+                                    <mat-panel-title>
+                                        <mat-icon class="panel-icon panel-icon-req">arrow_upward</mat-icon>
+                                        <b>Request Information</b>
+                                    </mat-panel-title>
+                                    <mat-panel-description class="header-tokens-wrapper">
+                                        <span class="exp-token token-action action-{{ element.action | lowercase }}">
+                                            <mat-icon class="token-action-icon">{{ (element.action === 'blocked' || element.action === 'BLOCKED') ? 'block' : 'check_circle' }}</mat-icon>
+                                            {{ element.action | uppercase }}
+                                        </span>
+                                        @if (element.blocked_by && element.blocked_by !== 'none') {
+                                        <span class="exp-token token-blocked-by">
+                                            <b>Blocked By:</b> {{ element.blocked_by | uppercase }}
+                                        </span>
+                                        }
+                                        <span class="exp-token"><b>Size:</b> {{ (element.http?.request?.bytes || 0) | byteFormat }}</span>
+                                        <span class="exp-token"><b>Duration:</b> {{ (element.http?.duration || 0) | timeFormat }}</span>
+                                        <span class="exp-token"><b>DoS:</b> {{ element.limit_req_status || element.rate_limit?.action || '-' }}</span>
+                                        <span class="exp-token token-clickable" (click)="onShowGeoIP(element); $event.stopPropagation()"
+                                            [matTooltip]="'GEOIP_DIALOG.TITLE' | translate">
+                                            <b>GeoIP:</b> {{ element.geoip_status || element.geoip?.action || '-' }}
+                                            <mat-icon class="token-mini-icon">open_in_new</mat-icon>
+                                        </span>
+                                        <span class="exp-token token-clickable" (click)="onShowReputation(element); $event.stopPropagation()"
+                                            [matTooltip]="'REPUTATION_DIALOG.TITLE' | translate">
+                                            <b>RBL:</b> {{ element.rbl_status || element.reputation?.action || '-' }}
+                                            <mat-icon class="token-mini-icon">open_in_new</mat-icon>
+                                        </span>
+                                    </mat-panel-description>
+                                </mat-expansion-panel-header>
+
+                                <!-- 3-Column Structured Metadata Cards -->
+                                <div class="metadata-sections-grid">
+                                    <!-- Section 1: Client & Network -->
+                                    <div class="meta-section-card">
+                                        <div class="meta-section-header">
+                                            <mat-icon class="meta-sec-icon">travel_explore</mat-icon>
+                                            <span>Client & Network</span>
+                                        </div>
+                                        <div class="meta-card-fields">
+                                            <div class="meta-field">
+                                                <label>Source IP & Port</label>
+                                                <span class="meta-val source-ip-badge-link" (click)="onShowGeoIP(element); $event.stopPropagation()"
+                                                    [matTooltip]="'GEOIP_DIALOG.TITLE' | translate">
+                                                    @if (element.source?.geo?.country && element.source?.geo?.country !== '--') {
+                                                    <span class="fi fi-{{ element.source.geo.country | lowercase }}"></span>
+                                                    }
+                                                    {{ element.source?.ip || '-' }}{{ element.source?.port ? ':' + element.source.port : '' }}
+                                                    <mat-icon class="inline-open-icon">open_in_new</mat-icon>
+                                                </span>
+                                            </div>
+                                            <div class="meta-field">
+                                                <label>User Agent</label>
+                                                <span class="meta-val font-monospace" [matTooltip]="element.user_agent?.family">
+                                                    {{ element.user_agent?.family || 'Other' }} {{ element.user_agent?.major ? 'v' + element.user_agent.major : '' }}
+                                                </span>
+                                            </div>
+                                            <div class="meta-field">
+                                                <label>Destination Host</label>
+                                                <span class="meta-val font-monospace">
+                                                    {{ element.destination?.host || element.destination?.ip || '-' }}{{ element.destination?.port && !(element.destination?.host && element.destination.host.includes(':')) ? ':' + element.destination.port : '' }}
+                                                </span>
+                                            </div>
+                                        </div>
+                                    </div>
+
+                                    <!-- Section 2: Routing & Backend -->
+                                    <div class="meta-section-card">
+                                        <div class="meta-section-header">
+                                            <mat-icon class="meta-sec-icon">alt_route</mat-icon>
+                                            <span>Routing & Backend</span>
+                                        </div>
+                                        <div class="meta-card-fields">
+                                            <div class="meta-field">
+                                                <label>Service / Route</label>
+                                                <span class="meta-val">
+                                                    <b>{{ element.service?.name || element.service?._id || '-' }}</b>
+                                                    @if (element.route_name && element.route_name !== '-') {
+                                                    <span class="route-sub-badge">/ {{ element.route_name }}</span>
+                                                    }
+                                                </span>
+                                            </div>
+                                            <div class="meta-field">
+                                                <label>Upstream Target</label>
+                                                <span class="meta-val">
+                                                    @if (element.upstream) {
+                                                        {{ element.upstream.name || element.upstream._id }}
+                                                        @if (element.upstream.target && element.upstream.target !== '-') {
+                                                            <span class="target-addr">({{ element.upstream.target }})</span>
+                                                        }
+                                                        @if (element.upstream.status) {
+                                                            <span class="upstream-code-pill status-{{ getStatusClass(element.upstream.status) }}">
+                                                                {{ element.upstream.status }}
+                                                            </span>
+                                                        }
+                                                    } @else {
+                                                        <span class="text-muted">-</span>
+                                                    }
+                                                </span>
+                                            </div>
+                                            <div class="meta-field">
+                                                <label>Node / Server</label>
+                                                <span class="meta-val font-monospace">{{ element.server_id || '-' }}</span>
+                                            </div>
+                                        </div>
+                                    </div>
+
+                                    <!-- Section 3: Security & Policies -->
+                                    <div class="meta-section-card">
+                                        <div class="meta-section-header">
+                                            <mat-icon class="meta-sec-icon">shield</mat-icon>
+                                            <span>Security & Policy</span>
+                                        </div>
+                                        <div class="meta-card-fields">
+                                            <div class="meta-field">
+                                                <label>Sensor</label>
+                                                <span class="meta-val">
+                                                    {{ element.sensor?.name || element.sensor?._id || '-' }}
+                                                    @if (element.sensor?.action) {
+                                                        <span class="sensor-tag tag-{{ element.sensor.action | lowercase }}">({{ element.sensor.action }})</span>
+                                                    }
+                                                </span>
+                                            </div>
+                                            <div class="meta-field">
+                                                <label>Anomaly Score</label>
+                                                <span class="meta-val">
+                                                    <span class="score-pill score-{{ element.action | lowercase }}">
+                                                        {{ element.score || 0 }}
+                                                    </span>
+                                                </span>
+                                            </div>
+                                            <div class="meta-field">
+                                                <label>Blocked By</label>
+                                                <span class="meta-val">
+                                                    @if (element.blocked_by && element.blocked_by !== 'none') {
+                                                        <span class="blocked-badge badge-{{ element.blocked_by | lowercase }}">
+                                                            {{ element.blocked_by | uppercase }}
+                                                        </span>
+                                                    } @else if (element.action === 'blocked' || element.action === 'BLOCKED') {
+                                                        <span class="blocked-badge badge-waf">WAF</span>
+                                                    } @else {
+                                                        <span class="text-muted">None (Traffic Allowed)</span>
+                                                    }
+                                                </span>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+
+                                <!-- Request Headers -->
+                                @if (filterValidHeaders(element.http?.request?.headers).length > 0) {
+                                <div class="headers-block">
+                                    <div class="headers-block-title">
+                                        <mat-icon class="headers-title-icon">format_list_bulleted</mat-icon>
+                                        <span>Request Headers ({{ filterValidHeaders(element.http.request.headers).length }})</span>
+                                    </div>
+                                    <div class="headers-kv-grid">
+                                        @for (p of filterValidHeaders(element.http.request.headers); track p.name) {
+                                        <div class="header-kv-item" (click)="copyHeader(p.name, p.content)" [matTooltip]="'Click to copy'">
+                                            <span class="h-key">{{ p.name }}:</span>
+                                            <span class="h-value">{{ p.content }}</span>
+                                            <mat-icon class="h-copy-btn">content_copy</mat-icon>
+                                        </div>
+                                        }
+                                    </div>
+                                </div>
+                                }
+
+                                <!-- Request Body (Part C / I) -->
+                                @if (element.http?.request?.body) {
+                                <div class="payload-block">
+                                    <div class="payload-block-header">
+                                        <div class="payload-title-wrap">
+                                            <mat-icon class="payload-icon">data_object</mat-icon>
+                                            <span>Request Body (Payload)</span>
+                                        </div>
+                                        <button mat-icon-button (click)="copyText(element.http.request.body, 'Request Body'); $event.stopPropagation()"
+                                                matTooltip="Copy request body" class="payload-copy-btn">
+                                            <mat-icon>content_copy</mat-icon>
+                                        </button>
+                                    </div>
+                                    <pre class="payload-code-box">{{ element.http.request.body }}</pre>
+                                </div>
+                                }
+
+                                <!-- Uploaded Files (Part J) -->
+                                @if (element.http?.request?.files && element.http.request.files.length > 0) {
+                                <div class="files-block">
+                                    <div class="files-block-header">
+                                        <mat-icon class="files-icon">attach_file</mat-icon>
+                                        <span>Uploaded Files ({{ element.http.request.files.length }})</span>
+                                    </div>
+                                    <div class="files-grid">
+                                        @for (f of element.http.request.files; track f.name || f.filename) {
+                                        <div class="file-item-chip">
+                                            <mat-icon class="file-item-icon">description</mat-icon>
+                                            <span class="file-item-name">{{ f.filename || f.name }}</span>
+                                            @if (f.size) {
+                                            <span class="file-item-size">({{ f.size | byteFormat }})</span>
+                                            }
+                                        </div>
+                                        }
+                                    </div>
+                                </div>
+                                }
+                            </mat-expansion-panel>
+
+                            <!-- Response Details Panel -->
+                            @if (element.http && element.http.response) {
+                            <mat-expansion-panel>
+                                <mat-expansion-panel-header>
+                                    <mat-panel-title>
+                                        <mat-icon class="panel-icon panel-icon-resp">arrow_downward</mat-icon>
+                                        <b>Response Information</b>
+                                    </mat-panel-title>
+                                    <mat-panel-description class="header-tokens-wrapper">
+                                        <span class="exp-token status-pill status-{{ getStatusClass(getStatusCode(element)) }}">
+                                            <b>Status:</b> {{ getStatusCode(element) }}
+                                        </span>
+                                        @if (element.upstream?.status) {
+                                         <span class="exp-token token-upstream status-{{ getStatusClass(element.upstream.status) }}">
+                                            <b>Upstream:</b> {{ element.upstream.status }}
+                                        </span>
+                                        } @else if (element.action === 'blocked' || element.action === 'BLOCKED') {
+                                        <span class="exp-token token-upstream-bypassed">
+                                            <b>Upstream:</b> Bypassed (Blocked by {{ element.blocked_by || 'WAF' }})
+                                        </span>
+                                        }
+                                        <span class="exp-token"><b>Size:</b> {{ (element.http.response.bytes || 0) | byteFormat }}</span>
+                                    </mat-panel-description>
+                                </mat-expansion-panel-header>
+
+                                <!-- Response Headers -->
+                                @if (filterValidHeaders(element.http.response.headers).length > 0) {
+                                <div class="headers-block">
+                                    <div class="headers-block-title">
+                                        <mat-icon class="headers-title-icon">format_list_bulleted</mat-icon>
+                                        <span>Response Headers ({{ filterValidHeaders(element.http.response.headers).length }})</span>
+                                    </div>
+                                    <div class="headers-kv-grid">
+                                        @for (p of filterValidHeaders(element.http.response.headers); track p.name) {
+                                        <div class="header-kv-item" (click)="copyHeader(p.name, p.content)" [matTooltip]="'Click to copy'">
+                                            <span class="h-key">{{ p.name }}:</span>
+                                            <span class="h-value">{{ p.content }}</span>
+                                            <mat-icon class="h-copy-btn">content_copy</mat-icon>
+                                        </div>
+                                        }
+                                    </div>
+                                </div>
+                                }
+
+                                <!-- Response Body (Part E) -->
+                                @if (element.http?.response?.body) {
+                                <div class="payload-block">
+                                    <div class="payload-block-header">
+                                        <div class="payload-title-wrap">
+                                            <mat-icon class="payload-icon">data_object</mat-icon>
+                                            <span>Response Body</span>
+                                        </div>
+                                        <button mat-icon-button (click)="copyText(element.http.response.body, 'Response Body'); $event.stopPropagation()"
+                                                matTooltip="Copy response body" class="payload-copy-btn">
+                                            <mat-icon>content_copy</mat-icon>
+                                        </button>
+                                    </div>
+                                    <pre class="payload-code-box">{{ element.http.response.body }}</pre>
+                                </div>
+                                }
+                            </mat-expansion-panel>
+                            }
+
+                            <!-- Inspection / WAF Panel -->
+                            @if (element.audit) {
+                            <mat-expansion-panel [expanded]="element.action === 'blocked' || element.action === 'BLOCKED'">
+                                <mat-expansion-panel-header>
+                                    <mat-panel-title>
+                                        <mat-icon class="panel-icon panel-icon-waf">security</mat-icon>
+                                        <b>WAF Inspection Details</b>
+                                    </mat-panel-title>
+                                    <mat-panel-description class="header-tokens-wrapper">
+                                        <span class="exp-token"><b>Engine:</b> {{ element.audit.engine || 'ModSecurity' }}</span>
+                                        @if (element.audit.rulesets && element.audit.rulesets.length > 0) {
+                                        <span class="exp-token token-rulesets">
+                                            <b>Rulesets:</b> {{ element.audit.rulesets.join(', ') }}
+                                        </span>
+                                        }
+                                        @if (element.audit.messages && element.audit.messages.length > 0) {
+                                        <span class="exp-token token-waf-matched">
+                                            <b>Rules Matched:</b> {{ element.audit.messages.length }}
+                                        </span>
+                                        }
+                                    </mat-panel-description>
+                                </mat-expansion-panel-header>
+
+                                @if (element.audit.messages && element.audit.messages.length > 0) {
+                                <div class="waf-rules-wrapper">
+                                    <table mat-table [dataSource]="element.audit.messages" class="audit-table modern-audit-table">
+                                        <ng-container matColumnDef="code">
+                                            <th mat-header-cell *matHeaderCellDef class="audit-col-code"> Rule ID </th>
+                                            <td mat-cell *matCellDef="let e1" class="audit-col-code">
+                                                <button mat-stroked-button class="rule-btn" [class.trigger-rule-btn]="isTriggerRule(e1.rule_code || e1.ruleId)"
+                                                    (click)="onShowRuleDetails(e1.rule_code || e1.ruleId); $event.stopPropagation()">
+                                                    <mat-icon class="rule-btn-icon">policy</mat-icon>
+                                                    {{ e1.rule_code || e1.ruleId }}
+                                                </button>
+                                            </td>
+                                        </ng-container>
+
+                                        <ng-container matColumnDef="text">
+                                            <th mat-header-cell *matHeaderCellDef class="audit-col-text"> Matched Rule Message </th>
+                                            <td mat-cell *matCellDef="let e1" class="audit-msg-cell">
+                                                <div class="rule-message-line">
+                                                    @if (isTriggerRule(e1.rule_code || e1.ruleId)) {
+                                                    <span class="trigger-rule-pill">BLOCK TRIGGER</span>
+                                                    }
+                                                    <span class="audit-msg-text">{{ e1.text || e1.message }}</span>
+                                                </div>
+                                            </td>
+                                        </ng-container>
+
+                                        <tr mat-header-row *matHeaderRowDef="['code','text']"></tr>
+                                        <tr mat-row *matRowDef="let row; columns: ['code','text'];" [class.row-trigger]="isTriggerRule(row.rule_code || row.ruleId)"></tr>
+                                    </table>
+                                </div>
+                                } @else {
+                                <p class="no-anomalies">No security anomalies detected for this transaction.</p>
+                                }
+                            </mat-expansion-panel>
+                            }
+                        </mat-accordion>
+                    </div>
+                    }
+                </td>
+            </ng-container>
+
+            <!-- Table Rows Definition -->
+            <tr mat-header-row *matHeaderRowDef="transactionDC"></tr>
+            <tr mat-row *matRowDef="let row; columns: transactionDC;" matRipple class="element-row"
+                [class.expanded]="isRowExpanded(row)" (click)="expandCollapse(row)"></tr>
+            <tr mat-row *matRowDef="let row; columns: ['expandedDetail'];" class="detail-row"
+                [class.collapsed-row]="!isRowExpanded(row)"
+                [@detailExpand]="isRowExpanded(row) ? 'expanded' : 'collapsed'">
+            </tr>
+        </table>
+        </div>
+
+        <mat-paginator [pageSizeOptions]="[10, 25, 50, 100]" [pageSize]="transactionPA.per_page"
+            [pageIndex]="(transactionPA.page || 1) - 1"
+            [length]="transactionPA.total_elements" (page)="nextPage($event)"></mat-paginator>
+    </mat-card>
+</ng-container>

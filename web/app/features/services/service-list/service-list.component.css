@@ -1,0 +1,276 @@
+/* -------------------------------------------------------------------------- */
+/* Layout & Container                                                         */
+/* -------------------------------------------------------------------------- */
+.service-card {
+    position: relative;
+    overflow: hidden;
+}
+
+.search-filter-field {
+    width: 280px;
+    max-width: 320px;
+}
+
+.table-responsive-container {
+    width: 100%;
+    overflow-x: auto;
+    overflow-y: hidden;
+    display: block;
+}
+
+.service-table {
+    width: 100%;
+    min-width: 720px;
+    border-collapse: separate;
+    border-spacing: 0;
+}
+
+.service-table-row {
+    transition: background-color var(--transition);
+}
+
+.service-table-row:hover {
+    background-color: rgba(37, 99, 235, 0.04) !important;
+}
+
+:host-context(.dark-theme) .service-table-row:hover,
+:host-context([data-theme="dark"]) .service-table-row:hover {
+    background-color: rgba(255, 255, 255, 0.03) !important;
+}
+
+/* -------------------------------------------------------------------------- */
+/* Service Name & Identity Column                                             */
+/* -------------------------------------------------------------------------- */
+.service-name-cell {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    padding: 8px 0;
+    min-width: 0;
+}
+
+.service-name-cell.inactive {
+    opacity: 0.65;
+}
+
+.service-title-row {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: wrap;
+}
+
+.service-name-link {
+    font-size: var(--font-size-base);
+    font-weight: 600;
+    color: var(--text-main);
+    text-decoration: none;
+    line-height: 1.3;
+    transition: color var(--transition);
+}
+
+.service-name-link:hover {
+    color: var(--primary);
+}
+
+.service-bindings-text {
+    font-size: var(--font-size-2xs);
+    font-family: var(--font-mono);
+    color: var(--text-muted);
+    line-height: 1.3;
+}
+
+/* -------------------------------------------------------------------------- */
+/* Domains & Routes Summary Columns                                           */
+/* -------------------------------------------------------------------------- */
+.domains-column-cell,
+.routes-column-cell {
+    max-width: 280px;
+}
+
+.cell-summary {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    max-width: 100%;
+    min-width: 0;
+}
+
+.primary-mono-text,
+.primary-route-text {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    min-width: 0;
+    color: var(--text-main);
+}
+
+.primary-mono-text {
+    font-family: var(--font-mono);
+    font-size: var(--font-size-xs);
+}
+
+.primary-route-text {
+    font-size: var(--font-size-sm);
+    cursor: default;
+}
+
+.count-pill {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    white-space: nowrap;
+    padding: 1px 6px;
+    border-radius: 999px;
+    font-size: var(--font-size-2xs);
+    font-weight: 600;
+    font-family: var(--font-mono);
+    background: rgba(37, 99, 235, 0.1);
+    color: var(--primary);
+    border: 1px solid rgba(37, 99, 235, 0.2);
+    cursor: default;
+}
+
+:host-context(.dark-theme) .count-pill,
+:host-context([data-theme="dark"]) .count-pill {
+    background: rgba(37, 99, 235, 0.18);
+    color: #93c5fd;
+    border-color: rgba(96, 165, 250, 0.35);
+}
+
+.fallback-sans-text {
+    font-size: var(--font-size-xs);
+    color: var(--text-muted);
+    font-style: italic;
+}
+
+.empty-cell-dash {
+    color: var(--text-muted);
+    font-weight: 500;
+}
+
+/* -------------------------------------------------------------------------- */
+/* Actions Column                                                             */
+/* -------------------------------------------------------------------------- */
+.table-cell-actions {
+    display: inline-flex;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 4px;
+}
+
+.service-switch-toggle {
+    margin-right: 4px;
+    transform: scale(0.9);
+}
+
+.action-btn {
+    color: var(--text-dim);
+    transition: color var(--transition), transform var(--transition);
+}
+
+.action-btn:hover {
+    color: var(--text-main);
+    transform: scale(1.05);
+}
+
+.edit-action-btn:hover {
+    color: var(--primary);
+}
+
+.delete-menu-item mat-icon {
+    color: var(--error) !important;
+}
+
+.delete-menu-item .text-warn {
+    color: var(--error) !important;
+}
+
+/* -------------------------------------------------------------------------- */
+/* Empty State Row                                                            */
+/* -------------------------------------------------------------------------- */
+.empty-table-row {
+    height: auto !important;
+}
+
+.empty-table-cell {
+    padding: 48px 24px !important;
+    text-align: center;
+    border-bottom: none !important;
+}
+
+.empty-state {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    max-width: 360px;
+    margin: 0 auto;
+}
+
+.empty-icon-box {
+    width: 56px;
+    height: 56px;
+    border-radius: 12px;
+    background: rgba(148, 163, 184, 0.12);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    margin-bottom: 4px;
+}
+
+.empty-icon {
+    font-size: 32px;
+    width: 32px;
+    height: 32px;
+    color: var(--text-muted);
+}
+
+.empty-title {
+    font-size: var(--font-size-md);
+    font-weight: 600;
+    color: var(--text-main);
+}
+
+.empty-subtitle {
+    font-size: var(--font-size-sm);
+    color: var(--text-dim);
+    margin-bottom: 8px;
+    line-height: 1.4;
+}
+
+.empty-action-btn {
+    margin-top: 4px;
+}
+
+/* -------------------------------------------------------------------------- */
+/* Paginator                                                                  */
+/* -------------------------------------------------------------------------- */
+.service-paginator {
+    border-top: 1px solid var(--border-dim);
+}
+
+.list-filters-bar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 14px;
+    padding: 16px 0 20px;
+}
+
+.list-search-field {
+    flex: 1 1 280px;
+    min-width: 240px;
+}
+
+.list-select-field {
+    flex: 0 1 180px;
+    min-width: 150px;
+}
+
+.clear-filters-btn {
+    height: 40px;
+    margin-left: auto;
+}

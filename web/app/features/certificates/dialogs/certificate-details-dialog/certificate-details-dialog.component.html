@@ -1,0 +1,182 @@
+<div class="cert-dialog-container">
+    <div class="cert-dialog-header">
+        <div class="header-left">
+            <div class="status-avatar" [class.valid]="isValid" [class.expired]="!isValid">
+                <mat-icon>{{ isValid ? 'verified_user' : 'gpp_bad' }}</mat-icon>
+            </div>
+            <div class="header-titles">
+                <div class="cert-title-row">
+                    <h2 class="cert-title" [matTooltip]="certificate.name">{{ certificate.name }}</h2>
+                    @if (certificate.provider) {
+                    <span class="provider-pill">{{ certificate.provider }}</span>
+                    }
+                </div>
+                <div class="cert-meta-row">
+                    <span class="cert-subtitle">{{ certificate.metadata?.issuer_cn || ('CERTIFICATE.DETAILS.TITLE' | translate) }}</span>
+                    @if (certificate.in_use && certificate.in_use > 0) {
+                    <span class="in-use-chip">
+                        <mat-icon class="chip-icon">lan</mat-icon>
+                        {{ (certificate.in_use === 1 ? 'CERTIFICATE.IN_USE_COUNT_ONE' : 'CERTIFICATE.IN_USE_COUNT') | translate:{ count: certificate.in_use } }}
+                    </span>
+                    }
+                    @if (certificate.force_renew) {
+                    <span class="renew-chip">
+                        <mat-icon class="chip-icon">autorenew</mat-icon>
+                        {{ 'CERTIFICATE.RENEW_PENDING' | translate }}
+                    </span>
+                    }
+                </div>
+            </div>
+        </div>
+
+        <div class="header-right">
+            <span class="header-status-pill" [class.valid]="isValid" [class.expired]="!isValid">
+                <span class="status-dot"></span>
+                <span>{{ (isValid ? 'CERTIFICATE.STATUS_VALID' : 'CERTIFICATE.STATUS_EXPIRED') | translate }}</span>
+            </span>
+            <button mat-icon-button type="button" class="header-close-btn" (click)="onClose()"
+                    [matTooltip]="'ACTIONS.CLOSE' | translate"
+                    [attr.aria-label]="'ACTIONS.CLOSE' | translate"
+                    id="cert-details-header-close-btn">
+                <mat-icon>close</mat-icon>
+            </button>
+        </div>
+    </div>
+
+    <mat-dialog-content class="cert-dialog-content">
+        @if (loading) {
+            <div class="loading-state">
+                <mat-spinner diameter="36"></mat-spinner>
+            </div>
+        } @else {
+            <!-- Validity Section -->
+            <section class="detail-section">
+                <div class="section-header">
+                    <mat-icon class="section-icon">schedule</mat-icon>
+                    <h3 class="section-title">{{ 'CERTIFICATE.DETAILS.VALIDITY' | translate }}</h3>
+                    @if (remainingDays !== null) {
+                        <span class="validity-pill"
+                              [class.valid]="remainingDays > 15"
+                              [class.expiring]="remainingDays >= 0 && remainingDays <= 15"
+                              [class.expired]="remainingDays < 0">
+                            @if (remainingDays > 1) {
+                                {{ 'CERTIFICATE.DETAILS.DAYS_REMAINING' | translate:{ days: remainingDays } }}
+                            } @else if (remainingDays === 1) {
+                                {{ 'CERTIFICATE.DETAILS.DAYS_REMAINING_ONE' | translate:{ days: remainingDays } }}
+                            } @else if (remainingDays === 0) {
+                                {{ 'CERTIFICATE.DETAILS.EXPIRED_TODAY' | translate }}
+                            } @else {
+                                {{ 'CERTIFICATE.DETAILS.EXPIRED_DAYS_AGO' | translate:{ days: absoluteRemainingDays } }}
+                            }
+                        </span>
+                    }
+                </div>
+                <div class="validity-grid">
+                    <div class="info-card">
+                        <span class="info-label">{{ 'CERTIFICATE.DETAILS.NOT_BEFORE' | translate }}</span>
+                        <span class="info-value mono-text">
+                            {{ certificate.not_before ? (certificate.not_before | date:'dd/MM/yyyy HH:mm') : '-' }}
+                        </span>
+                    </div>
+                    <div class="info-card">
+                        <span class="info-label">{{ 'CERTIFICATE.DETAILS.NOT_AFTER' | translate }}</span>
+                        <span class="info-value mono-text">
+                            {{ certificate.not_after ? (certificate.not_after | date:'dd/MM/yyyy HH:mm') : '-' }}
+                        </span>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Subjects / SANs -->
+            <section class="detail-section">
+                <div class="section-header">
+                    <mat-icon class="section-icon">language</mat-icon>
+                    <h3 class="section-title">{{ 'CERTIFICATE.DETAILS.SUBJECTS' | translate }}</h3>
+                </div>
+                @if (subjects.length > 0) {
+                    <div class="subjects-list">
+                        @for (subject of subjects; track subject) {
+                            <span class="subject-chip">{{ subject }}</span>
+                        }
+                    </div>
+                } @else {
+                    <p class="empty-inline">{{ 'CERTIFICATE.DETAILS.NO_SUBJECTS' | translate }}</p>
+                }
+            </section>
+
+            <!-- X.509 Technical Metadata -->
+            <section class="detail-section">
+                <div class="section-header">
+                    <mat-icon class="section-icon">fingerprint</mat-icon>
+                    <h3 class="section-title">{{ 'CERTIFICATE.DETAILS.TECHNICAL_INFO' | translate }}</h3>
+                </div>
+                @if (hasMetadata) {
+                    <div class="metadata-grid">
+                        <div class="info-card">
+                            <span class="info-label">{{ 'CERTIFICATE.DETAILS.ISSUER' | translate }}</span>
+                            <span class="info-value mono-text wrap-text">
+                                {{ certificate.metadata?.issuer_cn || certificate.metadata?.issuer || '-' }}
+                            </span>
+                        </div>
+                        <div class="info-card">
+                            <span class="info-label">{{ 'CERTIFICATE.DETAILS.SUBJECT_DN' | translate }}</span>
+                            <span class="info-value mono-text wrap-text">
+                                {{ certificate.metadata?.subject || '-' }}
+                            </span>
+                        </div>
+                        <div class="info-card">
+                            <span class="info-label">{{ 'CERTIFICATE.DETAILS.PUBLIC_KEY' | translate }}</span>
+                            <span class="info-value mono-text">{{ publicKeyLabel }}</span>
+                        </div>
+                        <div class="info-card">
+                            <span class="info-label">{{ 'CERTIFICATE.DETAILS.SIGNATURE_ALG' | translate }}</span>
+                            <span class="info-value mono-text">{{ certificate.metadata?.signature_algorithm || '-' }}</span>
+                        </div>
+                        <div class="info-card">
+                            <span class="info-label">{{ 'CERTIFICATE.DETAILS.VERSION' | translate }}</span>
+                            <span class="info-value mono-text">{{ certificate.metadata?.version || '-' }}</span>
+                        </div>
+                        <div class="info-card">
+                            <span class="info-label">{{ 'CERTIFICATE.DETAILS.IS_CA' | translate }}</span>
+                            <span class="info-value">
+                                {{ (certificate.metadata?.is_ca ? 'CERTIFICATE.DETAILS.YES' : 'CERTIFICATE.DETAILS.NO') | translate }}
+                            </span>
+                        </div>
+                        <div class="info-card full-span">
+                            <span class="info-label">{{ 'CERTIFICATE.DETAILS.SERIAL_NUMBER' | translate }}</span>
+                            <span class="info-value mono-text wrap-text">{{ certificate.metadata?.serial_number || '-' }}</span>
+                        </div>
+                        <div class="info-card full-span">
+                            <div class="info-label-row">
+                                <span class="info-label">{{ 'CERTIFICATE.DETAILS.FINGERPRINT_SHA256' | translate }}</span>
+                                @if (certificate.metadata?.fingerprint_sha256) {
+                                    <button mat-icon-button type="button" class="copy-btn"
+                                            (click)="copyFingerprint()"
+                                            [matTooltip]="'CERTIFICATE.DETAILS.COPY_FINGERPRINT' | translate"
+                                            [attr.aria-label]="'CERTIFICATE.DETAILS.COPY_FINGERPRINT' | translate"
+                                            id="cert-copy-fingerprint-btn">
+                                        <mat-icon>content_copy</mat-icon>
+                                    </button>
+                                }
+                            </div>
+                            <span class="info-value mono-text wrap-text">
+                                {{ certificate.metadata?.fingerprint_sha256 || '-' }}
+                            </span>
+                        </div>
+                    </div>
+                } @else {
+                    <div class="no-metadata-notice">
+                        <mat-icon>info_outline</mat-icon>
+                        <span>{{ 'CERTIFICATE.DETAILS.NO_METADATA' | translate }}</span>
+                    </div>
+                }
+            </section>
+        }
+    </mat-dialog-content>
+
+    <mat-dialog-actions align="end" class="cert-dialog-actions">
+        <button mat-flat-button color="primary" type="button" (click)="onClose()" id="cert-details-close-btn">
+            {{ 'ACTIONS.CLOSE' | translate }}
+        </button>
+    </mat-dialog-actions>
+</div>

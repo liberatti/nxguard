@@ -1,0 +1,1044 @@
+{
+  "categories": [],
+  "certificates": [
+    {
+      "_id": 13,
+      "certificate": "-----BEGIN CERTIFICATE-----\nMIIDjDCCAnSgAwIBAgIUaf8CD2yeHiXCmIWe5+J2B0zYWncwDQYJKoZIhvcNAQEL\nBQAwcjELMAkGA1UEBhMCQlIxEjAQBgNVBAgMCVNhbyBQYXVsbzESMBAGA1UEBwwJ\nU2FvIFBhdWxvMRMwEQYDVQQKDApueGd1YXJkLUNBMREwDwYDVQQLDAhJbnRlcm5h\nbDETMBEGA1UEAwwKbnhndWFyZC1DQTAeFw0yNjExMjEwMzI3MDJaFw0yNzExMjEw\nMzI3MDJaMHExCzAJBgNVBAYTAkJSMRIwEAYDVQQIDAlTYW8gUGF1bG8xEjAQBgNV\nBAcMCVNhbyBQYXVsbzETMBEGA1UECgwKbnhndWFyZC1DQTERMA8GA1UECwwISW50\nZXJuYWwxEjAQBgNVBAMMCWxvY2FsaG9zdDCCASIwDQYJKoZIhvcNAQEBBQADggEP\nADCCAQoCggEBAKdabFGq5vSC79bBuegJE62tehWghBaboDkpzC19AIbjXOL+djLs\nptvzAuuqMC0sgJ/PRtEeZnebaGEYv7u+2Gtg/1kGwWt1iIgIkSS5JaTyCNZaL28W\nP+hwncn0EwDZPxyYNlBQRZBFSHm0PEM8b++Cf4rLbM/8ohAdkotZA9lv+y+o5V7x\nqi0uKKyVinB8F/pJ0yInfsspOHU/jhCdl5HMYdDwN/YtUSKOE9GWFbDPLI7x5HfP\nCXP6nCFVYRuccEd7eP3S8Dn1nRMeF8PJ8e39fwxyZBri7r1Oswq62N3KwxMwJ592\nb+eJ0FT/uZyx1TvLM4Zf0006jIQuNUOp1aECAwEAAaMbMBkwDAYDVR0TAQH/BAIw\nADAJBgNVHREEAjAAMA0GCSqGSIb3DQEBCwUAA4IBAQBvT1Jp4ndvjIy/jjSEgooW\niX+553yWIXSufwOeHXFDytvQIKD8GgPSz4nJN6E4c38Ou1NhtgBh4mEiv5HM6HqG\n6hDlfZXYuk4uj7CPFb+FcWi3x1eui+askfGqN/c8dyV+1h/cBxvyl6Wgv3MU9KxC\nEUQfmVlS5cqxwgQxK66J7U+NbBais1ksIxMdmqRNrky8SUyD7eLzvFA0opgN9H5s\nlPZ+bYbb/J7ND5Vk9KWF5WWK+dPO2PK8HTPV0KcfKHZ+inaH3owxC4ShhjkVareV\n48T1QshXAmdcmvBQGpWIc17fyCsF+dD9SBlU8qqcXtQyzFBQUmK9NV80h6HE5Zgp\n-----END CERTIFICATE-----\n",
+      "chain": "-----BEGIN CERTIFICATE-----\nMIIDhTCCAm2gAwIBAgIUSTQCTbBzEGezzXixAJJpkHjyP30wDQYJKoZIhvcNAQEL\nBQAwcjELMAkGA1UEBhMCQlIxEjAQBgNVBAgMCVNhbyBQYXVsbzESMBAGA1UEBwwJ\nU2FvIFBhdWxvMRMwEQYDVQQKDApueGd1YXJkLUNBMREwDwYDVQQLDAhJbnRlcm5h\nbDETMBEGA1UEAwwKbnhndWFyZC1DQTAeFw0yNjExMjAyMjA5MjhaFw0zNjExMTcy\nMjA5MjhaMHIxCzAJBgNVBAYTAkJSMRIwEAYDVQQIDAlTYW8gUGF1bG8xEjAQBgNV\nBAcMCVNhbyBQYXVsbzETMBEGA1UECgwKbnhndWFyZC1DQTERMA8GA1UECwwISW50\nZXJuYWwxEzARBgNVBAMMCm54Z3VhcmQtQ0EwggEiMA0GCSqGSIb3DQEBAQUAA4IB\nDwAwggEKAoIBAQCdiZeluIKlXI/gTGiJTXphzM4TB76ZdmCSDJYIqFFINH6HbKjy\nRjPZgkxQunwzbwaQpC3Rq+krXskJj1Vit5jsOxs4/q5wLTARd5X+csgm1uVi3GIA\nrfpm+96E5GOpjMzEObFJ65BHlGijdAieQn1dPdQTLi5T7BaqaT//49HCULdXKCHS\nS1R7E9CzkDYe9WzkuZmKP9gyFBqYoNzMclHDSoIWuQSQ+bsC+/FnVLugAEEncVel\n6T60Vhpm8N923FUePtoDxIjOe0CweuYmvj1MOroJOQ6gWNLvGtz4p/PHtGKnR3eA\npvwo3PzO8k6Q2bo1N4teOMexPECJJBE+vrgjAgMBAAGjEzARMA8GA1UdEwEB/wQF\nMAMBAf8wDQYJKoZIhvcNAQELBQADggEBAF+0n/GNv0DdKf7/iwXksmD3+TMVvtya\nD18lg2j9WkugMaa9qO9tFTqIo3iVSBPPURq/dTq2/ZFPPhRajgrFFQ85wLRJA+Lh\nFN5Uxlj7DxT6d42hO8g6eG++MexmHgYQb1EaopkG5vlw7gNrFurNnoR96QSLZ93Z\nh9toOaD0bRSyzBTjbc1iKRstH0IefJjF6h+RmtQawo0tpvjFVajB71AV0YlyPazd\nltjEQwaZ0RAXCZ5MuUNkXvl9/FQAiKg4oUbOpg7PYA8+btOQ/FzCDgzW/yPkfrX4\nbwMafIgOLiY52hianMp8ANopIP4lWLfWW92P19dVurAR6RMuw76QWRs=\n-----END CERTIFICATE-----\n",
+      "force_renew": false,
+      "metadata": {
+        "fingerprint_sha256": "C3:C9:86:7D:B7:D4:16:69:65:CD:56:E9:7A:16:98:A8:F5:7C:EC:B2:FB:07:BA:07:06:FB:D7:94:F7:6A:63:DD",
+        "is_ca": false,
+        "issuer": "CN=nxguard-CA,OU=Internal,O=nxguard-CA,L=Sao Paulo,ST=Sao Paulo,C=BR",
+        "issuer_cn": "nxguard-CA",
+        "key_size": 2048,
+        "key_type": "RSA",
+        "serial_number": "69FF020F6C9E1E25C298859EE7E276074CD85A77",
+        "signature_algorithm": "sha256WithRSAEncryption",
+        "subject": "CN=localhost,OU=Internal,O=nxguard-CA,L=Sao Paulo,ST=Sao Paulo,C=BR",
+        "version": "v3"
+      },
+      "name": "nxguard.local",
+      "not_after": "2027-11-21 03:27:02+00:00",
+      "not_before": "2026-11-21 03:27:02+00:00",
+      "private_key": "-----BEGIN PRIVATE KEY-----\nMIIEvQIBADANBgkqhkiG9w0BAQEFAASCBKcwggSjAgEAAoIBAQCnWmxRqub0gu/W\nwbnoCROtrXoVoIQWm6A5KcwtfQCG41zi/nYy7Kbb8wLrqjAtLICfz0bRHmZ3m2hh\nGL+7vthrYP9ZBsFrdYiICJEkuSWk8gjWWi9vFj/ocJ3J9BMA2T8cmDZQUEWQRUh5\ntDxDPG/vgn+Ky2zP/KIQHZKLWQPZb/svqOVe8aotLiislYpwfBf6SdMiJ37LKTh1\nP44QnZeRzGHQ8Df2LVEijhPRlhWwzyyO8eR3zwlz+pwhVWEbnHBHe3j90vA59Z0T\nHhfDyfHt/X8McmQa4u69TrMKutjdysMTMCefdm/nidBU/7mcsdU7yzOGX9NNOoyE\nLjVDqdWhAgMBAAECggEADzqVgk4Cw8vZfum0nOacjZCsfCTV+EezqhgBXj9SibPN\na1OcFnC+E2RXBvJ+/VFgKArA5z00tlwkQLezlOZeQ9E5E1Ufy0NQCA79hEG76Plk\nb/sXd2ynJqP+29aT1x8t1NCOGrtfRSxk1rxdwoGQrxMpP4xY68lRxxUl1Xvlc4cM\n+BPYKoFsjUn2DrDVe+aes9pdK9IFTSbaIh68rPTaHSAAhogm3uG6iOyG51ZoiW6p\nA1jQFTCIbu9NhtCtzf08pFfS1AsiKPoHqdVy/IQ5OVneZ7q+UyAx9Lfo0eJjoo7T\nuYqDdJ15Gfv6t4OCFX/vCLFjqpnqqcpWYxOxxnHYUQKBgQDqD3b0c8d9Yc4Dnqb+\nIm1IWUeqbER9eja66gRWoX2thaaF1IiyjKykc8JU4U9blTbLNZZkL7AiC6ly2yKZ\ni7B0gWfSH1aKeqcq3Ds9AurO8ciK5ByLmN2s/dF2+q0kI+kk0qZ8qFtlgKSw/Ujv\nNErrGagD8nOJ7NKDwsxHiACsyQKBgQC3Cj8WY4PCVCticV0mcTA2ukc8loriL/v0\nPwhQp9FpCMixU6eU6C8LKAmpzadem2uh2xZZri7d/JLGeZUr6n5xAFFvvIA7B/uV\nC0H8e+boG+SbUWX+i8OOGHsIc/nwDVeDV9jbEa4NjE/yJw73m8te6Hr5v78z9VaR\nAZiqaIpGGQKBgGwjnvsMLwPv1yX2/AJ4V3NQxHqpsO8kMvsiucRosk8ka65zZoDP\n28fTL9rVijuu8fTrGkPJgKAKMUy+j/rO/kSlsRj0n6A1UNzNiZUDrwbT0KrS/5lD\nlE+jqU5GPQ5whPwdUwxPIIMB75VSQIs75s0+OlEwiE8WGqEDtCvsWxt5AoGBAK8p\nQw4t1V0WJx5h1f5/ut/ki19TwTyLJtWprE9jCWc2XLg1kd1SBBLtEbJJd611lh6i\nBlVz9q3AksUUfMg18yI4Z7ZB8YSMMxmCWHdCKspcRvzLfIuHPHCyxKpmMfyjB+hN\nHN0noiSc7bSR5CTYFlqQp35xHIygb2L84BfTSt+hAoGAKu/S9esd/MauAv6TOeVk\nKL8xfJSlNwbBAxByQkvJHns2F6ZfSRYWA20LGvTePTqBLWQxlxsYWn0Ve6amZJru\nd8E1qyVz7+lt2o/tgt8A0VXiaT87FL97/lw1uzCXXTOkul4nfjwlztauGa/9kgti\nRi0Xe6iS1inMwuox+5u0gGU=\n-----END PRIVATE KEY-----\n",
+      "provider": "SELF",
+      "ssl_client_ca": null,
+      "status": null,
+      "subjects": [
+        "localhost"
+      ]
+    }
+  ],
+  "config": {
+    "_id": 3,
+    "acme_directory_url": "https://acme-v02.api.letsencrypt.org/directory",
+    "active_scn": "lnkxvcszjjvzkpnv",
+    "ai": null,
+    "archive": null,
+    "audit": {
+      "retain_versions": 50
+    },
+    "ca_certificate": "-----BEGIN CERTIFICATE-----\nMIIDhTCCAm2gAwIBAgIUSTQCTbBzEGezzXixAJJpkHjyP30wDQYJKoZIhvcNAQEL\nBQAwcjELMAkGA1UEBhMCQlIxEjAQBgNVBAgMCVNhbyBQYXVsbzESMBAGA1UEBwwJ\nU2FvIFBhdWxvMRMwEQYDVQQKDApueGd1YXJkLUNBMREwDwYDVQQLDAhJbnRlcm5h\nbDETMBEGA1UEAwwKbnhndWFyZC1DQTAeFw0yNjExMjAyMjA5MjhaFw0zNjExMTcy\nMjA5MjhaMHIxCzAJBgNVBAYTAkJSMRIwEAYDVQQIDAlTYW8gUGF1bG8xEjAQBgNV\nBAcMCVNhbyBQYXVsbzETMBEGA1UECgwKbnhndWFyZC1DQTERMA8GA1UECwwISW50\nZXJuYWwxEzARBgNVBAMMCm54Z3VhcmQtQ0EwggEiMA0GCSqGSIb3DQEBAQUAA4IB\nDwAwggEKAoIBAQCdiZeluIKlXI/gTGiJTXphzM4TB76ZdmCSDJYIqFFINH6HbKjy\nRjPZgkxQunwzbwaQpC3Rq+krXskJj1Vit5jsOxs4/q5wLTARd5X+csgm1uVi3GIA\nrfpm+96E5GOpjMzEObFJ65BHlGijdAieQn1dPdQTLi5T7BaqaT//49HCULdXKCHS\nS1R7E9CzkDYe9WzkuZmKP9gyFBqYoNzMclHDSoIWuQSQ+bsC+/FnVLugAEEncVel\n6T60Vhpm8N923FUePtoDxIjOe0CweuYmvj1MOroJOQ6gWNLvGtz4p/PHtGKnR3eA\npvwo3PzO8k6Q2bo1N4teOMexPECJJBE+vrgjAgMBAAGjEzARMA8GA1UdEwEB/wQF\nMAMBAf8wDQYJKoZIhvcNAQELBQADggEBAF+0n/GNv0DdKf7/iwXksmD3+TMVvtya\nD18lg2j9WkugMaa9qO9tFTqIo3iVSBPPURq/dTq2/ZFPPhRajgrFFQ85wLRJA+Lh\nFN5Uxlj7DxT6d42hO8g6eG++MexmHgYQb1EaopkG5vlw7gNrFurNnoR96QSLZ93Z\nh9toOaD0bRSyzBTjbc1iKRstH0IefJjF6h+RmtQawo0tpvjFVajB71AV0YlyPazd\nltjEQwaZ0RAXCZ5MuUNkXvl9/FQAiKg4oUbOpg7PYA8+btOQ/FzCDgzW/yPkfrX4\nbwMafIgOLiY52hianMp8ANopIP4lWLfWW92P19dVurAR6RMuw76QWRs=\n-----END CERTIFICATE-----\n",
+    "ca_private": "-----BEGIN PRIVATE KEY-----\nMIIEvQIBADANBgkqhkiG9w0BAQEFAASCBKcwggSjAgEAAoIBAQCdiZeluIKlXI/g\nTGiJTXphzM4TB76ZdmCSDJYIqFFINH6HbKjyRjPZgkxQunwzbwaQpC3Rq+krXskJ\nj1Vit5jsOxs4/q5wLTARd5X+csgm1uVi3GIArfpm+96E5GOpjMzEObFJ65BHlGij\ndAieQn1dPdQTLi5T7BaqaT//49HCULdXKCHSS1R7E9CzkDYe9WzkuZmKP9gyFBqY\noNzMclHDSoIWuQSQ+bsC+/FnVLugAEEncVel6T60Vhpm8N923FUePtoDxIjOe0Cw\neuYmvj1MOroJOQ6gWNLvGtz4p/PHtGKnR3eApvwo3PzO8k6Q2bo1N4teOMexPECJ\nJBE+vrgjAgMBAAECggEAAdokxMeDDbOlY2MylW6qQi0YvSOJq583KnBocSidcAZh\n+HCgGd0Wbfe4svhGTop/HsM3YLAvORnPrkOXouX6r8hQHR7taRc26fWod0ndLYu4\nPa3Onyhsebp7Vr+iplMn8ySkf3R8CUNm6YkLMuUgOTDpZeJUnBr59z3uiTEh/bFV\ngRu8EY0j6wxEjF+sSdPqWg1I2GTNDBkJamLtjwk/WaRZKFhnGPLSRZ8MYbXv5R+O\n3lsp/KU45qrrFppsJ2E98+iMJlO5/JbWtectU0r5+ErzWXGb700x72eClGVn1096\npNkspuylGqMGLimDJdMQs/ievM0rYW3NTnUWD09hyQKBgQDa8ST+8fA6MkDMUydL\n6opatvkIGezpuVELB+GAbeVDG+8k/Mmrm0qgn9UoLp7oVRdowAg2BPeCq1DBG1y5\njHwv1cYJTQiFXApv7oiWirFItuwiM6X+UWm9Hx9hygeoJbHTOqnKisjy/BAoOVZ6\nb0Fv+A7KVgfOOEGzgVOCQOp3ywKBgQC4M8NI/YZOOCZhXC7iEHejDSVw0aAIlk3w\nBuo9UNOy0qZaYQRMYjDwtXGKrA/UmgBFk8FleKwcwdAafhPQQp9+xmUxcNYoONpf\nNpqvznPdvApvKyShXa0N+LON0cREFdwIwObv4FaiP9ysUe501EaMAz1zT6gGut66\ny4vxX11GCQKBgQCqA3XSD3eXCWzt/WhXeEKFnO4Wz2L8P65iHXWLsErGaQu0MiQ8\ngPNbdaIleMZm7aSm7++wWv0EWBn2SlQftaq9zofgsxP50vY74wPnur1eFMWa7XZp\n3Th55pAM9MArX1IOD9DHeiv/G6NESPoRSxGKbBq4HkQja+YBCV0amWQ5LwKBgEYZ\nDLv+HtotbA2o8v58ncqi+hiQ7YHXERnCx+lFlQp8N2o1eVlIFK/FnMvU5sFVSb0w\nmWxwG69l4jfyur+KWv/3qBLEifsMh62sLfmxa056fM4JcQsnhu/GMS5LIZF3cCC0\nqC2pBc8A1o2NMF2tWpt1sDDto1fMTW5wf3T/gZNhAoGAdIUY//HFNsDEG05AMSqw\nkNfuCi97r4RxgNrWhXhZR3GRQftwNnfD64TzIbot3x1qpMqQ6JkrBvvSIuG6iIw/\nTZkkSLBegLgtQi2xUgvNQlEFMy61CI31ofBAfZ+/X2nVx9SsBPH0dzsiu4Pzzbm9\nAEFKUlXXxvIC5Eh0VyPUUSc=\n-----END PRIVATE KEY-----\n",
+    "cache": null,
+    "cluster_id": "fvsbplzk",
+    "dns_resolver": "127.0.0.11 8.8.8.8 1.1.1.1",
+    "ipxa": {
+      "key": "tZzDBUSnoy76LLSvu1Vg3e9vdFJINMT2",
+      "url": "http://ipxa:5000/ipxa"
+    },
+    "logging": {
+      "audit_log_parts": "ABHF",
+      "dashboard_password": "",
+      "dashboard_url": "",
+      "dashboard_username": "",
+      "index_password": "",
+      "index_url": "",
+      "index_username": "",
+      "mode": "local",
+      "type": "elasticsearch"
+    },
+    "purge": {
+      "enabled": true,
+      "purge_after": 30
+    }
+  },
+  "sensors": [
+    {
+      "_id": 8,
+      "categories": [
+        "905-COMMON-EXCEPTIONS",
+        "911-METHOD-ENFORCEMENT",
+        "913-SCANNER-DETECTION",
+        "920-PROTOCOL-ENFORCEMENT",
+        "921-PROTOCOL-ATTACK",
+        "922-MULTIPART-ATTACK",
+        "930-APPLICATION-ATTACK-LFI",
+        "931-APPLICATION-ATTACK-RFI",
+        "932-APPLICATION-ATTACK-RCE",
+        "933-APPLICATION-ATTACK-PHP",
+        "934-APPLICATION-ATTACK-GENERIC",
+        "941-APPLICATION-ATTACK-XSS",
+        "942-APPLICATION-ATTACK-SQLI",
+        "943-APPLICATION-ATTACK-SESSION-FIXATION",
+        "944-APPLICATION-ATTACK-JAVA",
+        "999-COMMON-EXCEPTIONS-AFTER",
+        "950-DATA-LEAKAGES",
+        "951-DATA-LEAKAGES-SQL",
+        "952-DATA-LEAKAGES-JAVA",
+        "953-DATA-LEAKAGES-PHP",
+        "954-DATA-LEAKAGES-IIS",
+        "955-WEB-SHELLS",
+        "956-DATA-LEAKAGES-RUBY"
+      ],
+      "description": "Default sensor for web application",
+      "exclusions": [],
+      "inspection": {
+        "level": 2,
+        "score": {
+          "inbound": 5,
+          "outbound": 5
+        },
+        "variables": {
+          "allowed_http_versions": [
+            "HTTP/1.0",
+            "HTTP/1.1",
+            "HTTP/2",
+            "HTTP/2.0"
+          ],
+          "arg_length": 2000,
+          "arg_name_length": 100,
+          "max_file_size": 26214400,
+          "max_num_args": 500,
+          "restricted_extensions": [
+            ".asa/",
+            ".asax/",
+            ".ascx/",
+            ".axd/",
+            ".backup/",
+            ".bak/",
+            ".bat/",
+            ".cdx/",
+            ".cer/",
+            ".cfg/",
+            ".cmd/",
+            ".com/",
+            ".config/",
+            ".conf/",
+            ".cs/",
+            ".csproj/",
+            ".csr/",
+            ".dat/",
+            ".db/",
+            ".dbf/",
+            ".dll/",
+            ".dos/",
+            ".htr/",
+            ".htw/",
+            ".ida/",
+            ".idc/",
+            ".idq/",
+            ".inc/",
+            ".ini/",
+            ".key/",
+            ".licx/",
+            ".lnk/",
+            ".log/",
+            ".mdb/",
+            ".old/",
+            ".pass/",
+            ".pdb/",
+            ".pol/",
+            ".printer/",
+            ".pwd/",
+            ".rdb/",
+            ".resources/",
+            ".resx/",
+            ".sql/",
+            ".swp/",
+            ".sys/",
+            ".vb/",
+            ".vbs/",
+            ".vbproj/",
+            ".vsdisco/",
+            ".webinfo/",
+            ".xsd/",
+            ".xsx/"
+          ]
+        }
+      },
+      "name": "Default",
+      "security": {
+        "geo_codes": [],
+        "reputation": [
+          "dan_tor_all",
+          "dan_tor_exit",
+          "tor_all",
+          "tor_exit",
+          "abuse_ch_c2",
+          "binarydefense",
+          "ci_bad_guys",
+          "feodo_tracker",
+          "blocklist_de",
+          "bruteforceblocker",
+          "greensnow",
+          "cruzit web attacks",
+          "cruzit_web_attacks",
+          "dshield",
+          "et_compromised",
+          "sslbl_abuse_ch",
+          "cymru_bogons",
+          "spamhaus_drop",
+          "spamhaus_edrop",
+          "firehol_level1",
+          "talos_intel"
+        ],
+        "trusted": [
+          "internal_networks",
+          "loopback_vpn",
+          "rfc1918_private"
+        ]
+      }
+    },
+    {
+      "_id": 9,
+      "categories": [
+        "905-COMMON-EXCEPTIONS",
+        "911-METHOD-ENFORCEMENT",
+        "913-SCANNER-DETECTION",
+        "920-PROTOCOL-ENFORCEMENT",
+        "921-PROTOCOL-ATTACK",
+        "922-MULTIPART-ATTACK",
+        "930-APPLICATION-ATTACK-LFI",
+        "931-APPLICATION-ATTACK-RFI",
+        "932-APPLICATION-ATTACK-RCE",
+        "934-APPLICATION-ATTACK-GENERIC",
+        "941-APPLICATION-ATTACK-XSS",
+        "942-APPLICATION-ATTACK-SQLI",
+        "943-APPLICATION-ATTACK-SESSION-FIXATION",
+        "999-COMMON-EXCEPTIONS-AFTER",
+        "950-DATA-LEAKAGES",
+        "951-DATA-LEAKAGES-SQL",
+        "955-WEB-SHELLS"
+      ],
+      "description": "Default sensor for nxguard",
+      "exclusions": [
+        "920272",
+        "942430",
+        "942431",
+        "942460",
+        "930120",
+        "921130"
+      ],
+      "inspection": {
+        "level": 2,
+        "score": {
+          "inbound": 5,
+          "outbound": 5
+        },
+        "variables": {
+          "allowed_http_versions": [
+            "HTTP/1.0",
+            "HTTP/1.1",
+            "HTTP/2",
+            "HTTP/2.0"
+          ],
+          "arg_length": 20248,
+          "arg_name_length": 1024,
+          "max_file_size": 26214400,
+          "max_num_args": 2048,
+          "restricted_extensions": [
+            ".asa/",
+            ".asax/",
+            ".ascx/",
+            ".axd/",
+            ".backup/",
+            ".bak/",
+            ".bat/",
+            ".cdx/",
+            ".cer/",
+            ".cfg/",
+            ".cmd/",
+            ".com/",
+            ".config/",
+            ".conf/",
+            ".cs/",
+            ".csproj/",
+            ".csr/",
+            ".dat/",
+            ".db/",
+            ".dbf/",
+            ".dll/",
+            ".dos/",
+            ".htr/",
+            ".htw/",
+            ".ida/",
+            ".idc/",
+            ".idq/",
+            ".inc/",
+            ".ini/",
+            ".key/",
+            ".licx/",
+            ".lnk/",
+            ".log/",
+            ".mdb/",
+            ".old/",
+            ".pass/",
+            ".pdb/",
+            ".pol/",
+            ".printer/",
+            ".pwd/",
+            ".rdb/",
+            ".resources/",
+            ".resx/",
+            ".sql/",
+            ".swp/",
+            ".sys/",
+            ".vb/",
+            ".vbs/",
+            ".vbproj/",
+            ".vsdisco/",
+            ".webinfo/",
+            ".xsd/",
+            ".xsx/"
+          ]
+        }
+      },
+      "name": "NXGuard_API_Sensor",
+      "security": {
+        "geo_codes": [
+          "CN"
+        ],
+        "reputation": [
+          "firehol_level1"
+        ],
+        "trusted": [
+          "internal_networks",
+          "loopback_vpn",
+          "rfc1918_private"
+        ]
+      }
+    }
+  ],
+  "services": [
+    {
+      "_id": 10,
+      "active": true,
+      "bindings": [
+        {
+          "port": 443,
+          "protocol": "HTTPS",
+          "ssl_upgrade": false,
+          "ssl_upgrade_port": 443
+        },
+        {
+          "port": 80,
+          "protocol": "HTTP",
+          "ssl_upgrade": false,
+          "ssl_upgrade_port": 443
+        }
+      ],
+      "body_limit": 25,
+      "buffer": 1024,
+      "certificate": {
+        "name": "nxguard.local"
+      },
+      "compression_types": [
+        "text/plain",
+        "text/css",
+        "application/json",
+        "application/javascript",
+        "application/x-javascript",
+        "text/xml",
+        "application/xml",
+        "application/xml+rss",
+        "text/javascript"
+      ],
+      "headers": [
+        {
+          "content": "Hidden",
+          "direction": "RESPONSE",
+          "name": "X-Powered-By"
+        },
+        {
+          "content": "1; mode=block",
+          "direction": "RESPONSE",
+          "name": "X-XSS-Protection"
+        },
+        {
+          "content": "SAMEORIGIN",
+          "direction": "RESPONSE",
+          "name": "X-Frame-Options"
+        },
+        {
+          "content": "nosniff",
+          "direction": "RESPONSE",
+          "name": "X-Content-Type-Options"
+        },
+        {
+          "content": "strict-origin-when-cross-origin",
+          "direction": "RESPONSE",
+          "name": "Referrer-Policy"
+        },
+        {
+          "content": "camera=(), microphone=(), geolocation=()",
+          "direction": "RESPONSE",
+          "name": "Permissions-Policy"
+        }
+      ],
+      "name": "local-dev",
+      "rate_limit_per_sec": 2048,
+      "routes": [
+        {
+          "_id": 46,
+          "allowed_content_type": [
+            "application/x-www-form-urlencoded",
+            "multipart/form-data",
+            "text/xml",
+            "application/xml",
+            "application/soap+xml",
+            "application/json"
+          ],
+          "allowed_methods": [
+            "GET",
+            "HEAD",
+            "POST",
+            "OPTIONS",
+            "PUT",
+            "PATCH",
+            "DELETE"
+          ],
+          "cache_methods": [],
+          "monitor_only": false,
+          "name": "ipxa-all",
+          "paths": [
+            "^/(ipxa/.*)",
+            "^/(ipxa.*)"
+          ],
+          "preserve_host": true,
+          "redirect": null,
+          "sensor": {
+            "_id": 8,
+            "categories": [],
+            "exclusions": [],
+            "inspection": {},
+            "name": "Default",
+            "security": {}
+          },
+          "type": "UPSTREAM",
+          "upstream": {
+            "_id": 18,
+            "name": "IPXA"
+          },
+          "upstream_host": null
+        },
+        {
+          "_id": 47,
+          "allowed_content_type": [
+            "application/x-www-form-urlencoded",
+            "multipart/form-data",
+            "text/xml",
+            "application/xml",
+            "application/soap+xml",
+            "application/json"
+          ],
+          "allowed_methods": [
+            "GET",
+            "HEAD",
+            "POST",
+            "OPTIONS",
+            "PUT",
+            "PATCH",
+            "DELETE"
+          ],
+          "cache_methods": [],
+          "monitor_only": false,
+          "name": "graphql-route",
+          "paths": [
+            "^/(nxg/graphql.*)",
+            "^/(graphql.*)"
+          ],
+          "preserve_host": true,
+          "redirect": null,
+          "sensor": {
+            "_id": 9,
+            "categories": [],
+            "exclusions": [],
+            "inspection": {},
+            "name": "NXGuard_API_Sensor",
+            "security": {}
+          },
+          "type": "UPSTREAM",
+          "upstream": {
+            "_id": 6,
+            "name": "NXGuard_API"
+          },
+          "upstream_host": null
+        },
+        {
+          "_id": 48,
+          "allowed_content_type": [
+            "application/x-www-form-urlencoded",
+            "multipart/form-data",
+            "text/xml",
+            "application/xml",
+            "application/soap+xml",
+            "application/json"
+          ],
+          "allowed_methods": [
+            "GET",
+            "HEAD",
+            "POST",
+            "OPTIONS",
+            "PUT",
+            "PATCH",
+            "DELETE"
+          ],
+          "cache_methods": [],
+          "monitor_only": false,
+          "name": "api-req",
+          "paths": [
+            "^/(nxg/api.*)",
+            "^/(nxg/socket.io.*)"
+          ],
+          "preserve_host": true,
+          "redirect": null,
+          "sensor": {
+            "_id": 9,
+            "categories": [],
+            "exclusions": [],
+            "inspection": {},
+            "name": "NXGuard_API_Sensor",
+            "security": {}
+          },
+          "type": "UPSTREAM",
+          "upstream": {
+            "_id": 6,
+            "name": "NXGuard_API"
+          },
+          "upstream_host": null
+        },
+        {
+          "_id": 49,
+          "allowed_content_type": [
+            "application/x-www-form-urlencoded",
+            "multipart/form-data",
+            "text/xml",
+            "application/xml",
+            "application/soap+xml",
+            "application/json"
+          ],
+          "allowed_methods": [
+            "GET",
+            "HEAD"
+          ],
+          "cache_methods": [],
+          "monitor_only": true,
+          "name": "front-req",
+          "paths": [
+            "^/(nxg/.*)"
+          ],
+          "preserve_host": true,
+          "redirect": null,
+          "sensor": {
+            "_id": 8,
+            "categories": [],
+            "exclusions": [],
+            "inspection": {},
+            "name": "Default",
+            "security": {}
+          },
+          "type": "UPSTREAM",
+          "upstream": {
+            "_id": 5,
+            "name": "NXGuard_Frontend"
+          },
+          "upstream_host": ""
+        },
+        {
+          "_id": 50,
+          "allowed_content_type": [
+            "application/x-www-form-urlencoded",
+            "multipart/form-data",
+            "text/xml",
+            "application/xml",
+            "application/soap+xml",
+            "application/json",
+            "text/html",
+            "text/plain"
+          ],
+          "allowed_methods": [
+            "GET",
+            "HEAD",
+            "POST",
+            "OPTIONS",
+            "PUT",
+            "PATCH",
+            "DELETE"
+          ],
+          "cache_methods": [],
+          "monitor_only": false,
+          "name": "test-perf",
+          "paths": [
+            "^/(test-perf.*)"
+          ],
+          "preserve_host": true,
+          "redirect": null,
+          "sensor": {
+            "_id": 8,
+            "categories": [],
+            "exclusions": [],
+            "inspection": {},
+            "name": "Default",
+            "security": {}
+          },
+          "type": "UPSTREAM",
+          "upstream": {
+            "_id": 19,
+            "name": "Perf_Test"
+          },
+          "upstream_host": ""
+        },
+        {
+          "_id": 51,
+          "allowed_content_type": [
+            "application/x-www-form-urlencoded",
+            "multipart/form-data",
+            "text/xml",
+            "application/xml",
+            "application/soap+xml",
+            "application/json"
+          ],
+          "allowed_methods": [
+            "GET",
+            "HEAD",
+            "POST",
+            "OPTIONS",
+            "PUT",
+            "PATCH",
+            "DELETE"
+          ],
+          "cache_methods": [],
+          "monitor_only": false,
+          "name": "test-ajp",
+          "paths": [
+            "^/(test-ajp.*)"
+          ],
+          "preserve_host": true,
+          "redirect": null,
+          "sensor": {
+            "_id": 8,
+            "categories": [],
+            "exclusions": [],
+            "inspection": {},
+            "name": "Default",
+            "security": {}
+          },
+          "type": "UPSTREAM",
+          "upstream": {
+            "_id": 20,
+            "name": "AJP_Test"
+          },
+          "upstream_host": null
+        },
+        {
+          "_id": 52,
+          "allowed_content_type": [
+            "application/x-www-form-urlencoded",
+            "multipart/form-data",
+            "text/xml",
+            "application/xml",
+            "application/soap+xml",
+            "application/json"
+          ],
+          "allowed_methods": [
+            "GET",
+            "HEAD",
+            "POST",
+            "OPTIONS",
+            "PUT",
+            "PATCH",
+            "DELETE"
+          ],
+          "cache_methods": [],
+          "monitor_only": false,
+          "name": "test-fastcgi",
+          "paths": [
+            "^/(test-fastcgi.*)"
+          ],
+          "preserve_host": true,
+          "redirect": null,
+          "sensor": {
+            "_id": 8,
+            "categories": [],
+            "exclusions": [],
+            "inspection": {},
+            "name": "Default",
+            "security": {}
+          },
+          "type": "UPSTREAM",
+          "upstream": {
+            "_id": 21,
+            "name": "FastCGI_Test"
+          },
+          "upstream_host": null
+        }
+      ],
+      "sans": [
+        "localhost"
+      ],
+      "ssl_client_auth": false,
+      "ssl_client_ca": "",
+      "ssl_protocols": [],
+      "timeout": 120,
+      "tls_profile": {
+        "_id": 3,
+        "name": "default-recommended-12-13-v1"
+      }
+    }
+  ],
+  "tls_profiles": [
+    {
+      "_id": 1,
+      "builtin": true,
+      "ciphers": [],
+      "description": "TLS 1.3 only with AEAD ciphersuites and modern ECDH curves (maximum security).",
+      "ecdh_curves": [
+        "X25519",
+        "prime256v1",
+        "secp384r1"
+      ],
+      "has_weak_ciphers": false,
+      "is_default": false,
+      "name": "default-modern-13-v1",
+      "ocsp_stapling": false,
+      "prefer_server_ciphers": false,
+      "protocols": [
+        "TLSv1.3"
+      ],
+      "security_level": "modern",
+      "session_tickets": false,
+      "session_timeout": "10m",
+      "tls13_ciphersuites": [
+        "TLS_AES_256_GCM_SHA384",
+        "TLS_CHACHA20_POLY1305_SHA256",
+        "TLS_AES_128_GCM_SHA256"
+      ]
+    },
+    {
+      "_id": 2,
+      "builtin": true,
+      "ciphers": [
+        "ECDHE-ECDSA-AES256-GCM-SHA384",
+        "ECDHE-RSA-AES256-GCM-SHA384",
+        "ECDHE-ECDSA-CHACHA20-POLY1305",
+        "ECDHE-RSA-CHACHA20-POLY1305",
+        "ECDHE-ECDSA-AES128-GCM-SHA256",
+        "ECDHE-RSA-AES128-GCM-SHA256"
+      ],
+      "description": "TLS 1.2 and 1.3 using only strong ECDHE AEAD ciphers with server preference enforced.",
+      "ecdh_curves": [
+        "X25519",
+        "secp384r1",
+        "prime256v1"
+      ],
+      "has_weak_ciphers": false,
+      "is_default": false,
+      "name": "default-strict-12-13-v1",
+      "ocsp_stapling": false,
+      "prefer_server_ciphers": true,
+      "protocols": [
+        "TLSv1.2",
+        "TLSv1.3"
+      ],
+      "security_level": "strict",
+      "session_tickets": false,
+      "session_timeout": "10m",
+      "tls13_ciphersuites": [
+        "TLS_AES_256_GCM_SHA384",
+        "TLS_CHACHA20_POLY1305_SHA256",
+        "TLS_AES_128_GCM_SHA256"
+      ]
+    },
+    {
+      "_id": 3,
+      "builtin": true,
+      "ciphers": [
+        "ECDHE-ECDSA-AES128-GCM-SHA256",
+        "ECDHE-RSA-AES128-GCM-SHA256",
+        "ECDHE-ECDSA-AES256-GCM-SHA384",
+        "ECDHE-RSA-AES256-GCM-SHA384",
+        "ECDHE-ECDSA-CHACHA20-POLY1305",
+        "ECDHE-RSA-CHACHA20-POLY1305",
+        "DHE-RSA-AES128-GCM-SHA256",
+        "DHE-RSA-AES256-GCM-SHA384"
+      ],
+      "description": "Recommended default profile with TLS 1.2/1.3 and AEAD-only ciphers (no CBC/SHA-1).",
+      "ecdh_curves": [
+        "X25519",
+        "prime256v1",
+        "secp384r1"
+      ],
+      "has_weak_ciphers": false,
+      "is_default": true,
+      "name": "default-recommended-12-13-v1",
+      "ocsp_stapling": false,
+      "prefer_server_ciphers": false,
+      "protocols": [
+        "TLSv1.2",
+        "TLSv1.3"
+      ],
+      "security_level": "recommended",
+      "session_tickets": false,
+      "session_timeout": "10m",
+      "tls13_ciphersuites": [
+        "TLS_AES_256_GCM_SHA384",
+        "TLS_CHACHA20_POLY1305_SHA256",
+        "TLS_AES_128_GCM_SHA256"
+      ]
+    },
+    {
+      "_id": 4,
+      "builtin": true,
+      "ciphers": [
+        "ECDHE-ECDSA-AES128-GCM-SHA256",
+        "ECDHE-RSA-AES128-GCM-SHA256",
+        "ECDHE-ECDSA-AES256-GCM-SHA384",
+        "ECDHE-RSA-AES256-GCM-SHA384",
+        "ECDHE-ECDSA-CHACHA20-POLY1305",
+        "ECDHE-RSA-CHACHA20-POLY1305",
+        "DHE-RSA-AES128-GCM-SHA256",
+        "DHE-RSA-AES256-GCM-SHA384",
+        "ECDHE-ECDSA-AES128-SHA256",
+        "ECDHE-RSA-AES128-SHA256",
+        "ECDHE-ECDSA-AES256-SHA384",
+        "ECDHE-RSA-AES256-SHA384",
+        "DHE-RSA-AES128-SHA256",
+        "DHE-RSA-AES256-SHA256"
+      ],
+      "description": "TLS 1.2/1.3 prioritizing AEAD ciphers with CBC SHA-256/384 fallback for older clients.",
+      "ecdh_curves": [
+        "X25519",
+        "prime256v1",
+        "secp384r1"
+      ],
+      "has_weak_ciphers": true,
+      "is_default": false,
+      "name": "default-compatible-cipher-v1",
+      "ocsp_stapling": false,
+      "prefer_server_ciphers": true,
+      "protocols": [
+        "TLSv1.2",
+        "TLSv1.3"
+      ],
+      "security_level": "compatible",
+      "session_tickets": false,
+      "session_timeout": "10m",
+      "tls13_ciphersuites": [
+        "TLS_AES_256_GCM_SHA384",
+        "TLS_CHACHA20_POLY1305_SHA256",
+        "TLS_AES_128_GCM_SHA256"
+      ]
+    },
+    {
+      "_id": 5,
+      "builtin": true,
+      "ciphers": [
+        "ECDHE-ECDSA-AES256-GCM-SHA384",
+        "ECDHE-RSA-AES256-GCM-SHA384",
+        "ECDHE-ECDSA-CHACHA20-POLY1305",
+        "ECDHE-RSA-CHACHA20-POLY1305",
+        "ECDHE-ECDSA-AES128-GCM-SHA256",
+        "ECDHE-RSA-AES128-GCM-SHA256",
+        "ECDHE-ECDSA-AES256-SHA384",
+        "ECDHE-RSA-AES256-SHA384",
+        "ECDHE-ECDSA-AES128-SHA256",
+        "ECDHE-RSA-AES128-SHA256",
+        "ECDHE-RSA-AES256-SHA",
+        "ECDHE-RSA-AES128-SHA",
+        "DHE-RSA-AES256-SHA256",
+        "DHE-RSA-AES128-SHA256",
+        "DHE-RSA-AES256-SHA",
+        "DHE-RSA-AES128-SHA",
+        "AES256-GCM-SHA384",
+        "AES128-GCM-SHA256",
+        "AES256-SHA256",
+        "AES128-SHA256",
+        "AES256-SHA",
+        "AES128-SHA"
+      ],
+      "description": "Maximum legacy compatibility including TLS 1.0/1.1, CBC, SHA-1, and RSA key exchange.",
+      "ecdh_curves": [
+        "X25519",
+        "prime256v1",
+        "secp384r1"
+      ],
+      "has_weak_ciphers": true,
+      "is_default": false,
+      "name": "default-legacy-compatible-v1",
+      "ocsp_stapling": false,
+      "prefer_server_ciphers": true,
+      "protocols": [
+        "TLSv1",
+        "TLSv1.1",
+        "TLSv1.2",
+        "TLSv1.3"
+      ],
+      "security_level": "legacy",
+      "session_tickets": false,
+      "session_timeout": "10m",
+      "tls13_ciphersuites": [
+        "TLS_AES_256_GCM_SHA384",
+        "TLS_CHACHA20_POLY1305_SHA256",
+        "TLS_AES_128_GCM_SHA256"
+      ]
+    }
+  ],
+  "upstreams": [
+    {
+      "_id": 5,
+      "conn_timeout": 10,
+      "content": null,
+      "description": "NXGuard Frontend",
+      "index": null,
+      "name": "NXGuard_Frontend",
+      "persist": {
+        "cookie_domain": "nxguard.local",
+        "cookie_http_only": true,
+        "cookie_name": "LB-X-NxGuard",
+        "cookie_path": "/",
+        "cookie_secure": true,
+        "type": "COOKIE"
+      },
+      "protocol": "HTTP",
+      "retry": 3,
+      "retry_timeout": 10,
+      "script_path": null,
+      "targets": [
+        {
+          "host": "host.docker.internal",
+          "port": 4200,
+          "weight": 1
+        }
+      ],
+      "type": "backend"
+    },
+    {
+      "_id": 6,
+      "conn_timeout": 10,
+      "content": null,
+      "description": "NXGuard API",
+      "index": null,
+      "name": "NXGuard_API",
+      "persist": {
+        "cookie_domain": "nxguard.local",
+        "cookie_http_only": true,
+        "cookie_name": "LB-X-NxGuard",
+        "cookie_path": "/",
+        "cookie_secure": true,
+        "type": "COOKIE"
+      },
+      "protocol": "HTTP",
+      "retry": 3,
+      "retry_timeout": 10,
+      "script_path": null,
+      "targets": [
+        {
+          "host": "host.docker.internal",
+          "port": 5000,
+          "weight": 1
+        }
+      ],
+      "type": "backend"
+    },
+    {
+      "_id": 18,
+      "conn_timeout": 10,
+      "content": null,
+      "description": "",
+      "index": "index.html",
+      "name": "IPXA",
+      "persist": {
+        "cookie_name": "SRV_ID",
+        "cookie_path": "/",
+        "type": "COOKIE"
+      },
+      "protocol": "HTTP",
+      "retry": 3,
+      "retry_timeout": 10,
+      "script_path": null,
+      "targets": [
+        {
+          "host": "ipxa",
+          "port": 5000,
+          "weight": 100
+        }
+      ],
+      "type": "backend"
+    },
+    {
+      "_id": 19,
+      "conn_timeout": 10,
+      "content": null,
+      "description": "Lightweight NGINX backend for performance benchmarks",
+      "index": "index.html",
+      "name": "Perf_Test",
+      "persist": null,
+      "protocol": "HTTP",
+      "retry": 3,
+      "retry_timeout": 10,
+      "script_path": null,
+      "targets": [
+        {
+          "host": "test-perf",
+          "port": 80,
+          "weight": 100
+        }
+      ],
+      "type": "backend"
+    },
+    {
+      "_id": 20,
+      "conn_timeout": 10,
+      "content": null,
+      "description": "Apache Tomcat backend for AJP13 testing",
+      "index": "index.jsp",
+      "name": "AJP_Test",
+      "persist": null,
+      "protocol": "AJP",
+      "retry": 0,
+      "retry_timeout": 10,
+      "script_path": null,
+      "targets": [
+        {
+          "host": "test-ajp",
+          "port": 8009,
+          "weight": 100
+        }
+      ],
+      "type": "backend"
+    },
+    {
+      "_id": 21,
+      "conn_timeout": 10,
+      "content": null,
+      "description": "PHP-FPM backend for FastCGI testing",
+      "index": "index.php",
+      "name": "FastCGI_Test",
+      "persist": null,
+      "protocol": "FASTCGI",
+      "retry": 3,
+      "retry_timeout": 10,
+      "script_path": "/var/www/html",
+      "targets": [
+        {
+          "host": "test-fastcgi",
+          "port": 9000,
+          "weight": 100
+        }
+      ],
+      "type": "backend"
+    }
+  ]
+}

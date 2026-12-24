@@ -1,0 +1,328 @@
+:root {
+  --vp-c-brand-1: #0079b8;
+  --vp-c-brand-2: #00659b;
+  --vp-c-brand-3: #0079b8;
+  --vp-c-brand-soft: rgba(0, 121, 184, 0.14);
+
+  --vp-home-hero-name-color: transparent;
+  --vp-home-hero-name-background: linear-gradient(120deg, #0079b8 25%, #00c0f3 100%);
+  --vp-home-hero-image-background-image: radial-gradient(circle, rgba(0, 192, 243, 0.25) 0%, transparent 70%);
+  --vp-home-hero-image-filter: blur(44px);
+}
+
+.dark {
+  --vp-c-brand-1: #38bdf8;
+  --vp-c-brand-2: #00c0f3;
+  --vp-c-brand-3: #0079b8;
+  --vp-c-brand-soft: rgba(56, 189, 248, 0.16);
+}
+
+.vp-doc img {
+  border-radius: 8px;
+  border: 1px solid var(--vp-c-divider);
+  box-shadow: 0 8px 24px -10px rgba(0, 27, 46, 0.18);
+  cursor: zoom-in;
+  transition: box-shadow 0.2s ease, border-color 0.2s ease;
+}
+
+.vp-doc img:hover {
+  border-color: var(--vp-c-brand-1);
+  box-shadow: 0 12px 28px -10px rgba(0, 121, 184, 0.24);
+}
+
+.medium-zoom-overlay {
+  z-index: 999 !important;
+}
+
+.medium-zoom-image--opened {
+  z-index: 1000 !important;
+  cursor: zoom-out;
+  border-radius: 6px;
+}
+
+/* Home Hero & Section Vertical Rhythm */
+.VPHome .VPHero.has-image {
+  padding: calc(var(--vp-nav-height) + var(--vp-layout-top-height, 0px) + 28px) 24px 32px;
+}
+
+.VPHome .VPHero.has-image .name {
+  font-size: 2.25rem;
+  line-height: 1.15;
+}
+
+.VPHome .VPHero.has-image .text {
+  font-size: 1.75rem;
+  line-height: 1.22;
+  margin-top: 4px;
+}
+
+.VPHome .VPHero.has-image .tagline {
+  font-size: 0.98rem;
+  line-height: 1.5;
+  padding-top: 10px;
+}
+
+.VPHome .VPHero.has-image .actions {
+  padding-top: 18px;
+}
+
+.VPHome .VPHero.has-image .image {
+  margin: 20px 0 0;
+}
+
+.VPHome .VPHero.has-image .image-container {
+  width: 100%;
+  height: auto;
+  transform: none;
+  display: flex;
+  justify-content: center;
+}
+
+.VPHome .VPHero.has-image .image-src {
+  width: 100%;
+  height: auto;
+  max-width: 100%;
+  max-height: none;
+  border-radius: 10px;
+  border: 1px solid var(--vp-c-divider);
+  box-shadow: 0 16px 38px -12px rgba(0, 27, 46, 0.24);
+  cursor: zoom-in;
+  position: relative;
+  transform: none;
+  left: auto;
+  top: auto;
+}
+
+@media (min-width: 640px) {
+  .VPHome .VPHero.has-image {
+    padding: calc(var(--vp-nav-height) + var(--vp-layout-top-height, 0px) + 36px) 48px 40px;
+  }
+}
+
+@media (min-width: 960px) {
+  .VPHome .VPHero.has-image {
+    padding: calc(var(--vp-nav-height) + var(--vp-layout-top-height, 0px) + 36px) 64px 40px;
+  }
+
+  .VPHome .VPHero.has-image .name {
+    font-size: 2.85rem;
+    line-height: 1.12;
+  }
+
+  .VPHome .VPHero.has-image .text {
+    font-size: 2.25rem;
+    line-height: 1.2;
+    margin-top: 6px;
+  }
+
+  .VPHome .VPHero.has-image .tagline {
+    font-size: 1.05rem;
+    line-height: 1.55;
+    padding-top: 12px;
+    max-width: 560px;
+  }
+
+  .VPHome .VPHero.has-image .actions {
+    padding-top: 22px;
+  }
+
+  .VPHome .VPHero.has-image .container {
+    align-items: center;
+    gap: 40px;
+  }
+
+  .VPHome .VPHero.has-image .main {
+    max-width: 500px;
+    flex-shrink: 0;
+  }
+
+  .VPHome .VPHero.has-image .image {
+    margin: 0;
+    flex: 1 1 auto;
+    display: flex;
+    justify-content: flex-end;
+    align-items: center;
+  }
+
+  .VPHome .VPHero.has-image .image-container {
+    width: 100%;
+    max-width: 620px;
+    height: auto;
+    transform: none;
+    justify-content: flex-end;
+  }
+
+  .VPHome .VPHero.has-image .image-src {
+    max-width: 620px;
+    max-height: none;
+  }
+}
+
+.VPHome .VPFeatures {
+  margin-bottom: 16px;
+}
+
+.VPHome .VPFeature .box {
+  padding: 20px 22px;
+}
+
+.VPHome .VPFeature .icon {
+  width: 38px;
+  height: 38px;
+  border-radius: 8px;
+  margin-bottom: 12px;
+  background-color: var(--vp-c-brand-soft);
+  color: var(--vp-c-brand-1);
+  border: 1px solid var(--vp-c-divider);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.VPHome .VPFeature .icon svg {
+  width: 20px;
+  height: 20px;
+  display: block;
+}
+
+.VPHome .VPFeature .title {
+  font-size: 1rem;
+  line-height: 1.35;
+}
+
+.VPHome .VPFeature .details {
+  padding-top: 6px;
+  font-size: 0.875rem;
+  line-height: 1.55;
+}
+
+.VPHome .VPFeature .link-text {
+  padding-top: 10px;
+}
+
+.VPHome .vp-doc h2 {
+  margin-top: 40px;
+  padding-top: 22px;
+}
+
+.VPHome .vp-doc .custom-block {
+  margin: 18px 0;
+}
+
+/* Home — Console Access & Distributions Grid */
+.nxg-access-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 20px;
+  margin: 18px 0 22px;
+}
+
+.nxg-access-card {
+  background: var(--vp-c-bg-soft);
+  border: 1px solid var(--vp-c-divider);
+  border-radius: 12px;
+  padding: 22px;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.nxg-card-title {
+  font-size: 1.05rem;
+  font-weight: 700;
+  color: var(--vp-c-text-1);
+  line-height: 1.3;
+}
+
+.nxg-card-sub {
+  font-size: 0.86rem;
+  color: var(--vp-c-text-2);
+  margin: -6px 0 2px;
+}
+
+.nxg-kv-list {
+  display: flex;
+  flex-direction: column;
+}
+
+.nxg-kv-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 10px 0;
+  border-bottom: 1px solid var(--vp-c-divider);
+}
+
+.nxg-kv-row:last-child {
+  border-bottom: none;
+  padding-bottom: 2px;
+}
+
+.nxg-kv-label {
+  font-size: 0.86rem;
+  font-weight: 600;
+  color: var(--vp-c-text-2);
+}
+
+.nxg-kv-code {
+  font-family: var(--vp-font-family-mono);
+  font-size: 0.8rem;
+  font-weight: 600;
+  color: var(--vp-c-brand-1);
+  background: var(--vp-c-bg);
+  border: 1px solid var(--vp-c-divider);
+  border-radius: 6px;
+  padding: 3px 8px;
+  white-space: nowrap;
+}
+
+.nxg-pills {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.nxg-pill {
+  font-family: var(--vp-font-family-mono);
+  font-size: 0.76rem;
+  font-weight: 600;
+  color: var(--vp-c-text-1);
+  background: var(--vp-c-bg);
+  border: 1px solid var(--vp-c-divider);
+  border-radius: 6px;
+  padding: 4px 10px;
+}
+
+.nxg-next-steps {
+  font-size: 0.88rem;
+  color: var(--vp-c-text-2);
+}
+
+.nxg-next-steps p {
+  margin: 4px 0 6px;
+  font-weight: 600;
+  color: var(--vp-c-text-1);
+}
+
+.nxg-next-steps ol,
+.nxg-next-steps ul {
+  margin: 0;
+  padding-left: 20px;
+}
+
+.nxg-next-steps li {
+  margin: 4px 0;
+}
+
+@media (max-width: 768px) {
+  .nxg-access-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .nxg-kv-row {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 4px;
+  }
+}

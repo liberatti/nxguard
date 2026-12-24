@@ -1,0 +1,131 @@
+load_module {{BASE_PATH}}/nginx/modules/ngx_http_modsecurity_module.so;
+load_module {{BASE_PATH}}/nginx/modules/ngx_http_ajp_module.so;
+
+user nxguard nxguard;
+pid {{BASE_PATH}}/run/nginx.pid;
+worker_processes {{ NGINX_WORKER_PROCESSES or 'auto' }};
+
+events {
+  worker_connections 1024;
+}
+
+http {
+  server_tokens off;
+  more_clear_headers Server;
+  proxy_hide_header Server;
+
+  merge_slashes on;
+  {%- if config.dns_resolver %}
+  resolver {{ config.dns_resolver }} valid=30s;
+  {%- else %}
+  resolver 127.0.0.11 8.8.8.8 valid=30s ipv6=off;
+  {%- endif %}
+  uninitialized_variable_warn off;
+  lua_package_path "{{BASE_PATH}}/lualib/?.lua;{{BASE_PATH}}/lualib/?/init.lua;{{BASE_PATH}}/lualib/resty/?.lua;{{BASE_PATH}}/luajit/share/lua/5.1/?.lua;{{BASE_PATH}}/luajit/share/lua/5.1/?/init.lua;;";
+  lua_package_cpath "{{BASE_PATH}}/lualib/?.so;{{BASE_PATH}}/luajit/lib/lua/5.1/?.so;;";
+  lua_shared_dict log_buffer 2m;
+  lua_shared_dict ipxa_cache 2m;
+  lua_shared_dict ipxa_locks 512k;
+  lua_shared_dict healthcheck 1m;
+  lua_socket_log_errors off;
+
+  init_by_lua_block {
+    require "cmsgpack"
+  }
+
+  init_worker_by_lua_block {
+    local flush = require "nxguard.core.log_flusher"
+    flush.start("{{BASE_PATH}}", 2)
+
+    local hc = require "resty.upstream.healthcheck"
+    local upstreams = {
+      {%- for u in upstreams %}
+      {%- if u.targets and u.targets|length > 0 %}
+      "{{ u.render_name if u.render_name else u.name }}",
+      {%- endif %}
+      {%- endfor %}
+    }
+    for _, name in ipairs(upstreams) do
+      local ok, err = hc.spawn_checker{
+        shm = "healthcheck",
+        upstream = name,
+        type = "tcp",
+        interval = 5000,
+        timeout = 1000,
+        fall = 3,
+        rise = 1,
+        concurrency = 1
+      }
+      if not ok then
+        ngx.log(ngx.ERR, "failed to spawn health checker for ", name, ": ", err)
+      end
+    end
+  }
+
+  client_body_temp_path {{BASE_PATH}}/temp/client_body;
+  fastcgi_temp_path {{BASE_PATH}}/temp/fastcgi;
+  proxy_temp_path {{BASE_PATH}}/temp/proxy;
+  scgi_temp_path {{BASE_PATH}}/temp/scgi;
+  uwsgi_temp_path {{BASE_PATH}}/temp/uwsgi;
+  ajp_temp_path {{BASE_PATH}}/temp/ajp;
+
+  access_log off;
+  error_log {{BASE_PATH}}/logs/error.log error;
+
+  proxy_intercept_errors off;
+  include mime.types;
+  default_type application/octet-stream;
+  sendfile on;
+  keepalive_timeout 65;
+  large_client_header_buffers 4 16k;
+
+  map $host $missing_domain_match {
+  {%- set seen_domains = [] %}
+  {%- for s in services %}
+  {%- if s.active %}
+  {%- for t in s.sans %}
+  {%- if t and (t|string|trim) %}
+  {%- set clean_t = t|string|trim %}
+  {%- if clean_t|lower not in seen_domains %}
+  {%- set _ = seen_domains.append(clean_t|lower) %}
+    {{ clean_t }} 0;
+  {%- endif %}
+  {%- endif %}
+  {%- endfor %}
+  {%- endif %}
+  {%- endfor %}
+    default 1;
+  }
+
+  map $http_upgrade $connection_upgrade {
+    default upgrade;
+    '' '';
+  }
+
+  map '$scheme:$request_uri' $ssl_upgrade {
+    ~^http:/\.well-known/acme-challenge/ 0;
+    ~^http: 1;
+    default 0;
+  }
+
+  proxy_next_upstream error timeout invalid_header http_500 http_502 http_503 http_504;
+  {% if base_modsec_policy_file %}
+  modsecurity_rules_file {{ base_modsec_policy_file }};
+  {% endif %}
+  include upstreams.conf;
+
+  server {
+    listen 80 default_server;
+    server_name _;
+    return 503;
+  }
+
+  {%- for u in services %}
+  {%- if u.active %}
+  include service-{{ u.render_name if u.render_name else u.name }}.conf;
+  {%- endif %}
+  {%- endfor %}
+
+  limit_req_status 429;
+  error_page 429 = @rate_limited;
+}

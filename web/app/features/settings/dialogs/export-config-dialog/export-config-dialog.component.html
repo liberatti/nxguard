@@ -1,0 +1,83 @@
+<div class="export-dialog-container">
+    <div class="export-dialog-header">
+        <div class="header-title-group">
+            <div class="header-icon-box">
+                <mat-icon>download</mat-icon>
+            </div>
+            <div>
+                <h2 class="dialog-title">{{ 'CONFIG_AUDIT.EXPORT_DIALOG_TITLE' | translate }}</h2>
+                <p class="dialog-subtitle">
+                    {{ 'CONFIG_AUDIT.EXPORT_DIALOG_SUBTITLE' | translate }}
+                    <code class="scn-code">{{ scn }}</code>
+                </p>
+            </div>
+        </div>
+        <button mat-icon-button type="button" (click)="onDismiss()" [disabled]="isDownloading()" class="close-header-btn"
+            [matTooltip]="'ACTIONS.CLOSE' | translate">
+            <mat-icon>close</mat-icon>
+        </button>
+    </div>
+
+    @if (isLoadingSummary() || isDownloading()) {
+        <mat-progress-bar mode="indeterminate"></mat-progress-bar>
+    }
+
+    <mat-dialog-content class="export-dialog-content">
+        <div class="section-label">{{ 'CONFIG_AUDIT.EXPORT_MODE_LABEL' | translate }}</div>
+
+        <mat-radio-group class="mode-radio-group" [ngModel]="mode()" (ngModelChange)="mode.set($event)"
+            [disabled]="isDownloading()">
+            <label class="mode-option-card" [class.selected]="mode() === 'basic'">
+                <mat-radio-button value="basic" color="primary"></mat-radio-button>
+                <div class="mode-option-body">
+                    <div class="mode-option-title">{{ 'CONFIG_AUDIT.EXPORT_MODE_BASIC_TITLE' | translate }}</div>
+                    <div class="mode-option-desc">{{ 'CONFIG_AUDIT.EXPORT_MODE_BASIC_DESC' | translate }}</div>
+                </div>
+            </label>
+
+            <label class="mode-option-card" [class.selected]="mode() === 'with_data'">
+                <mat-radio-button value="with_data" color="primary"></mat-radio-button>
+                <div class="mode-option-body">
+                    <div class="mode-option-title">{{ 'CONFIG_AUDIT.EXPORT_MODE_WITH_DATA_TITLE' | translate }}</div>
+                    <div class="mode-option-desc">{{ 'CONFIG_AUDIT.EXPORT_MODE_WITH_DATA_DESC' | translate }}</div>
+                </div>
+            </label>
+        </mat-radio-group>
+
+        <div class="summary-header">
+            <span class="section-label">{{ 'CONFIG_AUDIT.EXPORT_SUMMARY_TITLE' | translate }}</span>
+        </div>
+
+        <div class="summary-grid">
+            @for (stat of stats(); track stat.key) {
+                <div class="summary-card">
+                    <div class="summary-card-icon">
+                        <mat-icon>{{ stat.icon }}</mat-icon>
+                    </div>
+                    <div class="summary-card-info">
+                        <span class="summary-card-label">{{ stat.labelKey | translate }}</span>
+                        <div class="summary-card-values">
+                            <span class="summary-count">{{ stat.count }}</span>
+                            @if (stat.subCount !== undefined && stat.subLabelKey) {
+                                <span class="summary-subcount">
+                                    ({{ stat.subCount }} {{ stat.subLabelKey | translate }})
+                                </span>
+                            }
+                        </div>
+                    </div>
+                </div>
+            }
+        </div>
+    </mat-dialog-content>
+
+    <mat-dialog-actions align="end" class="dialog-actions">
+        <button mat-stroked-button type="button" (click)="onDismiss()" [disabled]="isDownloading()">
+            {{ 'ACTIONS.CANCEL' | translate }}
+        </button>
+        <button mat-flat-button color="primary" type="button" (click)="onDownload()"
+            [disabled]="isLoadingSummary() || isDownloading()">
+            <mat-icon>{{ isDownloading() ? 'hourglass_top' : 'download' }}</mat-icon>
+            <span>{{ 'CONFIG_AUDIT.DOWNLOAD_JSON' | translate }}</span>
+        </button>
+    </mat-dialog-actions>
+</div>

@@ -1,0 +1,1483 @@
+:root {
+    /* -------------------------------------------------------------------------- */
+    /* 1. Modern Color Palette                                                    */
+    /* -------------------------------------------------------------------------- */
+    --primary: #2563eb;         /* Modern Blue */
+    --primary-alt: #1d4ed8;     /* Deep Blue Hover */
+    --secondary: #7c3aed;       /* Modern Purple */
+    --secondary-alt: #6d28d9;
+    
+    /* Semantic Colors */
+    --success: #10b981;
+    --warning: #f59e0b;
+    --error: #e11d48;
+    --info: #0ea5e9;
+    --critical: #dc2626;
+
+    /* -------------------------------------------------------------------------- */
+    /* 2. Clean Backgrounds & Surfaces                                            */
+    /* -------------------------------------------------------------------------- */
+    --bg-main: #f8fafc;
+    --bg-darker: #f1f5f9;
+    --surface: #ffffff;
+    
+    /* Borders & Interaction */
+    --border-dim: #e2e8f0;
+    --border-bright: #cbd5e1;
+    --shadow-premium: 0 4px 20px rgba(0, 0, 0, 0.05);
+    
+    /* -------------------------------------------------------------------------- */
+    /* 3. Typography & Font Size Tokens                                           */
+    /* -------------------------------------------------------------------------- */
+    --font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+    --font-mono: 'JetBrains Mono', 'SFMono-Regular', Consolas, 'Liberation Mono', Menlo, monospace;
+    
+    --text-main: #0f172a;       /* Slate 900 */
+    --text-dim: #475569;        /* Slate 600 */
+    --text-muted: #94a3b8;      /* Slate 400 */
+
+    /* Standardized UX Font Size Scale */
+    --font-size-2xs: 0.6875rem; /* 11px - micro labels, badges */
+    --font-size-xs: 0.75rem;    /* 12px - table headers, captions, stat labels */
+    --font-size-sm: 0.8125rem;  /* 13px - chips, badges, descriptions, hints */
+    --font-size-base: 0.875rem; /* 14px - body text, table cells, inputs, buttons */
+    --font-size-md: 0.9375rem;  /* 15px - section subheads, list titles */
+    --font-size-lg: 1.125rem;   /* 18px - modal dialog titles, section titles */
+    --font-size-xl: 1.25rem;    /* 20px - page card titles */
+    --font-size-2xl: 1.5rem;    /* 24px - main page titles */
+    --font-size-3xl: 2.25rem;   /* 36px - stat counters */
+
+    /* -------------------------------------------------------------------------- */
+    /* 4. Component Tokens                                                        */
+    /* -------------------------------------------------------------------------- */
+    --card-radius: 12px;
+    --btn-radius: 8px;
+    --transition: 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+
+    /* Backward Compatibility Aliases */
+    --primary-color: var(--primary);
+    --accent-color: var(--secondary);
+    --background-color: var(--bg-main);
+    --sidebar-background: #ffffff;
+    --surface-color: #ffffff;
+    --surface-border: var(--border-dim);
+    --glass-border: var(--border-dim);
+    --text-color: var(--text-main);
+    --text-secondary-color: var(--text-dim);
+    --warn-color: var(--error);
+    --warning-color: var(--warning);
+    --passed-color: var(--success);
+    --critical-color: var(--critical);
+}
+
+/* Base Reset & Variables */
+html, body {
+    background-color: var(--bg-main) !important;
+    color: var(--text-main) !important;
+    font-family: var(--font-family);
+    font-size: var(--font-size-base);
+    line-height: 1.5;
+}
+
+/* Material Toolbar & Sidenav */
+.mat-toolbar.mat-primary,
+.navbar {
+    background: #ffffff !important;
+    border-bottom: 1px solid var(--border-dim) !important;
+    color: var(--text-main) !important;
+    font-size: var(--font-size-lg) !important;
+}
+
+.mat-sidenav,
+.sidenav {
+    background-color: #ffffff !important;
+    border-right: 1px solid var(--border-dim) !important;
+    overflow: hidden !important;
+}
+
+.mat-sidenav .mat-drawer-inner-container,
+.sidenav .mat-drawer-inner-container {
+    overflow: hidden !important;
+}
+
+/* Cards Standardization */
+.mat-mdc-card {
+    background: #ffffff !important;
+    border: 1px solid var(--border-dim) !important;
+    border-radius: var(--card-radius) !important;
+    box-shadow: var(--shadow-premium) !important;
+    box-sizing: border-box !important;
+    overflow: hidden;
+}
+
+.mat-mdc-card-header {
+    display: flex !important;
+    flex-direction: row !important;
+    align-items: center !important;
+    justify-content: space-between !important;
+    width: 100% !important;
+    max-width: 100% !important;
+    box-sizing: border-box !important;
+    padding: 16px 20px !important;
+    border-bottom: 1px solid var(--border-dim);
+    margin: 0 !important;
+    gap: 16px !important;
+}
+
+.mat-mdc-card-header .mat-mdc-card-header-text,
+.mat-mdc-card-header-text {
+    flex: 1 1 auto !important;
+    width: auto !important;
+    min-width: 0 !important;
+    margin: 0 !important;
+    padding: 0 !important;
+}
+
+.mat-mdc-card-title {
+    font-size: var(--font-size-xl) !important;
+    font-weight: 700 !important;
+    color: var(--text-main) !important;
+    letter-spacing: -0.2px !important;
+    line-height: 1.3 !important;
+    margin: 0 !important;
+}
+
+.title-with-icon {
+    display: inline-flex !important;
+    align-items: center !important;
+    gap: 8px !important;
+}
+
+.title-icon {
+    font-size: 22px !important;
+    width: 22px !important;
+    height: 22px !important;
+    color: var(--primary) !important;
+    vertical-align: middle !important;
+    flex-shrink: 0 !important;
+}
+
+.mat-mdc-card-subtitle {
+    font-size: var(--font-size-sm) !important;
+    font-weight: 400 !important;
+    color: var(--text-dim) !important;
+    line-height: 1.4 !important;
+    margin-top: 2px !important;
+}
+
+.mat-mdc-card-content {
+    box-sizing: border-box !important;
+    padding: 16px 20px !important;
+    width: 100% !important;
+    max-width: 100% !important;
+    overflow-x: auto;
+    overflow-y: hidden;
+    font-size: var(--font-size-base);
+}
+
+.sidenav-content .mat-mdc-tab-body.mat-mdc-tab-body-active,
+.sidenav-content .mat-mdc-tab-body-content {
+    overflow-y: hidden !important;
+}
+
+.mat-mdc-card-content:has(> table),
+.mat-mdc-card-content:has(> .table-responsive-container) {
+    padding: 0 !important;
+}
+
+.mat-mdc-card-header .align-right,
+.mat-mdc-card-header mat-card-actions,
+.mat-mdc-card-header .mat-mdc-card-actions {
+    display: inline-flex !important;
+    flex-direction: row !important;
+    align-items: center !important;
+    justify-content: flex-end !important;
+    gap: 12px !important;
+    margin: 0 0 0 auto !important;
+    padding: 0 !important;
+    min-height: 38px !important;
+    flex: 0 0 auto !important;
+    box-sizing: border-box !important;
+}
+
+.mat-mdc-card-header mat-card-actions .mat-mdc-button-base,
+.mat-mdc-card-header .align-right .mat-mdc-button-base {
+    margin: 0 !important;
+    height: 38px !important;
+    min-height: 38px !important;
+    display: inline-flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    vertical-align: middle !important;
+}
+
+.mat-mdc-card-header .search-filter-field,
+.mat-mdc-card-header .upstream-search-field,
+.mat-mdc-card-header .sensor-search-field,
+.mat-mdc-card-header mat-card-actions .mat-mdc-form-field,
+.rules-toolbar-actions .rules-search-field {
+    width: 280px !important;
+    max-width: 320px !important;
+    margin: 0 !important;
+    height: 38px !important;
+    min-height: 38px !important;
+    max-height: 38px !important;
+    display: inline-flex !important;
+    align-items: center !important;
+    vertical-align: middle !important;
+}
+
+.mat-mdc-card-header .search-filter-field .mat-mdc-text-field-wrapper,
+.mat-mdc-card-header .upstream-search-field .mat-mdc-text-field-wrapper,
+.mat-mdc-card-header .sensor-search-field .mat-mdc-text-field-wrapper,
+.mat-mdc-card-header mat-card-actions .mat-mdc-form-field .mat-mdc-text-field-wrapper,
+.rules-toolbar-actions .rules-search-field .mat-mdc-text-field-wrapper {
+    height: 38px !important;
+    min-height: 38px !important;
+    max-height: 38px !important;
+    padding-top: 0 !important;
+    padding-bottom: 0 !important;
+    box-sizing: border-box !important;
+    display: flex !important;
+    align-items: center !important;
+}
+
+.mat-mdc-card-header .search-filter-field .mat-mdc-form-field-flex,
+.mat-mdc-card-header .upstream-search-field .mat-mdc-form-field-flex,
+.mat-mdc-card-header .sensor-search-field .mat-mdc-form-field-flex,
+.mat-mdc-card-header mat-card-actions .mat-mdc-form-field .mat-mdc-form-field-flex,
+.rules-toolbar-actions .rules-search-field .mat-mdc-form-field-flex {
+    height: 38px !important;
+    align-items: center !important;
+}
+
+.mat-mdc-card-header .search-filter-field .mat-mdc-form-field-infix,
+.mat-mdc-card-header .upstream-search-field .mat-mdc-form-field-infix,
+.mat-mdc-card-header .sensor-search-field .mat-mdc-form-field-infix,
+.mat-mdc-card-header mat-card-actions .mat-mdc-form-field .mat-mdc-form-field-infix,
+.rules-toolbar-actions .rules-search-field .mat-mdc-form-field-infix {
+    height: 38px !important;
+    min-height: 38px !important;
+    padding-top: 0 !important;
+    padding-bottom: 0 !important;
+    display: flex !important;
+    align-items: center !important;
+}
+
+.mat-mdc-card-header .search-filter-field .mat-mdc-form-field-subscript-wrapper,
+.mat-mdc-card-header .upstream-search-field .mat-mdc-form-field-subscript-wrapper,
+.mat-mdc-card-header .sensor-search-field .mat-mdc-form-field-subscript-wrapper,
+.mat-mdc-card-header mat-card-actions .mat-mdc-form-field .mat-mdc-form-field-subscript-wrapper,
+.rules-toolbar-actions .rules-search-field .mat-mdc-form-field-subscript-wrapper {
+    display: none !important;
+    height: 0 !important;
+    margin: 0 !important;
+    padding: 0 !important;
+}
+
+/* Sub-cards / Nested Cards */
+.mat-mdc-card .mat-mdc-card {
+    box-shadow: none !important;
+    background: #f8fafc !important;
+}
+
+.mat-mdc-card .mat-mdc-card .mat-mdc-card-header {
+    padding: 12px 14px !important;
+}
+
+.mat-mdc-card .mat-mdc-card .mat-mdc-card-title {
+    font-size: var(--font-size-md) !important;
+    font-weight: 600 !important;
+}
+
+.mat-mdc-card .mat-mdc-card .mat-mdc-card-content {
+    padding: 12px 14px !important;
+}
+
+/* -------------------------------------------------------------------------- */
+/* Buttons Standardization (Solid & Beautiful)                                */
+/* -------------------------------------------------------------------------- */
+.mat-mdc-button, 
+.mat-mdc-raised-button, 
+.mat-mdc-flat-button, 
+.mat-mdc-stroked-button {
+    border-radius: var(--btn-radius, 8px) !important;
+    font-weight: 600 !important;
+    text-transform: none !important;
+    letter-spacing: 0.1px !important;
+    font-size: var(--font-size-base, 0.875rem) !important;
+    height: 38px !important;
+    min-height: 38px !important;
+    padding: 0 16px !important;
+    line-height: 36px !important;
+    transition: all var(--transition) !important;
+    box-sizing: border-box !important;
+}
+
+.mat-mdc-button mat-icon, 
+.mat-mdc-raised-button mat-icon, 
+.mat-mdc-flat-button mat-icon, 
+.mat-mdc-stroked-button mat-icon {
+    font-size: 18px !important;
+    width: 18px !important;
+    height: 18px !important;
+    line-height: 18px !important;
+    margin-right: 6px !important;
+}
+
+/* Primary Solid Button */
+.mat-mdc-flat-button.mat-primary,
+.mat-mdc-raised-button.mat-primary {
+    background: #2563eb !important;
+    color: #ffffff !important;
+    border: 1px solid rgba(255, 255, 255, 0.15) !important;
+    box-shadow: 0 2px 6px rgba(37, 99, 235, 0.25), 0 1px 2px rgba(0, 0, 0, 0.05) !important;
+
+    &:hover {
+        background: #1d4ed8 !important;
+        box-shadow: 0 4px 12px rgba(37, 99, 235, 0.35) !important;
+        transform: translateY(-1px);
+    }
+
+    &:active {
+        transform: translateY(0);
+        box-shadow: 0 1px 3px rgba(37, 99, 235, 0.2) !important;
+    }
+}
+
+/* Warn Solid Button */
+.mat-mdc-flat-button.mat-warn,
+.mat-mdc-raised-button.mat-warn {
+    background: #e11d48 !important;
+    color: #ffffff !important;
+    border: 1px solid rgba(255, 255, 255, 0.15) !important;
+    box-shadow: 0 2px 6px rgba(225, 29, 72, 0.25) !important;
+
+    &:hover {
+        background: #be123c !important;
+        box-shadow: 0 4px 12px rgba(225, 29, 72, 0.35) !important;
+        transform: translateY(-1px);
+    }
+}
+
+/* Stroked Button */
+.mat-mdc-stroked-button {
+    background: #ffffff !important;
+    border: 1.5px solid var(--border-bright, #cbd5e1) !important;
+    color: var(--text-dim, #334155) !important;
+    box-shadow: 0 1px 2px rgba(0, 0, 0, 0.03) !important;
+
+    &:hover {
+        background: #f1f5f9 !important;
+        border-color: #94a3b8 !important;
+        color: var(--text-main, #0f172a) !important;
+    }
+}
+
+/* Mini FAB & Action Buttons */
+.mat-mdc-mini-fab, .mat-mdc-fab {
+    background-color: #f1f5f9 !important;
+    color: var(--text-dim) !important;
+    box-shadow: 0 2px 6px rgba(0, 0, 0, 0.08) !important;
+    transition: all var(--transition) !important;
+}
+
+.mat-mdc-mini-fab:hover, .mat-mdc-fab:hover {
+    background-color: #e2e8f0 !important;
+    color: var(--text-main) !important;
+    transform: translateY(-1px);
+}
+
+.mat-mdc-mini-fab.mat-primary, .mat-mdc-fab.mat-primary {
+    background-color: #2563eb !important;
+    color: #ffffff !important;
+}
+
+.mat-mdc-mini-fab.mat-warn, .mat-mdc-fab.mat-warn {
+    background-color: #e11d48 !important;
+    color: #ffffff !important;
+}
+
+.bottom-actions,
+mat-card-actions[align="end"] {
+    display: flex !important;
+    justify-content: flex-end !important;
+    align-items: center !important;
+    gap: 12px !important;
+    padding: 14px 20px !important;
+    background: #f8fafc !important;
+    border-top: 1px solid var(--border-dim) !important;
+}
+
+/* Tables (Compact & High-Density) */
+.table-responsive-container {
+    width: 100%;
+    max-width: 100%;
+    overflow-x: auto;
+    overflow-y: hidden;
+    box-sizing: border-box;
+    display: block;
+}
+
+.mat-mdc-table,
+.custom-table,
+.trn-table,
+.upstream-table,
+.sensor-table,
+.threat-table,
+.premium-table,
+.audit-table {
+    background: transparent !important;
+    color: var(--text-main) !important;
+    width: 100% !important;
+    max-width: 100% !important;
+    box-sizing: border-box !important;
+}
+
+/* Standard Table Rows (Market UX Standard: 42px header, 48px rows) */
+.mat-mdc-table .mat-mdc-header-row,
+.mat-mdc-header-row {
+    min-height: 42px !important;
+    height: 42px !important;
+}
+
+.mat-mdc-table .mat-mdc-row,
+.mat-mdc-row {
+    min-height: 48px !important;
+    height: auto !important;
+}
+
+.mat-mdc-table .mat-mdc-footer-row,
+.mat-mdc-footer-row {
+    min-height: 40px !important;
+    height: 40px !important;
+}
+
+th.mat-mdc-header-cell {
+    background: #f8fafc !important;
+    color: var(--text-dim) !important;
+    font-size: var(--font-size-2xs, 0.6875rem) !important;
+    font-weight: 700 !important;
+    letter-spacing: 0.5px;
+    text-transform: uppercase;
+    border-bottom: 1px solid var(--border-dim) !important;
+    padding: 8px 16px !important;
+    box-sizing: border-box;
+    height: 42px !important;
+}
+
+td.mat-mdc-cell {
+    color: var(--text-main) !important;
+    border-bottom: 1px solid var(--border-dim) !important;
+    padding: 10px 16px !important;
+    font-size: var(--font-size-sm, 0.8125rem) !important;
+    box-sizing: border-box;
+    vertical-align: middle !important;
+}
+
+th.mat-mdc-header-cell:first-of-type,
+td.mat-mdc-cell:first-of-type {
+    padding-left: 20px !important;
+}
+
+th.mat-mdc-header-cell:last-of-type,
+td.mat-mdc-cell:last-of-type {
+    padding-right: 20px !important;
+}
+
+.mat-mdc-row:hover {
+    background-color: rgba(37, 99, 235, 0.03) !important;
+}
+
+th.mat-mdc-header-cell.text-right, 
+td.mat-mdc-cell.text-right, 
+th.text-right, 
+td.text-right {
+    text-align: right !important;
+    padding-right: 20px !important;
+}
+
+td.mat-mdc-cell.text-right {
+    display: table-cell !important;
+    text-align: right !important;
+}
+
+td.mat-mdc-cell.text-right .table-cell-actions, 
+td.mat-mdc-cell.text-right .toggle-container {
+    display: inline-flex !important;
+    justify-content: flex-end !important;
+    align-items: center !important;
+    gap: 6px !important;
+}
+
+td.mat-mdc-cell .mat-mdc-icon-button,
+.action-menu-btn {
+    width: 32px !important;
+    height: 32px !important;
+    padding: 0 !important;
+    line-height: 32px !important;
+    border-radius: 6px !important;
+    color: var(--text-muted, #94a3b8) !important;
+    transition: all 0.15s ease !important;
+}
+
+td.mat-mdc-cell .mat-mdc-icon-button:hover,
+.action-menu-btn:hover {
+    background-color: var(--bg-darker, #f1f5f9) !important;
+    color: var(--text-main, #0f172a) !important;
+}
+
+td.mat-mdc-cell .mat-mdc-icon-button mat-icon,
+td.mat-mdc-cell .mat-mdc-icon-button .mat-icon,
+.action-menu-btn mat-icon {
+    font-size: 18px !important;
+    width: 18px !important;
+    height: 18px !important;
+    line-height: 18px !important;
+}
+
+/* Paginator */
+.mat-mdc-paginator {
+    background: #ffffff !important;
+    color: var(--text-dim) !important;
+    border-top: 1px solid var(--border-dim) !important;
+    box-sizing: border-box !important;
+    width: 100% !important;
+    overflow: hidden;
+}
+
+.mat-mdc-paginator-container {
+    padding: 0 20px !important;
+    justify-content: flex-end !important;
+    min-height: 42px !important;
+    height: 42px !important;
+    box-sizing: border-box !important;
+}
+
+.mat-mdc-paginator-page-size-label,
+.mat-mdc-paginator-range-label {
+    color: var(--text-dim) !important;
+    font-size: var(--font-size-xs, 0.75rem) !important;
+}
+
+.mat-mdc-paginator .mat-mdc-select-value {
+    color: var(--text-main) !important;
+    font-size: var(--font-size-xs, 0.75rem) !important;
+}
+
+.mat-mdc-paginator .mat-mdc-select-arrow {
+    color: var(--text-dim) !important;
+    width: 14px !important;
+    height: 14px !important;
+}
+
+.mat-mdc-paginator .mat-mdc-icon-button {
+    color: var(--text-dim) !important;
+    width: 26px !important;
+    height: 26px !important;
+    padding: 0 !important;
+    line-height: 26px !important;
+    --mat-icon-button-touch-target-size: 36px;
+    --mdc-icon-button-state-layer-size: 32px;
+}
+
+.mat-mdc-paginator .mat-mdc-icon-button .mat-mdc-button-touch-target {
+    width: 36px !important;
+    height: 36px !important;
+}
+
+.mat-mdc-paginator .mat-mdc-icon-button mat-icon {
+    font-size: 18px !important;
+    width: 18px !important;
+    height: 18px !important;
+}
+
+.mat-mdc-paginator .mat-mdc-icon-button[disabled] {
+    color: var(--text-muted) !important;
+    opacity: 0.35 !important;
+}
+
+.mat-mdc-paginator .mat-mdc-text-field-wrapper {
+    background-color: #f8fafc !important;
+    border-radius: 4px !important;
+    height: 26px !important;
+    min-height: 26px !important;
+}
+
+/* Dialogs */
+.mat-mdc-dialog-container .mdc-dialog__surface {
+    border-radius: var(--card-radius) !important;
+    background: #ffffff !important;
+    box-shadow: 0 20px 40px rgba(0, 0, 0, 0.15) !important;
+    overflow: hidden !important;
+}
+
+.mat-mdc-dialog-title,
+.dialog-title {
+    font-size: var(--font-size-lg) !important;
+    font-weight: 700 !important;
+    color: var(--text-main) !important;
+    padding: 12px 18px !important;
+    margin: 0 !important;
+    border-bottom: 1px solid var(--border-dim);
+}
+
+/* Shared Dialog Header Alignment */
+.mat-mdc-dialog-container .dialog-header,
+.mat-mdc-dialog-container [class*="-dialog-header"] {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 16px;
+    padding: 16px 20px 14px 20px;
+    border-bottom: 1px solid var(--border-dim);
+    box-sizing: border-box;
+}
+
+.mat-mdc-dialog-container .dialog-header .header-left,
+.mat-mdc-dialog-container [class*="-dialog-header"] .header-left,
+.mat-mdc-dialog-container [class*="-dialog-header"] .header-main-group,
+.mat-mdc-dialog-container [class*="-dialog-header"] .header-title-group {
+    flex: 1;
+    min-width: 0;
+}
+
+.mat-mdc-dialog-container .dialog-header .header-right,
+.mat-mdc-dialog-container [class*="-dialog-header"] .header-right,
+.mat-mdc-dialog-container [class*="-dialog-header"] .header-actions {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    flex-shrink: 0;
+}
+
+.mat-mdc-dialog-container .dialog-header .mat-mdc-dialog-title,
+.mat-mdc-dialog-container .dialog-header .dialog-title,
+.mat-mdc-dialog-container [class*="-dialog-header"] .mat-mdc-dialog-title,
+.mat-mdc-dialog-container [class*="-dialog-header"] .dialog-title,
+.mat-mdc-dialog-container [class*="-dialog-header"] .brand-title {
+    margin: 0 !important;
+    padding: 0 !important;
+    border-bottom: none !important;
+    font-size: var(--font-size-lg) !important;
+    font-weight: 700 !important;
+    line-height: 1.25 !important;
+    color: var(--text-main) !important;
+}
+
+.mat-mdc-dialog-container .dialog-header .mat-mdc-dialog-title::before,
+.mat-mdc-dialog-container [class*="-dialog-header"] .mat-mdc-dialog-title::before {
+    display: none !important;
+    content: none !important;
+}
+
+.mat-mdc-dialog-container .dialog-header .dialog-subtitle,
+.mat-mdc-dialog-container [class*="-dialog-header"] .dialog-subtitle {
+    margin: 2px 0 0;
+    font-size: var(--font-size-xs);
+    line-height: 1.35;
+    color: var(--text-dim);
+}
+
+:host-context(.dark-theme) .mat-mdc-dialog-container .dialog-header,
+:host-context([data-theme="dark"]) .mat-mdc-dialog-container .dialog-header,
+.dark-theme .mat-mdc-dialog-container .dialog-header,
+[data-theme="dark"] .mat-mdc-dialog-container .dialog-header,
+:host-context(.dark-theme) .mat-mdc-dialog-container [class*="-dialog-header"],
+:host-context([data-theme="dark"]) .mat-mdc-dialog-container [class*="-dialog-header"],
+.dark-theme .mat-mdc-dialog-container [class*="-dialog-header"],
+[data-theme="dark"] .mat-mdc-dialog-container [class*="-dialog-header"] {
+    border-bottom-color: rgba(255, 255, 255, 0.1);
+}
+
+.mat-mdc-dialog-content {
+    padding: 12px 18px !important;
+    margin: 0 !important;
+    max-height: 75vh !important;
+    font-size: var(--font-size-sm) !important;
+}
+
+.mat-mdc-dialog-actions,
+.dialog-actions {
+    display: flex !important;
+    justify-content: flex-end !important;
+    align-items: center !important;
+    padding: 8px 18px !important;
+    margin: 0 !important;
+    border-top: 1px solid var(--border-dim);
+    background: #f8fafc;
+    gap: 8px !important;
+    box-sizing: border-box;
+    width: 100%;
+}
+
+:host-context(.dark-theme) .mat-mdc-dialog-actions,
+:host-context([data-theme="dark"]) .mat-mdc-dialog-actions,
+.dark-theme .mat-mdc-dialog-actions,
+[data-theme="dark"] .mat-mdc-dialog-actions,
+:host-context(.dark-theme) .dialog-actions,
+:host-context([data-theme="dark"]) .dialog-actions,
+.dark-theme .dialog-actions,
+[data-theme="dark"] .dialog-actions {
+    background: #1e293b !important;
+    border-color: rgba(255, 255, 255, 0.1) !important;
+}
+
+/* Dialog Header Close & Action Buttons */
+.mat-mdc-dialog-container .btn-header-close,
+.mat-mdc-dialog-container .close-header-btn,
+.mat-mdc-dialog-container .close-btn,
+.mat-mdc-dialog-container .btn-close,
+.mat-mdc-dialog-container [id*="btn-close-"],
+.mat-mdc-dialog-container .dialog-header button[mat-icon-button],
+.mat-mdc-dialog-container [class*="-dialog-header"] button[mat-icon-button],
+.mat-mdc-dialog-container .header-actions button[mat-icon-button],
+.btn-header-close,
+.close-header-btn,
+.close-btn,
+.btn-close {
+    --mdc-icon-button-state-layer-size: 32px !important;
+    --mat-icon-button-state-layer-size: 32px !important;
+    --mat-icon-button-touch-target-size: 32px !important;
+    width: 32px !important;
+    height: 32px !important;
+    min-width: 32px !important;
+    min-height: 32px !important;
+    max-width: 32px !important;
+    max-height: 32px !important;
+    padding: 0 !important;
+    margin: 0 !important;
+    box-sizing: border-box !important;
+    display: inline-flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    position: relative !important;
+    border-radius: 50% !important;
+    flex-shrink: 0 !important;
+    line-height: 1 !important;
+    color: var(--text-muted, #94a3b8) !important;
+    background: transparent !important;
+    transition: background-color 0.15s ease, color 0.15s ease !important;
+}
+
+.mat-mdc-dialog-container .btn-header-close:hover,
+.mat-mdc-dialog-container .close-header-btn:hover,
+.mat-mdc-dialog-container .close-btn:hover,
+.mat-mdc-dialog-container .btn-close:hover,
+.mat-mdc-dialog-container [id*="btn-close-"]:hover,
+.mat-mdc-dialog-container .dialog-header button[mat-icon-button]:hover,
+.mat-mdc-dialog-container [class*="-dialog-header"] button[mat-icon-button]:hover,
+.mat-mdc-dialog-container .header-actions button[mat-icon-button]:hover,
+.btn-header-close:hover,
+.close-header-btn:hover,
+.close-btn:hover,
+.btn-close:hover {
+    color: var(--text-main, #0f172a) !important;
+    background-color: var(--bg-darker, #f1f5f9) !important;
+}
+
+:host-context(.dark-theme) .mat-mdc-dialog-container .btn-header-close:hover,
+:host-context([data-theme="dark"]) .mat-mdc-dialog-container .btn-header-close:hover,
+[data-theme="dark"] .mat-mdc-dialog-container .btn-header-close:hover,
+[data-theme="dark"] .mat-mdc-dialog-container .close-header-btn:hover,
+[data-theme="dark"] .mat-mdc-dialog-container .close-btn:hover,
+[data-theme="dark"] .mat-mdc-dialog-container .btn-close:hover,
+[data-theme="dark"] .mat-mdc-dialog-container [id*="btn-close-"]:hover,
+[data-theme="dark"] .mat-mdc-dialog-container .dialog-header button[mat-icon-button]:hover,
+[data-theme="dark"] .mat-mdc-dialog-container [class*="-dialog-header"] button[mat-icon-button]:hover,
+[data-theme="dark"] .mat-mdc-dialog-container .header-actions button[mat-icon-button]:hover,
+[data-theme="dark"] .btn-header-close:hover,
+[data-theme="dark"] .close-header-btn:hover,
+[data-theme="dark"] .close-btn:hover,
+[data-theme="dark"] .btn-close:hover {
+    color: #f8fafc !important;
+    background-color: rgba(255, 255, 255, 0.08) !important;
+}
+
+.mat-mdc-dialog-container .btn-header-close mat-icon,
+.mat-mdc-dialog-container .close-header-btn mat-icon,
+.mat-mdc-dialog-container .close-btn mat-icon,
+.mat-mdc-dialog-container .btn-close mat-icon,
+.mat-mdc-dialog-container [id*="btn-close-"] mat-icon,
+.mat-mdc-dialog-container .dialog-header button[mat-icon-button] mat-icon,
+.mat-mdc-dialog-container [class*="-dialog-header"] button[mat-icon-button] mat-icon,
+.mat-mdc-dialog-container .header-actions button[mat-icon-button] mat-icon,
+.btn-header-close mat-icon,
+.close-header-btn mat-icon,
+.close-btn mat-icon,
+.btn-close mat-icon {
+    font-size: 20px !important;
+    width: 20px !important;
+    height: 20px !important;
+    line-height: 20px !important;
+    display: flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    margin: 0 !important;
+    padding: 0 !important;
+}
+
+.mat-mdc-dialog-container .btn-header-close .mat-mdc-button-persistent-ripple,
+.mat-mdc-dialog-container .close-header-btn .mat-mdc-button-persistent-ripple,
+.mat-mdc-dialog-container .close-btn .mat-mdc-button-persistent-ripple,
+.mat-mdc-dialog-container .btn-close .mat-mdc-button-persistent-ripple,
+.mat-mdc-dialog-container [id*="btn-close-"] .mat-mdc-button-persistent-ripple,
+.mat-mdc-dialog-container .dialog-header button[mat-icon-button] .mat-mdc-button-persistent-ripple,
+.mat-mdc-dialog-container [class*="-dialog-header"] button[mat-icon-button] .mat-mdc-button-persistent-ripple,
+.mat-mdc-dialog-container .header-actions button[mat-icon-button] .mat-mdc-button-persistent-ripple,
+.btn-header-close .mat-mdc-button-persistent-ripple,
+.close-header-btn .mat-mdc-button-persistent-ripple,
+.close-btn .mat-mdc-button-persistent-ripple,
+.btn-close .mat-mdc-button-persistent-ripple,
+.mat-mdc-dialog-container .btn-header-close .mat-mdc-button-ripple,
+.mat-mdc-dialog-container .close-header-btn .mat-mdc-button-ripple,
+.mat-mdc-dialog-container .close-btn .mat-mdc-button-ripple,
+.mat-mdc-dialog-container .btn-close .mat-mdc-button-ripple,
+.mat-mdc-dialog-container [id*="btn-close-"] .mat-mdc-button-ripple,
+.mat-mdc-dialog-container .dialog-header button[mat-icon-button] .mat-mdc-button-ripple,
+.mat-mdc-dialog-container [class*="-dialog-header"] button[mat-icon-button] .mat-mdc-button-ripple,
+.mat-mdc-dialog-container .header-actions button[mat-icon-button] .mat-mdc-button-ripple,
+.btn-header-close .mat-mdc-button-ripple,
+.close-header-btn .mat-mdc-button-ripple,
+.close-btn .mat-mdc-button-ripple,
+.btn-close .mat-mdc-button-ripple,
+.mat-mdc-dialog-container .btn-header-close .mat-focus-indicator,
+.mat-mdc-dialog-container .close-header-btn .mat-focus-indicator,
+.mat-mdc-dialog-container .close-btn .mat-focus-indicator,
+.mat-mdc-dialog-container .btn-close .mat-focus-indicator,
+.mat-mdc-dialog-container [id*="btn-close-"] .mat-focus-indicator,
+.mat-mdc-dialog-container .dialog-header button[mat-icon-button] .mat-focus-indicator,
+.mat-mdc-dialog-container [class*="-dialog-header"] button[mat-icon-button] .mat-focus-indicator,
+.mat-mdc-dialog-container .header-actions button[mat-icon-button] .mat-focus-indicator,
+.btn-header-close .mat-focus-indicator,
+.close-header-btn .mat-focus-indicator,
+.close-btn .mat-focus-indicator,
+.btn-close .mat-focus-indicator {
+    border-radius: 50% !important;
+    top: 0 !important;
+    left: 0 !important;
+    right: 0 !important;
+    bottom: 0 !important;
+    width: 100% !important;
+    height: 100% !important;
+}
+
+.mat-mdc-dialog-container .btn-header-close .mat-mdc-button-touch-target,
+.mat-mdc-dialog-container .close-header-btn .mat-mdc-button-touch-target,
+.mat-mdc-dialog-container .close-btn .mat-mdc-button-touch-target,
+.mat-mdc-dialog-container .btn-close .mat-mdc-button-touch-target,
+.mat-mdc-dialog-container [id*="btn-close-"] .mat-mdc-button-touch-target,
+.mat-mdc-dialog-container .dialog-header button[mat-icon-button] .mat-mdc-button-touch-target,
+.mat-mdc-dialog-container [class*="-dialog-header"] button[mat-icon-button] .mat-mdc-button-touch-target,
+.mat-mdc-dialog-container .header-actions button[mat-icon-button] .mat-mdc-button-touch-target,
+.btn-header-close .mat-mdc-button-touch-target,
+.close-header-btn .mat-mdc-button-touch-target,
+.close-btn .mat-mdc-button-touch-target,
+.btn-close .mat-mdc-button-touch-target {
+    width: 32px !important;
+    height: 32px !important;
+}
+
+/* -------------------------------------------------------------------------- */
+/* Menus & Dropdown Lists (Modern UX Standards)                               */
+/* -------------------------------------------------------------------------- */
+.mat-mdc-menu-panel {
+    background-color: #ffffff !important;
+    border: 1px solid var(--border-dim, #e2e8f0) !important;
+    border-radius: 8px !important;
+    box-shadow: 0 10px 25px -4px rgba(0, 0, 0, 0.08), 0 4px 10px -2px rgba(0, 0, 0, 0.04) !important;
+    padding: 4px !important;
+    min-width: 136px !important;
+    overflow: hidden !important;
+}
+
+.mat-mdc-menu-item {
+    color: var(--text-main, #0f172a) !important;
+    font-size: var(--font-size-sm, 0.8125rem) !important;
+    font-weight: 500 !important;
+    height: 34px !important;
+    min-height: 34px !important;
+    line-height: 34px !important;
+    padding: 0 10px !important;
+    margin: 1px 0 !important;
+    border-radius: 6px !important;
+    display: flex !important;
+    align-items: center !important;
+    gap: 8px !important;
+    transition: background-color 0.12s ease, color 0.12s ease !important;
+
+    mat-icon {
+        color: var(--text-dim, #64748b) !important;
+        font-size: 16px !important;
+        width: 16px !important;
+        height: 16px !important;
+        line-height: 16px !important;
+        margin-right: 0 !important;
+        transition: color 0.12s ease !important;
+    }
+
+    &:hover:not([disabled]) {
+        background-color: #f1f5f9 !important;
+        color: var(--primary, #2563eb) !important;
+
+        mat-icon {
+            color: var(--primary, #2563eb) !important;
+        }
+    }
+}
+
+.mat-mdc-menu-item.delete-menu-item,
+.mat-mdc-menu-item.text-warn,
+.mat-mdc-menu-item[color="warn"],
+.mat-mdc-menu-item .text-warn {
+    color: var(--error, #ef4444) !important;
+}
+
+.mat-mdc-menu-item.delete-menu-item mat-icon,
+.mat-mdc-menu-item.text-warn mat-icon,
+.mat-mdc-menu-item[color="warn"] mat-icon {
+    color: var(--error, #ef4444) !important;
+}
+
+.mat-mdc-menu-item.delete-menu-item:hover:not([disabled]),
+.mat-mdc-menu-item.text-warn:hover:not([disabled]),
+.mat-mdc-menu-item[color="warn"]:hover:not([disabled]) {
+    background-color: rgba(239, 68, 68, 0.08) !important;
+    color: #dc2626 !important;
+
+    mat-icon {
+        color: #dc2626 !important;
+    }
+    .text-warn {
+        color: #dc2626 !important;
+    }
+}
+
+/* Select Dropdown Panels */
+.mat-mdc-select-panel {
+    background-color: #ffffff !important;
+    border: 1px solid var(--border-dim, #e2e8f0) !important;
+    border-radius: 10px !important;
+    box-shadow: 0 10px 25px -4px rgba(0, 0, 0, 0.08), 0 4px 10px -2px rgba(0, 0, 0, 0.04) !important;
+    padding: 6px !important;
+    max-height: 280px !important;
+}
+
+.mat-mdc-option {
+    font-size: var(--font-size-base, 0.875rem) !important;
+    height: 38px !important;
+    min-height: 38px !important;
+    line-height: 38px !important;
+    padding: 0 12px !important;
+    margin: 1px 0 !important;
+    border-radius: 6px !important;
+    color: var(--text-main, #0f172a) !important;
+    transition: background-color 0.12s ease, color 0.12s ease !important;
+}
+
+.mat-mdc-option:hover:not(.mdc-list-item--disabled) {
+    background-color: #f1f5f9 !important;
+}
+
+.mat-mdc-option.mdc-list-item--selected:not(.mdc-list-item--disabled) {
+    background-color: rgba(37, 99, 235, 0.08) !important;
+    color: var(--primary, #2563eb) !important;
+    font-weight: 600 !important;
+}
+
+/* Chips (Compact 24px–26px) */
+.mat-mdc-chip-listbox,
+.mat-mdc-chip-set {
+    display: flex !important;
+    flex-wrap: wrap !important;
+    gap: 6px !important;
+    scrollbar-width: none !important;
+    -ms-overflow-style: none !important;
+}
+
+.mat-mdc-chip-row, .mat-mdc-chip, .mat-chip-option {
+    --mdc-chip-container-height: 26px !important;
+    height: 26px !important;
+    min-height: 26px !important;
+    font-size: var(--font-size-xs, 0.75rem) !important;
+    font-weight: 500 !important;
+    border-radius: 6px !important;
+    padding: 0 8px !important;
+    line-height: normal !important;
+    box-sizing: border-box !important;
+    overflow: hidden !important;
+    scrollbar-width: none !important;
+    -ms-overflow-style: none !important;
+}
+
+.mat-mdc-chip-row .mdc-evolution-chip__cell,
+.mat-mdc-chip .mdc-evolution-chip__cell,
+.mat-chip-option .mdc-evolution-chip__cell,
+.mat-mdc-chip-row .mdc-evolution-chip__cell--primary,
+.mat-mdc-chip .mdc-evolution-chip__cell--primary,
+.mat-mdc-chip-row .mdc-evolution-chip__cell--trailing,
+.mat-mdc-chip .mdc-evolution-chip__cell--trailing,
+.mat-mdc-chip-row .mdc-evolution-chip__action,
+.mat-mdc-chip .mdc-evolution-chip__action,
+.mat-chip-option .mdc-evolution-chip__action,
+.mat-mdc-chip-row .mdc-evolution-chip__action--primary,
+.mat-mdc-chip .mdc-evolution-chip__action--primary,
+.mat-mdc-chip-row .mdc-evolution-chip__action--trailing,
+.mat-mdc-chip .mdc-evolution-chip__action--trailing,
+.mat-mdc-chip-action-label,
+.mat-mdc-standard-chip,
+.mdc-evolution-chip {
+    overflow: hidden !important;
+    overflow-x: hidden !important;
+    overflow-y: hidden !important;
+    scrollbar-width: none !important;
+    -ms-overflow-style: none !important;
+}
+
+.mat-mdc-chip-action-label {
+    white-space: nowrap !important;
+    text-overflow: ellipsis !important;
+    line-height: normal !important;
+}
+
+/* Zero out any webkit scrollbar or scrollbar thumb inside chip elements */
+.mat-mdc-chip-set ::-webkit-scrollbar,
+.mat-mdc-chip-listbox ::-webkit-scrollbar,
+.mat-mdc-chip-row ::-webkit-scrollbar,
+.mat-mdc-chip ::-webkit-scrollbar,
+.mat-chip-option ::-webkit-scrollbar,
+.mdc-evolution-chip ::-webkit-scrollbar,
+.mat-mdc-chip-row::-webkit-scrollbar,
+.mat-mdc-chip::-webkit-scrollbar,
+.mat-chip-option::-webkit-scrollbar,
+.mdc-evolution-chip::-webkit-scrollbar,
+.mat-mdc-chip-set ::-webkit-scrollbar-thumb,
+.mat-mdc-chip-listbox ::-webkit-scrollbar-thumb,
+.mat-mdc-chip-row ::-webkit-scrollbar-thumb,
+.mat-mdc-chip ::-webkit-scrollbar-thumb,
+.mat-chip-option ::-webkit-scrollbar-thumb,
+.mdc-evolution-chip ::-webkit-scrollbar-thumb,
+.mat-mdc-chip-row::-webkit-scrollbar-thumb,
+.mat-mdc-chip::-webkit-scrollbar-thumb,
+.mat-chip-option::-webkit-scrollbar-thumb,
+.mdc-evolution-chip::-webkit-scrollbar-thumb,
+.mat-mdc-chip-set ::-webkit-scrollbar-track,
+.mat-mdc-chip-listbox ::-webkit-scrollbar-track,
+.mat-mdc-chip-row ::-webkit-scrollbar-track,
+.mat-mdc-chip ::-webkit-scrollbar-track,
+.mat-chip-option ::-webkit-scrollbar-track,
+.mdc-evolution-chip ::-webkit-scrollbar-track {
+    display: none !important;
+    width: 0 !important;
+    height: 0 !important;
+    background: transparent !important;
+    opacity: 0 !important;
+}
+
+.mat-mdc-chip-row .mat-mdc-chip-remove,
+.mat-mdc-chip .mat-mdc-chip-remove {
+    width: 16px !important;
+    height: 16px !important;
+    min-width: 16px !important;
+    min-height: 16px !important;
+    padding: 0 !important;
+    margin: 0 0 0 4px !important;
+    display: inline-flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    border: none !important;
+    outline: none !important;
+    background: transparent !important;
+    cursor: pointer !important;
+}
+
+.mat-mdc-chip-row .mat-mdc-chip-remove mat-icon,
+.mat-mdc-chip .mat-mdc-chip-remove mat-icon {
+    font-size: 14px !important;
+    width: 14px !important;
+    height: 14px !important;
+    line-height: 14px !important;
+}
+
+.mat-mdc-chip mat-icon,
+.mat-chip-option mat-icon,
+.mat-mdc-chip-row mat-icon {
+    font-size: 14px !important;
+    width: 14px !important;
+    height: 14px !important;
+    line-height: 14px !important;
+}
+
+/* Form Fields (Standardized 40px Height & Proper Notch Alignment) */
+.mat-mdc-form-field {
+    font-family: var(--font-family) !important;
+    font-size: var(--font-size-base, 0.875rem) !important;
+    --mdc-outlined-text-field-container-shape: 8px;
+    --mdc-outlined-text-field-outline-color: var(--border-dim);
+    --mdc-outlined-text-field-hover-outline-color: var(--border-bright);
+    --mdc-outlined-text-field-focus-outline-color: var(--primary);
+    --mdc-outlined-text-field-focus-label-text-color: var(--primary);
+    --mdc-outlined-text-field-label-text-color: var(--text-dim);
+    --mdc-outlined-text-field-hover-label-text-color: var(--text-dim);
+}
+
+.mat-mdc-text-field-wrapper.mdc-text-field--outlined {
+    background-color: var(--bg-main, #f8fafc) !important;
+    padding: 0 12px !important;
+    border-radius: 8px !important;
+    transition: border-color 0.15s ease, box-shadow 0.15s ease, background-color 0.15s ease !important;
+}
+
+.mat-mdc-text-field-wrapper.mdc-text-field--outlined:hover {
+    background-color: #ffffff !important;
+}
+
+.mat-mdc-text-field-wrapper.mdc-text-field--outlined.mdc-text-field--focused {
+    background-color: #ffffff !important;
+    box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.12) !important;
+}
+
+/* Single-line Form Fields (40px Height) */
+.mat-mdc-form-field:not(:has(textarea)) .mat-mdc-text-field-wrapper.mdc-text-field--outlined {
+    height: 40px !important;
+    min-height: 40px !important;
+    display: flex !important;
+    align-items: center !important;
+}
+
+.mat-mdc-form-field:not(:has(textarea)) .mat-mdc-form-field-infix {
+    min-height: 40px !important;
+    height: 40px !important;
+    padding-top: 0 !important;
+    padding-bottom: 0 !important;
+    display: flex !important;
+    align-items: center !important;
+}
+
+/* Header search fields inside action bar override to 38px to match button height */
+.mat-mdc-card-header .mat-mdc-card-actions .mat-mdc-form-field:not(:has(textarea)) .mat-mdc-text-field-wrapper.mdc-text-field--outlined,
+.mat-mdc-card-header .align-right .mat-mdc-form-field:not(:has(textarea)) .mat-mdc-text-field-wrapper.mdc-text-field--outlined,
+.mat-mdc-card-header .mat-mdc-card-actions .search-filter-field .mat-mdc-text-field-wrapper,
+.mat-mdc-card-header .align-right .search-filter-field .mat-mdc-text-field-wrapper,
+.rules-toolbar-actions .rules-search-field .mat-mdc-text-field-wrapper.mdc-text-field--outlined {
+    height: 38px !important;
+    min-height: 38px !important;
+    max-height: 38px !important;
+}
+
+.mat-mdc-card-header .mat-mdc-card-actions .mat-mdc-form-field:not(:has(textarea)) .mat-mdc-form-field-infix,
+.mat-mdc-card-header .align-right .mat-mdc-form-field:not(:has(textarea)) .mat-mdc-form-field-infix,
+.mat-mdc-card-header .mat-mdc-card-actions .search-filter-field .mat-mdc-form-field-infix,
+.mat-mdc-card-header .align-right .search-filter-field .mat-mdc-form-field-infix,
+.rules-toolbar-actions .rules-search-field .mat-mdc-form-field-infix {
+    height: 38px !important;
+    min-height: 38px !important;
+    padding-top: 0 !important;
+    padding-bottom: 0 !important;
+}
+
+/* Multi-line Textarea Form Fields */
+.mat-mdc-form-field:has(textarea) .mat-mdc-text-field-wrapper.mdc-text-field--outlined {
+    height: auto !important;
+    min-height: 84px !important;
+    padding: 8px 12px !important;
+    display: block !important;
+}
+
+.mat-mdc-form-field:has(textarea) .mat-mdc-form-field-infix {
+    height: auto !important;
+    min-height: 68px !important;
+    padding: 4px 0 !important;
+    display: block !important;
+}
+
+.mat-mdc-form-field:has(textarea) textarea.mat-mdc-input-element {
+    min-height: 60px !important;
+    line-height: 1.4 !important;
+    display: block !important;
+    width: 100% !important;
+    resize: vertical;
+}
+
+/* Floating Labels (Proper Notch Alignment & Zero Text Collision) */
+.mat-mdc-form-field-label-always-float .mat-mdc-text-field-wrapper.mdc-text-field--outlined .mdc-floating-label,
+.mat-mdc-text-field-wrapper.mdc-text-field--outlined .mdc-floating-label--float-above {
+    top: 0 !important;
+    transform: translateY(-50%) scale(0.75) !important;
+    transform-origin: left top !important;
+    font-size: var(--font-size-sm, 0.8125rem) !important;
+    font-weight: 600 !important;
+    line-height: 1 !important;
+}
+
+.mat-mdc-text-field-wrapper.mdc-text-field--outlined .mat-mdc-floating-label:not(.mdc-floating-label--float-above) {
+    top: 50% !important;
+    transform: translateY(-50%) !important;
+    font-size: var(--font-size-base, 0.875rem) !important;
+    line-height: 1 !important;
+}
+
+.mat-mdc-form-field:has(textarea) .mat-mdc-floating-label:not(.mdc-floating-label--float-above) {
+    top: 18px !important;
+    transform: translateY(-50%) !important;
+}
+
+.mat-mdc-text-field-wrapper.mdc-text-field--outlined .mdc-notched-outline__notch {
+    padding: 0 4px !important;
+}
+
+.mat-mdc-form-field.mat-focused .mdc-floating-label {
+    color: var(--primary) !important;
+}
+
+.mat-mdc-form-field-required-marker {
+    color: var(--error, #ef4444) !important;
+    font-weight: 700 !important;
+    margin-left: 2px !important;
+}
+
+/* Select & Input Elements Baseline Alignment */
+.mat-mdc-input-element,
+.mat-mdc-select-value {
+    color: var(--text-main) !important;
+    font-size: var(--font-size-base, 0.875rem) !important;
+    font-weight: 500 !important;
+    line-height: 1.4 !important;
+}
+
+.mat-mdc-select {
+    display: inline-flex !important;
+    align-items: center !important;
+    width: 100% !important;
+}
+
+.mat-mdc-select-trigger {
+    height: 100% !important;
+    display: inline-flex !important;
+    align-items: center !important;
+    width: 100% !important;
+}
+
+.mat-mdc-input-element::placeholder {
+    color: var(--text-muted) !important;
+    font-size: var(--font-size-base, 0.875rem) !important;
+}
+
+.mat-mdc-form-field-icon-prefix,
+.mat-mdc-form-field-icon-suffix {
+    padding: 0 4px !important;
+    display: inline-flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+}
+
+.mat-mdc-form-field-icon-prefix .mat-icon,
+.mat-mdc-form-field-icon-suffix .mat-icon,
+.mat-mdc-form-field-icon-prefix mat-icon,
+.mat-mdc-form-field-icon-suffix mat-icon {
+    font-size: 18px !important;
+    width: 18px !important;
+    height: 18px !important;
+    line-height: 18px !important;
+    color: var(--text-dim, #64748b) !important;
+}
+
+.mat-mdc-form-field-icon-suffix .mat-mdc-icon-button {
+    width: 24px !important;
+    height: 24px !important;
+    padding: 0 !important;
+    line-height: 24px !important;
+}
+
+.mat-mdc-select-arrow {
+    width: 18px !important;
+    height: 18px !important;
+    color: var(--text-dim, #64748b) !important;
+}
+
+.mat-mdc-select-arrow svg {
+    width: 18px !important;
+    height: 18px !important;
+}
+
+.mat-mdc-form-field-subscript-wrapper {
+    font-size: var(--font-size-xs) !important;
+    margin-top: 4px !important;
+}
+
+/* Tabs */
+.mat-mdc-tab .mdc-tab__text-label {
+    font-size: var(--font-size-base) !important;
+    font-weight: 600 !important;
+}
+
+/* Expansion Panels */
+.mat-expansion-panel-header-title {
+    font-size: var(--font-size-base) !important;
+    font-weight: 600 !important;
+    color: var(--text-main) !important;
+}
+
+.mat-expansion-panel-header-description {
+    font-size: var(--font-size-sm) !important;
+    color: var(--text-dim) !important;
+}
+
+/* Tooltips */
+.mat-mdc-tooltip .mdc-tooltip__surface {
+    font-size: var(--font-size-xs) !important;
+    border-radius: 6px !important;
+}
+
+.pre-line-tooltip.mat-mdc-tooltip .mdc-tooltip__surface,
+.pre-line-tooltip .mdc-tooltip__surface {
+    white-space: pre-line !important;
+    font-family: var(--font-mono, monospace) !important;
+    font-size: var(--font-size-xs) !important;
+    line-height: 1.45 !important;
+    padding: 6px 10px !important;
+    letter-spacing: 0.2px !important;
+}
+
+/* Custom Scrollbar */
+::-webkit-scrollbar { width: 6px; height: 6px; }
+::-webkit-scrollbar-track { background: transparent; }
+::-webkit-scrollbar-thumb { background: var(--border-bright); border-radius: 6px; }
+::-webkit-scrollbar-thumb:hover { background: var(--text-muted); }
+
+/* Slide Toggle */
+.mat-mdc-slide-toggle {
+    display: inline-flex !important;
+    align-items: center !important;
+    cursor: pointer !important;
+}
+
+.mat-mdc-slide-toggle .mdc-label {
+    font-size: var(--font-size-base) !important;
+    font-weight: 500 !important;
+    color: var(--text-dim) !important;
+    cursor: pointer !important;
+    padding-left: 8px !important;
+}
+
+.mat-mdc-slide-toggle.mat-checked .mdc-label {
+    color: var(--text-main) !important;
+}
+
+/* -------------------------------------------------------------------------- */
+/* Filter Select Overlay Panel                                                */
+/* -------------------------------------------------------------------------- */
+.filter-select-panel {
+    border-radius: 8px !important;
+    border: 1px solid var(--border-dim, #e2e8f0) !important;
+    box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.1), 0 8px 10px -6px rgba(0, 0, 0, 0.06) !important;
+    overflow: hidden !important;
+}
+
+.filter-select-panel .mat-mdc-option {
+    min-height: 40px !important;
+    padding-left: 12px !important;
+    padding-right: 12px !important;
+}
+
+.filter-select-panel .mat-mdc-option .mdc-list-item__primary-text {
+    display: flex !important;
+    align-items: center !important;
+    width: 100% !important;
+}
+
+.filter-select-panel .mat-mdc-option.mdc-list-item--selected:not(.mdc-list-item--disabled) {
+    background-color: rgba(37, 99, 235, 0.08) !important;
+}
+
+.dark-theme .filter-select-panel,
+[data-theme="dark"] .filter-select-panel {
+    background: #1e293b !important;
+    border-color: rgba(255, 255, 255, 0.1) !important;
+    box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.5) !important;
+}
+
+.dark-theme .filter-select-panel .mat-mdc-option.mdc-list-item--selected:not(.mdc-list-item--disabled),
+[data-theme="dark"] .filter-select-panel .mat-mdc-option.mdc-list-item--selected:not(.mdc-list-item--disabled) {
+    background-color: rgba(59, 130, 246, 0.16) !important;
+}
+
+/* Security Insights Filter Select Overlay Panel */
+.insights-select-panel {
+    border-radius: 8px !important;
+    border: 1px solid var(--border-dim, #e2e8f0) !important;
+    box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.1), 0 8px 10px -6px rgba(0, 0, 0, 0.06) !important;
+    max-width: min(460px, 90vw) !important;
+    overflow-y: auto !important;
+    overflow-x: hidden !important;
+}
+
+.insights-select-panel .mat-mdc-option {
+    height: auto !important;
+    min-height: 38px !important;
+    line-height: 1.35 !important;
+    padding-top: 8px !important;
+    padding-bottom: 8px !important;
+}
+
+.insights-select-panel .mat-mdc-option .mdc-list-item__primary-text {
+    white-space: nowrap !important;
+    overflow: hidden !important;
+    text-overflow: ellipsis !important;
+}
+
+.dark-theme .insights-select-panel,
+[data-theme="dark"] .insights-select-panel {
+    background: #1e293b !important;
+    border-color: rgba(255, 255, 255, 0.1) !important;
+    box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.5) !important;
+}
+
+.dark-theme .insights-select-panel .mat-mdc-option.mdc-list-item--selected:not(.mdc-list-item--disabled),
+[data-theme="dark"] .insights-select-panel .mat-mdc-option.mdc-list-item--selected:not(.mdc-list-item--disabled) {
+    background-color: rgba(59, 130, 246, 0.16) !important;
+}
+
+/* -------------------------------------------------------------------------- */
+/* Compact Inline Calendar for Elastic APM Date Range Picker                  */
+/* -------------------------------------------------------------------------- */
+.apm-date-calendar {
+    display: block;
+    width: 248px;
+    max-width: 100%;
+}
+
+.apm-date-calendar .mat-calendar-header {
+    padding: 2px 4px 0 4px;
+}
+
+.apm-date-calendar .mat-calendar-controls {
+    margin: 2px 0;
+}
+
+.apm-date-calendar .mat-calendar-content {
+    padding: 0 4px 4px 4px;
+}
+
+.apm-date-calendar .mat-calendar-table-header th {
+    padding: 0 0 4px 0;
+    font-size: 0.72rem;
+}
+
+/* Remove only the separate decorative month-label row when month starts early in the week */
+.apm-date-calendar tr[aria-hidden="true"] {
+    display: none;
+}
+
+.apm-date-calendar .mat-calendar-body-cell-content {
+    font-size: 0.78rem;
+}
+
+.apm-date-calendar .mat-calendar-previous-button,
+.apm-date-calendar .mat-calendar-next-button {
+    width: 32px;
+    height: 32px;
+    padding: 4px;
+}
+
+
