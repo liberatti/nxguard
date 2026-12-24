@@ -8,15 +8,13 @@ on:
       - closed
 
 permissions:
-  contents: write
-  issues: write
-  pull-requests: read
-  actions: write
-  id-token: write
+  contents: read
 
 jobs:
   checkout:
     if: github.event.pull_request.merged == true
+    permissions:
+      contents: read
     runs-on: ubuntu-latest
     outputs:
       version: ${{ steps.get_version.outputs.version }}
@@ -50,6 +48,8 @@ jobs:
           fi
 
   build-app-image:
+    permissions:
+      contents: read
     runs-on: ${{ matrix.runner }}
     needs: checkout
     strategy:
@@ -98,6 +98,8 @@ jobs:
           retention-days: 1
 
   build-rpm:
+    permissions:
+      contents: read
     runs-on: ${{ matrix.runner }}
     needs: checkout
     strategy:
@@ -174,6 +176,12 @@ jobs:
 
   publish-tag:
     needs: [checkout, build-app-image, build-rpm]
+    permissions:
+      actions: read
+      contents: write
+      id-token: write
+      issues: write
+      pull-requests: read
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4

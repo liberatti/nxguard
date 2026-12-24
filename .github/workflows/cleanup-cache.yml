@@ -69,13 +69,13 @@ jobs:
               fi
             done
 
-      - name: Delete workflow runs older than 30 days
+      - name: Delete workflow runs older than 7 days
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           GH_REPO: ${{ github.repository }}
         run: |
           set -euo pipefail
-          cutoff=$(date -d "30 days ago" +%s)
+          cutoff=$(date -d "7 days ago" +%s)
 
           runs_json=$(gh api --paginate "/repos/$GH_REPO/actions/runs?per_page=100")
           echo "$runs_json" | jq -s -r --argjson cutoff "$cutoff" '

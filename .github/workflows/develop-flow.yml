@@ -7,16 +7,13 @@ on:
     branches: [ "v*-rc", "v*-fix" ]
 
 permissions:
-  contents: write
-  actions: write
+  contents: read
 
 jobs:
   code-check:
     runs-on: ubuntu-latest
     permissions:
       contents: read
-      security-events: write
-      actions: read
 
     steps:
       - uses: actions/checkout@v4
@@ -38,6 +35,8 @@ jobs:
           flake8 . --exclude=web --count --exit-zero --max-complexity=50 --max-line-length=256 --statistics
 
   build-app-image:
+    permissions:
+      contents: read
     runs-on: ${{ matrix.runner }}
     needs: code-check
     strategy:
@@ -91,6 +90,8 @@ jobs:
 
   merge-images:
     if: github.event_name == 'push'
+    permissions:
+      contents: read
     needs: build-app-image
     runs-on: ubuntu-latest
     steps:
@@ -128,6 +129,8 @@ jobs:
           docker buildx imagetools inspect "liberatti/nxguard:$BRANCH_NAME"
 
   build-rpm:
+    permissions:
+      contents: read
     runs-on: ${{ matrix.runner }}
     needs: code-check
     strategy:
