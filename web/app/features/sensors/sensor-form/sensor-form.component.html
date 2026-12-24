@@ -33,6 +33,7 @@
                                             <mat-icon class="feed-panel-icon geo-icon">public</mat-icon>
                                             {{ 'SENSOR.GEO_BLOCKED' | translate }}
                                         </mat-card-title>
+                                        @if (ipxaEnabled) {
                                         <div class="feed-panel-header-actions">
                                             <button type="button" class="geoip-counter-badge prominent clickable-badge"
                                                 (click)="openGeoipDialog()"
@@ -51,8 +52,20 @@
                                             </button>
                                             }
                                         </div>
+                                        }
                                     </mat-card-header>
                                     <mat-card-content class="feed-panel-content">
+                                        @if (!ipxaEnabled) {
+                                        <div class="empty-state-feed disabled-feed-state">
+                                            <mat-icon class="empty-state-icon">cloud_off</mat-icon>
+                                            <span class="empty-state-text">{{ 'SENSOR.IPXA_FEATURE_DISABLED' | translate }}</span>
+                                            <a mat-stroked-button color="primary" [routerLink]="['/settings']" class="mt-2"
+                                                id="sensor-geo-settings-link">
+                                                <mat-icon>settings</mat-icon>
+                                                {{ 'SENSOR.GO_TO_SETTINGS' | translate }}
+                                            </a>
+                                        </div>
+                                        } @else {
 
 
                                         <!-- Quick Search Filter if > 6 countries -->
@@ -109,6 +122,7 @@
                                                 }}</span>
                                         </div>
                                         }
+                                        }
                                     </mat-card-content>
                                 </mat-card>
                             </div>
@@ -121,6 +135,7 @@
                                             <mat-icon class="feed-panel-icon block-icon">block</mat-icon>
                                             {{ 'SENSOR.RBL_BLOCK' | translate }}
                                         </mat-card-title>
+                                        @if (ipxaEnabled) {
                                         <div class="feed-panel-header-actions">
                                             <button type="button" class="rbl-counter-badge prominent clickable-badge"
                                                 (click)="openRblDialog()"
@@ -139,8 +154,20 @@
                                             </button>
                                             }
                                         </div>
+                                        }
                                     </mat-card-header>
                                     <mat-card-content class="feed-panel-content">
+                                        @if (!ipxaEnabled) {
+                                        <div class="empty-state-feed disabled-feed-state">
+                                            <mat-icon class="empty-state-icon">cloud_off</mat-icon>
+                                            <span class="empty-state-text">{{ 'SENSOR.IPXA_FEATURE_DISABLED' | translate }}</span>
+                                            <a mat-stroked-button color="primary" [routerLink]="['/settings']" class="mt-2"
+                                                id="sensor-rbl-settings-link">
+                                                <mat-icon>settings</mat-icon>
+                                                {{ 'SENSOR.GO_TO_SETTINGS' | translate }}
+                                            </a>
+                                        </div>
+                                        } @else {
 
                                         <!-- Active Selected Feeds -->
                                         @if (getReputation().length > 0) {
@@ -175,6 +202,7 @@
                                                 }}</span>
                                         </div>
                                         }
+                                        }
                                     </mat-card-content>
                                 </mat-card>
                             </div>
@@ -187,6 +215,7 @@
                                             <mat-icon class="feed-panel-icon permit-icon">verified_user</mat-icon>
                                             {{ 'SENSOR.RBL_BYPASS' | translate }}
                                         </mat-card-title>
+                                        @if (ipxaEnabled) {
                                         <div class="feed-panel-header-actions">
                                             <button type="button" class="bypass-counter-badge prominent clickable-badge"
                                                 (click)="openBypassDialog()"
@@ -205,8 +234,20 @@
                                             </button>
                                             }
                                         </div>
+                                        }
                                     </mat-card-header>
                                     <mat-card-content class="feed-panel-content">
+                                        @if (!ipxaEnabled) {
+                                        <div class="empty-state-feed disabled-feed-state">
+                                            <mat-icon class="empty-state-icon">cloud_off</mat-icon>
+                                            <span class="empty-state-text">{{ 'SENSOR.IPXA_FEATURE_DISABLED' | translate }}</span>
+                                            <a mat-stroked-button color="primary" [routerLink]="['/settings']" class="mt-2"
+                                                id="sensor-bypass-settings-link">
+                                                <mat-icon>settings</mat-icon>
+                                                {{ 'SENSOR.GO_TO_SETTINGS' | translate }}
+                                            </a>
+                                        </div>
+                                        } @else {
                                         <!-- Active Selected Feeds -->
                                         @if (getTrusted().length > 0) {
                                         <div class="rbl-chips-wrap">
@@ -240,6 +281,7 @@
                                             <span class="empty-state-text">{{ 'SENSOR.NO_BYPASS_SELECTED' | translate
                                                 }}</span>
                                         </div>
+                                        }
                                         }
                                     </mat-card-content>
                                 </mat-card>

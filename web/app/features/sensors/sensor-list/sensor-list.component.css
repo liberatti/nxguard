@@ -127,6 +127,33 @@
     letter-spacing: 0.2px;
 }
 
+.ipxa-disabled-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 3px 10px;
+    border-radius: 6px;
+    font-size: var(--font-size-xs);
+    font-weight: 500;
+    background: var(--bg-darker);
+    color: var(--text-dim);
+    border: 1px dashed var(--border-dim);
+    text-decoration: none;
+    transition: var(--transition);
+}
+
+.ipxa-disabled-badge:hover {
+    border-color: var(--primary);
+    color: var(--primary);
+}
+
+.ipxa-disabled-badge .badge-icon {
+    font-size: 14px;
+    width: 14px;
+    height: 14px;
+    line-height: 14px;
+}
+
 
 .list-filters-bar {
     display: flex;

@@ -71,24 +71,42 @@
                 <ng-container matColumnDef="geoip">
                     <th mat-header-cell *matHeaderCellDef mat-sort-header> {{ 'SENSOR.GEO_BLOCKED' | translate }}</th>
                     <td mat-cell *matCellDef="let element" id="sensor-geoip-{{element._id}}" class="sensor-geoip-cell">
+                        @if (ipxaEnabled) {
                         <button type="button" class="geoip-summary-badge"
                             [class.has-countries]="getGeoCodesCount(element) > 0"
                             (click)="openGeoipDialog(element, $event)" id="sensor-geoip-badge-{{element._id}}">
                             <mat-icon class="badge-icon">public</mat-icon>
                             <span class="badge-text">{{ (getGeoCodesCount(element) === 1 ? 'SENSOR.GEO_COUNT_BADGE_ONE' : 'SENSOR.GEO_COUNT_BADGE') | translate:{ count: getGeoCodesCount(element) } }}</span>
                         </button>
+                        } @else {
+                        <a class="ipxa-disabled-badge" [routerLink]="['/settings']"
+                            [matTooltip]="'SENSOR.IPXA_FEATURE_DISABLED' | translate"
+                            id="sensor-geoip-disabled-{{element._id}}">
+                            <mat-icon class="badge-icon">cloud_off</mat-icon>
+                            <span class="badge-text">{{ 'SENSOR.FEATURE_DISABLED_SHORT' | translate }}</span>
+                        </a>
+                        }
                     </td>
                 </ng-container>
 
                 <ng-container matColumnDef="reputation">
                     <th mat-header-cell *matHeaderCellDef mat-sort-header> {{ 'SENSOR.IP_REPUTATION' | translate }}</th>
                     <td mat-cell *matCellDef="let element" id="sensor-rbl-{{element._id}}" class="sensor-rbl-cell">
+                        @if (ipxaEnabled) {
                         <button type="button" class="rbl-summary-badge"
                             [class.has-feeds]="getReputationCount(element) > 0"
                             (click)="openRblDialog(element, $event)" id="sensor-rbl-badge-{{element._id}}">
                             <mat-icon class="badge-icon">security</mat-icon>
                             <span class="badge-text">{{ (getReputationCount(element) === 1 ? 'SENSOR.RBL_COUNT_BADGE_ONE' : 'SENSOR.RBL_COUNT_BADGE') | translate:{ count: getReputationCount(element) } }}</span>
                         </button>
+                        } @else {
+                        <a class="ipxa-disabled-badge" [routerLink]="['/settings']"
+                            [matTooltip]="'SENSOR.IPXA_FEATURE_DISABLED' | translate"
+                            id="sensor-rbl-disabled-{{element._id}}">
+                            <mat-icon class="badge-icon">cloud_off</mat-icon>
+                            <span class="badge-text">{{ 'SENSOR.FEATURE_DISABLED_SHORT' | translate }}</span>
+                        </a>
+                        }
                     </td>
                 </ng-container>
                 <ng-container matColumnDef="action">

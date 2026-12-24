@@ -85,6 +85,8 @@ class SystemOverviewService:
         url = (ipxa_conf.get("url") or "").strip()
         if not url:
             return {"status": "not_configured"}
+        if ipxa_conf.get("enabled") is False:
+            return {"status": "disabled", "url": url}
         key = (ipxa_conf.get("key") or "").strip()
         try:
             FeedService.test_connection(url, key)

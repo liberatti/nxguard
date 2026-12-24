@@ -13,6 +13,7 @@ from api.middleware.logging_manager import logger
 
 import config
 from api.repository.seclang_repository import RuleCategoryDao, RuleDao
+from api.model.config_model import is_ipxa_enabled
 from api.model.route_model import RouteType
 from api.model.tls_profile_model import (
     CIPHER_MAP,
@@ -377,7 +378,7 @@ def _generate_sensors(
         reputation = security.get("reputation") or []
         trusted = security.get("trusted") or []
 
-        if isinstance(ipxa, dict) and ipxa.get("url"):
+        if is_ipxa_enabled(ipxa):
             sensor.update(
                 {
                     "ipxa_enabled": True,
@@ -824,7 +825,7 @@ def generate(data, output_dir=config.BASE_PATH, test=False):
     if "sensors" in data:
         conf = data.get("config") or {}
         ipxa = conf.get("ipxa") if isinstance(conf, dict) else {}
-        if isinstance(ipxa, dict) and ipxa.get("url"):
+        if is_ipxa_enabled(ipxa):
             _generate_trusted_ips(f"{config.BASE_PATH}/modsec/coreruleset")
         _generate_sensors(env, output_dir, data, test)
 

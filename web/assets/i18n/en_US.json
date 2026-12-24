@@ -19,7 +19,7 @@
   },
   "AUTH": {
     "TITLE": "NXGuard",
-    "SUBTITLE": "Enterprise Proxy & Security Gateway",
+    "SUBTITLE": "Web Application Firewall",
     "HOST_CLIENT": "Host Management Client",
     "SIGN_IN": "Sign In",
     "SIGN_IN_BTN": "Login to Dashboard",
@@ -29,13 +29,13 @@
     "PLACEHOLDER_PASSWORD": "Enter your password",
     "SELECT_LANGUAGE": "Select language",
     "SUBTITLE_LOGIN": "Enter your credentials to access the console",
-    "ENTERPRISE_PLATFORM": "Enterprise Security & Proxy Platform",
+    "ENTERPRISE_PLATFORM": "Web Application Firewall",
     "RESTRICTED_ACCESS": "Restricted Dashboard Access",
     "TOGGLE_PASSWORD": "Hide password"
   },
   "ABOUT": {
     "TITLE": "About NXGuard",
-    "SUBTITLE": "High-Performance API Gateway & Security Engine",
+    "SUBTITLE": "ModSecurity Web Application Firewall",
     "GITHUB_TITLE": "GitHub Repository",
     "GITHUB_SUB": "Source code, releases & issue tracking",
     "ARCHITECTURE_TITLE": "Core Architecture"
@@ -251,6 +251,9 @@
     "BYPASS_COUNT_BADGE_ONE": "1 Trusted Feed",
     "FILTER_GEO_PLACEHOLDER": "Filter selected countries...",
     "NO_GEO_SELECTED": "No geo-blocked countries selected.",
+    "IPXA_FEATURE_DISABLED": "Feature disabled. Enable IPXA integration in Settings.",
+    "FEATURE_DISABLED_SHORT": "Feature disabled",
+    "GO_TO_SETTINGS": "Go to Settings",
     "CLEAR_ALL": "Clear all",
     "VIEW_GEO_PROFILE": "Click to view full GeoIP country profile",
     "VIEW_RBL_PROFILE": "Click to view full RBL threat intelligence profile",
@@ -565,6 +568,8 @@
     "VERSIONS_SUFFIX": "versions",
     "PANEL_IPXA": "IPXA Threat Intelligence",
     "PANEL_IPXA_DESC": "Configure IPXA threat intelligence, GeoIP, and IP reputation service endpoint",
+    "IPXA_TOGGLE": "Enable IPXA",
+    "STATUS_DISABLED": "Disabled",
     "IPXA_URL": "IPXA Service URL",
     "IPXA_URL_HINT": "Endpoint URL of the IPXA threat intelligence service (e.g. http://ipxa:5000)",
     "IPXA_KEY": "IPXA API Key",

@@ -113,11 +113,12 @@ server {
     set $upstream '-';
     {%- endif %}
 
-    {% if r.sensor and r.sensor.ipxa_enabled %}
+    {% if r.sensor %}
+    {% if r.sensor.ipxa_enabled %}
     access_by_lua_file {{BASE_PATH}}/luajit/share/lua/5.1/nxguard/sensors/{{r.sensor.render_name}}.lua;
     {% endif %}
 
-    {%- if r.sensor and r.sensor_policy_file %}
+    {%- if r.sensor_policy_file %}
     modsecurity on;
     {%- if r.route_policy_file %}
     modsecurity_rules_file {{r.route_policy_file }};
@@ -125,6 +126,7 @@ server {
     modsecurity_rules_file {{r.sensor_policy_file }};
     {%- else %}
     modsecurity off;
+    {% endif %}
     {% endif %}
 
     {%- if r.type == 'REDIRECT' %}

@@ -2,7 +2,8 @@ import { Injectable, Injector } from "@angular/core";
 import { APIService } from "./api.service";
 import { Config } from "app/models/config";
 import { LocalStorageService } from "./local-storage.service";
-import { Observable } from "rxjs";
+import { Observable, of } from "rxjs";
+import { catchError, map } from "rxjs/operators";
 import { Page } from "app/models/shared";
 
 @Injectable({
@@ -82,5 +83,29 @@ export class ConfigService extends APIService<Config, string> {
 
     getOverview(): Observable<any> {
         return this.httpClient.get<any>(`${this.END_POINT}/overview`);
+    }
+
+    isIpxaEnabled(isSuperuser: boolean): Observable<boolean> {
+        if (isSuperuser) {
+            return this.getActive().pipe(
+                map((cfg: any) => {
+                    const c = cfg?.config || cfg || {};
+                    if (c?.integrations && typeof c.integrations.ipxa === 'boolean') {
+                        return c.integrations.ipxa;
+                    }
+                    const hasUrl = Boolean((c?.ipxa?.url || '').trim());
+                    const hasKey = Boolean((c?.ipxa?.key || '').trim());
+                    return hasUrl && hasKey && c?.ipxa?.enabled !== false;
+                }),
+                catchError(() => of(false))
+            );
+        }
+        return this.getOverview().pipe(
+            map((overview: any) => {
+                const status = overview?.integrations?.ipxa?.status;
+                return Boolean(status && status !== 'not_configured' && status !== 'disabled');
+            }),
+            catchError(() => of(false))
+        );
     }
 }

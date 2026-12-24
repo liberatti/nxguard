@@ -4,7 +4,7 @@
 
 # NXGuard
 
-### Enterprise-Grade API Gateway, Reverse Proxy & Web Application Firewall
+### Reverse Proxy, API Gateway & Web Application Firewall
 
 **Self-hosted, open-source WAF and ModSecurity web UI powered by NGINX ModSecurity v3, LuaJIT, OWASP CRS, IP threat intelligence, and AI-assisted security operations — all in one unified platform.**
 

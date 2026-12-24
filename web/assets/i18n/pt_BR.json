@@ -19,7 +19,7 @@
   },
   "AUTH": {
     "TITLE": "NXGuard",
-    "SUBTITLE": "Gateway Corporativo de Proxy e Segurança",
+    "SUBTITLE": "Web Application Firewall",
     "HOST_CLIENT": "Cliente de Gerenciamento de Host",
     "SIGN_IN": "Entrar",
     "SIGN_IN_BTN": "Entrar no Painel",
@@ -29,13 +29,13 @@
     "PLACEHOLDER_PASSWORD": "Digite sua senha",
     "SELECT_LANGUAGE": "Selecionar idioma",
     "SUBTITLE_LOGIN": "Digite suas credenciais para acessar o console",
-    "ENTERPRISE_PLATFORM": "Plataforma Corporativa de Segurança e Proxy",
+    "ENTERPRISE_PLATFORM": "Web Application Firewall",
     "RESTRICTED_ACCESS": "Acesso Restrito ao Painel",
     "TOGGLE_PASSWORD": "Ocultar senha"
   },
   "ABOUT": {
     "TITLE": "Sobre o NXGuard",
-    "SUBTITLE": "API Gateway de Alta Performance & Motor de Segurança",
+    "SUBTITLE": "ModSecurity Web Application Firewall",
     "GITHUB_TITLE": "Repositório GitHub",
     "GITHUB_SUB": "Código fonte, versões e problemas",
     "ARCHITECTURE_TITLE": "Arquitetura Principal"
@@ -251,6 +251,9 @@
     "BYPASS_COUNT_BADGE_ONE": "1 Feed Confiável",
     "FILTER_GEO_PLACEHOLDER": "Filtrar países selecionados...",
     "NO_GEO_SELECTED": "Nenhum país bloqueado selecionado.",
+    "IPXA_FEATURE_DISABLED": "Funcionalidade desativada. Habilite a integração IPXA em Configurações.",
+    "FEATURE_DISABLED_SHORT": "Desativada",
+    "GO_TO_SETTINGS": "Ir para Configurações",
     "CLEAR_ALL": "Limpar todos",
     "VIEW_GEO_PROFILE": "Clique para visualizar o perfil completo de países GeoIP",
     "VIEW_RBL_PROFILE": "Clique para visualizar o perfil completo de inteligência de ameaças RBL",
@@ -565,6 +568,8 @@
     "VERSIONS_SUFFIX": "versões",
     "PANEL_IPXA": "Inteligência de Ameaças IPXA",
     "PANEL_IPXA_DESC": "Configure o endpoint do serviço IPXA de reputação de IP, GeoIP e listas RBL",
+    "IPXA_TOGGLE": "Habilitar IPXA",
+    "STATUS_DISABLED": "Desabilitado",
     "IPXA_URL": "URL do Serviço IPXA",
     "IPXA_URL_HINT": "Endpoint URL do serviço de inteligência de ameaças IPXA (ex.: http://ipxa:5000)",
     "IPXA_KEY": "Chave de API do IPXA",

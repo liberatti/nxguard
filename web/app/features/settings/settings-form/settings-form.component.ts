@@ -173,6 +173,7 @@ export class SettingsFormComponent implements OnInit, OnDestroy {
             })
         }),
         ipxa: new FormGroup({
+            enabled: new FormControl<boolean>(false),
             url: new FormControl<string>('', [optionalHttpUrlValidator()]),
             key: new FormControl<string>('')
         }),
@@ -224,9 +225,14 @@ export class SettingsFormComponent implements OnInit, OnDestroy {
         return (certFilled || keyFilled) && !this.isCaConfigured;
     }
 
+    get isIpxaEnabled(): boolean {
+        return Boolean(this.form.get('ipxa.enabled')?.value);
+    }
+
     get isIpxaConfigured(): boolean {
         const urlCtrl = this.form.get('ipxa.url');
-        return Boolean(urlCtrl?.value?.trim()) && urlCtrl?.valid === true;
+        const keyCtrl = this.form.get('ipxa.key');
+        return Boolean(urlCtrl?.value?.trim()) && urlCtrl?.valid === true && Boolean(keyCtrl?.value?.trim());
     }
 
     get isAiConfigured(): boolean {
@@ -365,6 +371,11 @@ export class SettingsFormComponent implements OnInit, OnDestroy {
                         retain_versions: c.audit?.retain_versions ?? 50
                     },
                     ipxa: {
+                        enabled: (Boolean((c.ipxa?.url || '').trim()) && Boolean((c.ipxa?.key || '').trim()))
+                            ? (c.ipxa?.enabled !== undefined && c.ipxa?.enabled !== null
+                                ? Boolean(c.ipxa.enabled)
+                                : true)
+                            : false,
                         url: c.ipxa?.url ?? '',
                         key: c.ipxa?.key ?? ''
                     },
@@ -687,6 +698,12 @@ export class SettingsFormComponent implements OnInit, OnDestroy {
             if (purgeAfter && purgeAfter.invalid) {
                 purgeAfter.setValue(30, { emitEvent: false });
             }
+        }
+
+        const ipxaUrl = (this.form.get('ipxa.url')?.value || '').trim();
+        const ipxaKey = (this.form.get('ipxa.key')?.value || '').trim();
+        if (this.form.get('ipxa.enabled')?.value && (!ipxaUrl || !ipxaKey)) {
+            this.form.get('ipxa.enabled')?.setValue(false, { emitEvent: false });
         }
 
         if (this.form.invalid) {

@@ -688,15 +688,18 @@
                                     </div>
                                     <div class="section-header-right">
                                         <span class="status-badge"
-                                            [class.badge-ok]="ipxaConnected || isIpxaConfigured"
-                                            [class.badge-neutral]="!ipxaConnected && !isIpxaConfigured">
+                                            [class.badge-ok]="isIpxaEnabled && (ipxaConnected || isIpxaConfigured)"
+                                            [class.badge-neutral]="!isIpxaEnabled || (!ipxaConnected && !isIpxaConfigured)">
                                             <mat-icon class="badge-mini-icon">
-                                                {{ ipxaConnected ? 'verified' : (isIpxaConfigured ? 'check_circle' : 'radio_button_unchecked') }}
+                                                {{ !isIpxaEnabled ? 'pause_circle' : (ipxaConnected ? 'verified' : (isIpxaConfigured ? 'check_circle' : 'radio_button_unchecked')) }}
                                             </mat-icon>
                                             <span>
-                                                {{ (ipxaConnected ? 'CONFIG_PAGE.IPXA_CONNECTED' : (isIpxaConfigured ? 'CONFIG_PAGE.STATUS_CONFIGURED' : 'CONFIG_PAGE.STATUS_NOT_CONFIGURED')) | translate }}
+                                                {{ (!isIpxaEnabled ? 'CONFIG_PAGE.STATUS_DISABLED' : (ipxaConnected ? 'CONFIG_PAGE.IPXA_CONNECTED' : (isIpxaConfigured ? 'CONFIG_PAGE.STATUS_CONFIGURED' : 'CONFIG_PAGE.STATUS_NOT_CONFIGURED'))) | translate }}
                                             </span>
                                         </span>
+                                        <mat-slide-toggle formControlName="enabled" id="ipxa-enabled-toggle" color="primary">
+                                            {{ 'CONFIG_PAGE.IPXA_TOGGLE' | translate }}
+                                        </mat-slide-toggle>
                                     </div>
                                 </div>
 

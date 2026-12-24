@@ -1,4 +1,4 @@
-from marshmallow import EXCLUDE, Schema, fields, validate
+from marshmallow import EXCLUDE, Schema, fields, post_dump, post_load, validate
 
 
 class ConfigArchiveSchema(Schema):
@@ -28,9 +28,34 @@ class ConfigPurgeSchema(Schema):
     purge_after = fields.Integer()  # days
 
 
+def is_ipxa_enabled(ipxa_conf) -> bool:
+    """Return True when IPXA has URL and key configured and is not explicitly disabled."""
+    if not isinstance(ipxa_conf, dict):
+        return False
+    url = (ipxa_conf.get("url") or "").strip()
+    key = (ipxa_conf.get("key") or "").strip()
+    if not url or not key:
+        return False
+    if "enabled" in ipxa_conf and ipxa_conf["enabled"] is not None:
+        return bool(ipxa_conf["enabled"])
+    return True
+
+
 class ConfigIpxaSchema(Schema):
+    enabled = fields.Boolean(allow_none=True)
     url = fields.String(allow_none=True)
     key = fields.String(allow_none=True)
+
+    @post_load
+    @post_dump
+    def normalize_enabled(self, data, **kwargs):
+        url = (data.get("url") or "").strip()
+        key = (data.get("key") or "").strip()
+        if not url or not key:
+            data["enabled"] = False
+        elif data.get("enabled") is None:
+            data["enabled"] = True
+        return data
 
 
 class ConfigAuditSettingsSchema(Schema):
@@ -64,6 +89,31 @@ class ConfigSchema(Schema):
     ipxa = fields.Nested(ConfigIpxaSchema, allow_none=True)
     audit = fields.Nested(ConfigAuditSettingsSchema, allow_none=True)
     ai = fields.Nested(ConfigAiSchema, allow_none=True)
+    integrations = fields.Method("get_integrations", dump_only=True)
+
+    @staticmethod
+    def get_integrations(obj) -> dict:
+        if not isinstance(obj, dict):
+            return {
+                "logging_mode": "local",
+                "elasticsearch": False,
+                "dashboards": False,
+                "ipxa": False,
+                "ai": False,
+            }
+        logging_conf = obj.get("logging") or {}
+        logging_mode = logging_conf.get("mode") or "local"
+        is_es_mode = logging_mode == "elasticsearch"
+        index_url = (logging_conf.get("index_url") or logging_conf.get("url") or "").strip()
+        dash_url = (logging_conf.get("dashboard_url") or "").strip()
+        ai_conf = obj.get("ai") or {}
+        return {
+            "logging_mode": logging_mode,
+            "elasticsearch": bool(is_es_mode and index_url),
+            "dashboards": bool(is_es_mode and dash_url),
+            "ipxa": is_ipxa_enabled(obj.get("ipxa")),
+            "ai": bool((ai_conf.get("api_key") or "").strip()),
+        }
 
 
 class ConfigBackupSchema(Schema):

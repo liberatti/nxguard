@@ -1,4 +1,4 @@
-import {Component, OnInit} from '@angular/core';
+import {ChangeDetectorRef, Component, OnInit} from '@angular/core';
 import {MatTableDataSource, MatTableModule} from '@angular/material/table';
 import {MatPaginatorModule, PageEvent} from '@angular/material/paginator';
 import {MatDialog} from '@angular/material/dialog';
@@ -25,6 +25,7 @@ import {SensorGeoipDialogComponent} from 'app/features/sensors/dialogs/sensor-ge
 import {SensorRblDialogComponent} from 'app/features/sensors/dialogs/sensor-rbl-dialog/sensor-rbl-dialog.component';
 import {Sensor} from 'app/models/sensor';
 import {SensorService} from 'app/services/sensor.service';
+import {ConfigService} from 'app/services/config.service';
 import {NotificationService} from 'app/services/notification.service';
 import {DefaultPageMeta} from 'app/models/shared';
 import {OAuthService} from "app/services/oauth.service";
@@ -52,12 +53,15 @@ export class SensorListComponent implements OnInit {
     searchQuery: string = '';
     inUseFilter: string = '';
     isLoading: boolean = false;
+    ipxaEnabled: boolean = false;
 
     constructor(
         private notificationService: NotificationService,
         private sensorService: SensorService,
+        private configService: ConfigService,
         private confirmDialog: MatDialog,
         private router: Router,
+        private cdr: ChangeDetectorRef,
         protected oauth: OAuthService,
     ) {
         this.sensorDS = new MatTableDataSource<Sensor>;
@@ -74,6 +78,9 @@ export class SensorListComponent implements OnInit {
     openGeoipDialog(element: Sensor, event?: MouseEvent): void {
         if (event) {
             event.stopPropagation();
+        }
+        if (!this.ipxaEnabled) {
+            return;
         }
         const dialogRef = this.confirmDialog.open(SensorGeoipDialogComponent, {
             data: {
@@ -112,6 +119,9 @@ export class SensorListComponent implements OnInit {
         if (event) {
             event.stopPropagation();
         }
+        if (!this.ipxaEnabled) {
+            return;
+        }
         const dialogRef = this.confirmDialog.open(SensorRblDialogComponent, {
             data: {
                 sensor: element,
@@ -139,6 +149,10 @@ export class SensorListComponent implements OnInit {
     }
 
     ngOnInit(): void {
+        this.configService.isIpxaEnabled(this.oauth.isRole('superuser')).subscribe(enabled => {
+            this.ipxaEnabled = enabled;
+            this.cdr.markForCheck();
+        });
         this.updateGridTable();
     }
 

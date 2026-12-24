@@ -1,4 +1,4 @@
-import { Component, OnInit, ViewChild, AfterViewInit } from '@angular/core';
+import { Component, OnInit, ViewChild, AfterViewInit, ChangeDetectorRef } from '@angular/core';
 import { FormControl, FormGroup, FormsModule, ReactiveFormsModule, Validators } from '@angular/forms';
 import { MatButtonModule } from '@angular/material/button';
 import { MatCardModule } from '@angular/material/card';
@@ -20,6 +20,7 @@ import { Feed } from 'app/models/feed';
 import { NotificationService } from 'app/services/notification.service';
 import { OAuthService } from 'app/services/oauth.service';
 import { FeedService } from 'app/services/feed.service';
+import { ConfigService } from 'app/services/config.service';
 import { RuleCategoryService, SensorService } from 'app/services/sensor.service';
 import { CommonModule } from '@angular/common';
 import { MatStepperModule } from '@angular/material/stepper';
@@ -67,6 +68,7 @@ export class SensorFormComponent implements OnInit, AfterViewInit {
     _categories: RuleCategory[] = [];
     _rbl_feeds: Feed[] = [];
     _bypass_feeds: Feed[] = [];
+    ipxaEnabled = false;
     _allowed_http_versions: string[] = [
         'HTTP/1.0', 'HTTP/1.1', 'HTTP/2', 'HTTP/2.0'
     ];
@@ -129,12 +131,14 @@ export class SensorFormComponent implements OnInit, AfterViewInit {
         private route: ActivatedRoute,
         private router: Router,
         private sensorService: SensorService,
+        private configService: ConfigService,
         private ruleCatService: RuleCategoryService,
         private feedService: FeedService,
         private dialog: MatDialog,
         private rblThreatService: RblThreatService,
         private bypassFeedService: BypassFeedService,
         private translate: TranslateService,
+        private cdr: ChangeDetectorRef,
         protected oauth: OAuthService
     ) {
         this.isAddMode = false;
@@ -169,11 +173,19 @@ export class SensorFormComponent implements OnInit, AfterViewInit {
         }
 
         this.getCategories(null);
+        this.loadIpxaIntegrationStatus();
         this.feedService.get_by_type('reputation').subscribe((data: any) => {
             this._rbl_feeds = Array.isArray(data) ? data : (data?.data || []);
         });
         this.feedService.get_by_type('bypass').subscribe((data: any) => {
             this._bypass_feeds = Array.isArray(data) ? data : (data?.data || []);
+        });
+    }
+
+    private loadIpxaIntegrationStatus(): void {
+        this.configService.isIpxaEnabled(this.oauth.isRole('superuser')).subscribe(enabled => {
+            this.ipxaEnabled = enabled;
+            this.cdr.markForCheck();
         });
     }
 

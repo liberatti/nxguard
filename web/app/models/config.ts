@@ -24,8 +24,17 @@ export interface ConfigAuditSettings {
 }
 
 export interface ConfigIpxa {
+    enabled?: boolean;
     url?: string;
     key?: string;
+}
+
+export interface ConfigIntegrations {
+    logging_mode: string;
+    elasticsearch: boolean;
+    dashboards: boolean;
+    ipxa: boolean;
+    ai: boolean;
 }
 
 export type AiProvider = 'gemini' | 'groq' | 'openai';
@@ -55,6 +64,7 @@ export interface Config {
     audit?: ConfigAuditSettings;
     ipxa?: ConfigIpxa;
     ai?: ConfigAi;
+    integrations?: ConfigIntegrations;
 }
 export interface EngineNode {
     _id: string;
