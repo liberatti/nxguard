@@ -42,6 +42,7 @@ Every change applied to Services, Upstreams, Sensors, Certificates, or Settings 
 | `View Diff` | Visual **DeepDiff** comparison showing exact added, removed, or changed properties |
 | `Restore This Version` | One-click rollback to any archived snapshot |
 | `Download JSON` | Export the full snapshot for backup or promotion between environments |
+| `Prune History` | Removes old snapshots exceeding `retain_versions` while keeping the active SCN and a consolidated baseline |
 
 > [!TIP]
 > Before major rule or routing updates, download the current `ACTIVE` JSON snapshot as an offline checkpoint alongside the automatic archived history.

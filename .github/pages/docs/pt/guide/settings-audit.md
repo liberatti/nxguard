@@ -42,6 +42,7 @@ Toda alteração em Serviços, Upstreams, Sensores, Certificados ou Settings ger
 | `View Diff` | Comparação visual **DeepDiff** destacando itens adicionados, removidos ou alterados |
 | `Restore This Version` | Rollback em um clique para qualquer snapshot arquivado |
 | `Download JSON` | Exporta o snapshot completo para backup ou promoção entre ambientes |
+| `Limpar Histórico` | Remove snapshots antigos acima de `retain_versions`, preservando a SCN ativa e uma baseline consolidada |
 
 > [!TIP]
 > Antes de grandes alterações de roteamento ou regras, baixe o JSON do snapshot `ACTIVE` atual como ponto de restauração offline complementar ao histórico automático.

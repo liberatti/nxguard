@@ -50,6 +50,7 @@ JWT_EXPIRE = 3600
 JWT_AUD = "nxg"
 
 # Cluster config
+NXGUARD_ROLE = (os.environ.get("NXGUARD_ROLE") or "main").strip().lower()
 NXGUARD_ENDPOINT = os.environ.get("NXGUARD_ENDPOINT", "http://localhost:5000/nxg")
 NXGUARD_API_KEY = os.environ.get("NXGUARD_API_KEY", secrets.token_urlsafe(32))
 API_KEY = NXGUARD_API_KEY

@@ -1,12 +1,12 @@
 ---
 layout: home
-title: NXGuard — API Gateway Corporativo & WAF
+title: NXGuard — API Gateway & WAF
 titleTemplate: false
 description: WAF open-source self-hosted e firewall de aplicação web com NGINX ModSecurity v3, painel ModSecurity, API Gateway, IPXA GeoIP/RBL e Kibana SIEM.
 
 hero:
   name: NXGuard
-  text: API Gateway Corporativo & Web Application Firewall
+  text: API Gateway & Web Application Firewall
   tagline: WAF open-source self-hosted, firewall de aplicação web e painel ModSecurity sobre NGINX ModSecurity v3, LuaJIT, OWASP CRS 4.25+, IPXA e DuckDB / Kibana.
   image:
     src: /assets/snapshots/observability/security-insights.png

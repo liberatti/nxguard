@@ -14,7 +14,7 @@ import engine.seclang.seclang_indexer as indexer
 def health_check():
 
     try:
-        response = requests.get(f"http://localhost:5000{config.APP_CONTEXT}", timeout=5)
+        response = requests.get(f"http://127.0.0.1:5000{config.APP_CONTEXT}", timeout=5)
         if response.status_code == 200:
             sys.exit(0)
         else:

@@ -102,7 +102,7 @@ def update_node_status() -> None:
     node_id = config.SERVER_ID
     k = f"node:{node_id}"
     st = "ACTIVE" if c_admin.is_running() else "STOPPED"
-    is_main = os.environ.get("NXGUARD_ROLE") == "main"
+    is_main = config.NXGUARD_ROLE == "main"
     role = "main" if is_main else "replica"
     with ConfigDao() as config_dao:
         scn = config_dao.get_active_scn()

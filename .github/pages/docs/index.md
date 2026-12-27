@@ -6,7 +6,7 @@ description: Self-hosted, open-source NGINX ModSecurity v3 WAF, ModSecurity web 
 
 hero:
   name: NXGuard
-  text: Enterprise API Gateway & Web Application Firewall
+  text: API Gateway & Web Application Firewall
   tagline: Self-hosted, open-source NGINX ModSecurity v3 WAF and ModSecurity web UI with LuaJIT, OWASP CRS 4.25+, IPXA threat intelligence, and DuckDB / Kibana SIEM.
   image:
     src: /assets/snapshots/observability/security-insights.png

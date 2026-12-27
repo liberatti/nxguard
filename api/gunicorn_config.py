@@ -88,7 +88,7 @@ def on_starting(server):
 def post_fork(server, worker):
     """Gunicorn post-fork hook initializing instance roles, tasks, and background threads."""
     _ensure_storage_permissions()
-    is_main = os.environ.get("NXGUARD_ROLE") == "main"
+    is_main = _config.NXGUARD_ROLE == "main"
     logger.info("NXGuard instance is main: %s", is_main)
     if is_main:
         is_fresh_install = not os.path.exists(f"{_config.DB_PATH}/app.duckdb")

@@ -79,10 +79,10 @@ export default defineConfig({
     const enUrl = `${SITE_URL}${baseRel}`;
     const ptUrl = `${SITE_URL}pt/${baseRel}`;
     const isPt = pageData.relativePath.startsWith('pt/');
-    const defaultTitle = 'NXGuard — Enterprise API Gateway & Web Application Firewall';
+    const defaultTitle = 'NXGuard — API Gateway & Web Application Firewall';
     const defaultDesc = isPt
-      ? 'API Gateway Corporativo, Proxy Reverso e Web Application Firewall com NGINX, ModSecurity v3, LuaJIT, IPXA e DuckDB / Elasticsearch.'
-      : 'Enterprise API Gateway, Reverse Proxy and Web Application Firewall with NGINX, ModSecurity v3, LuaJIT, IPXA and DuckDB / Elasticsearch.';
+      ? 'API Gateway e Web Application Firewall com NGINX, ModSecurity v3, LuaJIT, IPXA e DuckDB / Elasticsearch.'
+      : 'API Gateway and Web Application Firewall with NGINX, ModSecurity v3, LuaJIT, IPXA and DuckDB / Elasticsearch.';
 
     const pageTitle = pageData.title ? `${pageData.title} | NXGuard` : defaultTitle;
     const pageDesc = pageData.description || defaultDesc;
@@ -119,7 +119,7 @@ export default defineConfig({
       label: 'English',
       lang: 'en-US',
       title: 'NXGuard',
-      description: 'Enterprise API Gateway, Reverse Proxy & Web Application Firewall',
+      description: 'API Gateway & Web Application Firewall',
       themeConfig: {
         nav: [
           { text: 'Home', link: '/' },
@@ -172,7 +172,7 @@ export default defineConfig({
       lang: 'pt-BR',
       link: '/pt/',
       title: 'NXGuard',
-      description: 'API Gateway Corporativo, Proxy Reverso & Web Application Firewall',
+      description: 'API Gateway & Web Application Firewall',
       themeConfig: {
         nav: [
           { text: 'Início', link: '/pt/' },
