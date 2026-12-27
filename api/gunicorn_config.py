@@ -8,7 +8,6 @@ except ImportError:
     pass
 
 import os
-import subprocess
 import threading
 import time
 import traceback
@@ -46,40 +45,21 @@ def _scheduler():
         time.sleep(1)
 
 
-def _needs_permission_fix(path: str) -> bool:
-    if not os.access(path, os.W_OK):
-        return True
-    try:
-        for entry in os.scandir(path):
-            if not os.access(entry.path, os.W_OK):
-                return True
-    except OSError:
-        return True
-    return False
-
-
 def _ensure_storage_permissions():
-    """Ensures database and log directories exist with least-privilege ownership."""
-    admin_paths = [
-        (_config.DB_PATH, "nxguard-admin:nxguard-admin", "750"),
-        ("/opt/nxguard/data", "nxguard-admin:nxguard-admin", "750"),
-        ("/opt/nxguard/static", "nxguard-admin:nxguard-proxy", "755"),
-        ("/opt/nxguard/keystore", "nxguard-admin:nxguard-proxy", "750"),
-        ("/opt/nxguard/logs", "nxguard-proxy:nxguard-admin", "2775"),
-        ("/opt/nxguard/cache", "nxguard-proxy:nxguard-admin", "775"),
-        ("/opt/nxguard/temp", "nxguard-proxy:nxguard-admin", "775"),
-    ]
-    for path, owner, mode in admin_paths:
+    """Ensures required database and runtime directories exist."""
+    for path in [
+        _config.DB_PATH,
+        "/opt/nxguard/data",
+        "/opt/nxguard/static",
+        "/opt/nxguard/keystore",
+        "/opt/nxguard/logs",
+        "/opt/nxguard/cache",
+        "/opt/nxguard/temp",
+    ]:
         try:
             os.makedirs(path, exist_ok=True)
-        except Exception:
-            pass
-        if _needs_permission_fix(path):
-            try:
-                subprocess.run(["sudo", "/usr/bin/chown", "-R", owner, path], check=False)
-                subprocess.run(["sudo", "/usr/bin/chmod", "-R", mode, path], check=False)
-            except Exception as e:
-                logger.warning(f"Could not adjust permissions on {path}: {e}")
+        except Exception as e:
+            logger.warning(f"Could not ensure directory {path}: {e}")
 
 
 def on_starting(server):

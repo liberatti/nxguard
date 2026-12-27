@@ -156,7 +156,6 @@ RUN microdnf install -y \
     bind-utils \
     shadow-utils \
     util-linux \
-    sudo \
     python3 \
     python3-requests \
     lua \
@@ -164,16 +163,16 @@ RUN microdnf install -y \
 
 COPY --from=build_engine /root/rpmbuild/RPMS/**/*.rpm /RPMS/
 COPY --from=build_admin /root/rpmbuild/RPMS/**/*.rpm /RPMS/
+COPY docker-entrypoint.sh /usr/local/bin/docker-entrypoint.sh
 
 RUN rm -f /RPMS/*-devel*.rpm \
  && rpm -ivh /RPMS/*.rpm && rm -rf /RPMS \
+ && chmod +x /usr/local/bin/docker-entrypoint.sh \
  && mkdir -p /data \
  && chown -R nxguard-admin:nxguard-admin /data \
  && chmod 750 /data
 
 WORKDIR /opt/nxguard/admin
-
-USER nxguard-admin
 
 EXPOSE 5000
 
@@ -182,4 +181,5 @@ HEALTHCHECK --interval=30s --timeout=5s --start-period=5s --retries=3 \
 
 VOLUME [ "/data" ]
 
-ENTRYPOINT ["gunicorn", "-c", "api/gunicorn_config.py", "main:app"]
+ENTRYPOINT ["/usr/local/bin/docker-entrypoint.sh"]
+CMD ["gunicorn", "-c", "api/gunicorn_config.py", "main:app"]

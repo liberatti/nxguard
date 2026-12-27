@@ -7,7 +7,7 @@ License:	Apache-2.0
 Source0:	%{name}-%{version}.tar.gz    
 
 BuildRequires: openldap-devel luarocks gcc gcc-c++ zlib-devel openssl-devel make automake libtool readline-devel libinput libcurl-devel pcre2-devel libxml2-devel libxslt-devel libgcrypt-devel gd-devel perl-ExtUtils-Embed
-Requires: bash, lua, ssdeep = 2.14.1, shadow-utils, util-linux, sudo
+Requires: bash, lua, ssdeep = 2.14.1, shadow-utils, util-linux
 
 %undefine __brp_mangle_shebangs
 %global debug_package %{nil}
@@ -199,7 +199,7 @@ usermod -aG nxguard-proxy nxguard-admin 2>/dev/null || :
 %attr(0755, nxguard-admin, nxguard-proxy) /opt/nxguard/static
 %attr(0750, nxguard-admin, nxguard-proxy) /opt/nxguard/keystore
 %attr(2775, nxguard-proxy, nxguard-admin) /opt/nxguard/logs
-%attr(0755, nxguard-proxy, nxguard-admin) /opt/nxguard/run
+%attr(0775, nxguard-proxy, nxguard-admin) /opt/nxguard/run
 %attr(0775, nxguard-proxy, nxguard-admin) /opt/nxguard/cache
 %attr(0750, nxguard-admin, nxguard-admin) /opt/nxguard/data
 %attr(0775, nxguard-proxy, nxguard-admin) /opt/nxguard/temp
@@ -220,17 +220,12 @@ cd /opt/nxguard/luajit/bin
 ln -sf luajit-2.1.* luajit 2>/dev/null || :
 ldconfig -n 2>/dev/null /opt/nxguard/luajit/lib
 
-cat <<'EOF' > /etc/sudoers.d/nxguard-admin
-nxguard-admin ALL=(root) NOPASSWD: /opt/nxguard/nginx/sbin/nginx *, /usr/bin/pkill -9 nginx, /usr/bin/chown *, /bin/chown *, /usr/bin/chmod *, /bin/chmod *
-EOF
-chmod 0440 /etc/sudoers.d/nxguard-admin
-
 chown -R nxguard-admin:nxguard-proxy /opt/nxguard/modsec /opt/nxguard/luajit /opt/nxguard/lualib /opt/nxguard/nginx /opt/nxguard/html /opt/nxguard/static /opt/nxguard/keystore
 chown -R nxguard-proxy:nxguard-admin /opt/nxguard/logs /opt/nxguard/run /opt/nxguard/cache /opt/nxguard/temp
 chown -R nxguard-admin:nxguard-admin /opt/nxguard/data
 chmod 0750 /opt/nxguard/data /opt/nxguard/keystore
-chmod 2775 /opt/nxguard/logs
-chmod 0775 /opt/nxguard/cache /opt/nxguard/temp
+find /opt/nxguard/logs -type d -exec chmod 2775 {} +
+find /opt/nxguard/run /opt/nxguard/cache /opt/nxguard/temp -type d -exec chmod 0775 {} +
 
 %changelog
 * Thu Nov 19 2026 Gustavo Liberatti <gustavo@liberatti.com.br> - 1.31.9-1

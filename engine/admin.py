@@ -5,6 +5,7 @@ import datetime
 import json
 import os
 import re
+import socket
 import subprocess
 import time
 import psutil
@@ -17,6 +18,32 @@ from api.tools.log_watcher import LogWatcher
 from config import BASE_PATH
 
 _LOG_WATCHER = LogWatcher()
+_CTL_SOCKET = os.path.join(BASE_PATH, "run", "engine-ctl.sock")
+
+
+def _run_engine_action(action: str, fallback_cmd: list) -> tuple:
+    """Executes an NGINX lifecycle action via engine-ctl socket or directly without sudo."""
+    if os.path.exists(_CTL_SOCKET):
+        try:
+            with socket.socket(socket.AF_UNIX, socket.SOCK_STREAM) as sock:
+                sock.settimeout(30)
+                sock.connect(_CTL_SOCKET)
+                sock.sendall(json.dumps({"action": action}).encode("utf-8"))
+                chunks = []
+                while True:
+                    chunk = sock.recv(4096)
+                    if not chunk:
+                        break
+                    chunks.append(chunk)
+            resp = json.loads(b"".join(chunks).decode("utf-8", errors="replace"))
+            return int(resp.get("returncode", 1)), str(resp.get("stderr") or "")
+        except Exception as exc:
+            logger.error(f"Engine control socket call ({action}) failed: {exc}")
+            return 1, str(exc)
+
+    proc = subprocess.Popen(fallback_cmd, stdout=subprocess.PIPE, stderr=subprocess.PIPE)
+    _, stderr = proc.communicate()
+    return proc.returncode, stderr.decode(errors="replace")
 
 
 def sync_watchers(conf):
@@ -117,29 +144,26 @@ def validate(conf):
     test_conf = copy.deepcopy(conf)
     c_render.generate(test_conf, test=True)
     try:
-        result = subprocess.Popen(
+        returncode, stderr_text = _run_engine_action(
+            "test",
             [
-                "sudo",
                 f"{BASE_PATH}/nginx/sbin/nginx",
                 "-c",
                 f"{BASE_PATH}/nginx/conf/tests/nginx.conf",
                 "-t",
             ],
-            stdout=subprocess.PIPE,
-            stderr=subprocess.PIPE,
         )
-        stdout, stderr = result.communicate()
-        if result.returncode != 0:
+        if returncode != 0:
             err_lines = [
-                line for line in stderr.decode(errors="replace").splitlines() if line.strip()
+                line for line in stderr_text.splitlines() if line.strip()
             ]
             if not err_lines:
-                if result.returncode < 0:
+                if returncode < 0:
                     err_lines = [
-                        f"nginx validation process terminated by signal {-result.returncode} (possible OOM kill)"
+                        f"nginx validation process terminated by signal {-returncode} (possible OOM kill)"
                     ]
                 else:
-                    err_lines = [f"nginx validation failed with exit code {result.returncode}"]
+                    err_lines = [f"nginx validation failed with exit code {returncode}"]
             else:
                 err_lines = _enrich_validation_errors(err_lines)
             msg = {"status": "error", "message": err_lines}
@@ -239,50 +263,36 @@ def is_running() -> bool:
 
 def restart():
     """Reloads Nginx if running, or starts Nginx if stopped."""
+    start_cmd = [
+        f"{BASE_PATH}/nginx/sbin/nginx",
+        "-c",
+        f"{BASE_PATH}/nginx/conf/enabled/nginx.conf",
+    ]
+    reload_cmd = [*start_cmd, "-s", "reload"]
+
     if is_running():
         logger.info("Nginx is running, reload required")
-        # nosemgrep: python.lang.security.audit.subprocess-shell-true.subprocess-shell-true
-        result = subprocess.Popen(
-            f"sudo {BASE_PATH}/nginx/sbin/nginx -c {BASE_PATH}/nginx/conf/enabled/nginx.conf -s reload",
-            shell=True,  # nosemgrep: python.lang.security.audit.subprocess-shell-true.subprocess-shell-true
-            stdout=subprocess.PIPE,
-            stderr=subprocess.PIPE,
-        )
-        stdout, stderr = result.communicate()
-        if result.returncode == 0:
+        rc, stderr_text = _run_engine_action("reload", reload_cmd)
+        if rc == 0:
             return
         logger.warn(
             "Nginx reload failed: %s. Attempting clean restart...",
-            stderr.decode().strip(),
+            stderr_text.strip(),
         )
-        subprocess.run("sudo pkill -9 nginx", shell=True)
+        _run_engine_action("kill", ["pkill", "-9", "nginx"])
         time.sleep(0.5)
 
     logger.info("Nginx is not running, start required")
-    # nosemgrep: python.lang.security.audit.subprocess-shell-true.subprocess-shell-true
-    result = subprocess.Popen(
-        f"sudo {BASE_PATH}/nginx/sbin/nginx -c {BASE_PATH}/nginx/conf/enabled/nginx.conf",
-        shell=True,  # nosemgrep: python.lang.security.audit.subprocess-shell-true.subprocess-shell-true
-        stdout=subprocess.PIPE,
-        stderr=subprocess.PIPE,
-    )
-    stdout, stderr = result.communicate()
-    if result.returncode != 0:
-        err_msg = stderr.decode().strip()
+    rc, stderr_text = _run_engine_action("start", start_cmd)
+    if rc != 0:
+        err_msg = stderr_text.strip()
         logger.error("Failed to start Nginx: %s", err_msg)
         if "Address already in use" in err_msg:
             logger.info(
                 "Address already in use. Killing rogue nginx processes and retrying..."
             )
-            subprocess.run("sudo pkill -9 nginx", shell=True)
+            _run_engine_action("kill", ["pkill", "-9", "nginx"])
             time.sleep(0.5)
-            # nosemgrep: python.lang.security.audit.subprocess-shell-true.subprocess-shell-true
-            retry = subprocess.Popen(
-                f"sudo {BASE_PATH}/nginx/sbin/nginx -c {BASE_PATH}/nginx/conf/enabled/nginx.conf",
-                shell=True,  # nosemgrep: python.lang.security.audit.subprocess-shell-true.subprocess-shell-true
-                stdout=subprocess.PIPE,
-                stderr=subprocess.PIPE,
-            )
-            _, retry_err = retry.communicate()
-            if retry.returncode != 0:
-                logger.error("Retry start Nginx failed: %s", retry_err.decode().strip())
+            retry_rc, retry_err = _run_engine_action("start", start_cmd)
+            if retry_rc != 0:
+                logger.error("Retry start Nginx failed: %s", retry_err.strip())
