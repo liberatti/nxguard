@@ -215,7 +215,11 @@ server {
     {%- endif %}
     {%- endfor %}
     proxy_redirect off;
+    {%- if (r.upstream.protocol or 'HTTP')|upper == 'HTTPS' %}
+    proxy_pass https://{{r.upstream.render_name}}/$1$is_args$args;
+    {%- else %}
     proxy_pass http://{{r.upstream.render_name}}/$1$is_args$args;
+    {%- endif %}
     {%- endif %}
     {%- elif r.type in ['UPSTREAM', 'STATIC'] and r.upstream and r.upstream.type == 'static' and r.static %}
     root {{ r.static.root }};
