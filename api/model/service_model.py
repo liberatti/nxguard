@@ -64,6 +64,20 @@ class ServiceSchema(Schema):
         fields.String(), allow_none=True, load_default=list
     )
     tls_profile = fields.Nested(TlsProfileRefSchema, allow_none=True)
-    certificate = fields.Nested(CertificateSchema)
+    certificate = fields.Nested(CertificateSchema, allow_none=True)
     ssl_client_ca = fields.String()
     ssl_client_auth = fields.Boolean()
+
+    @post_load
+    def clear_ssl_without_https_binding(self, data, **kwargs):
+        if "bindings" in data:
+            bindings = data.get("bindings") or []
+            has_https = any(
+                str(b.get("protocol") or "").strip().upper() == "HTTPS"
+                for b in bindings
+                if isinstance(b, dict)
+            )
+            if not has_https:
+                data["certificate"] = None
+                data["tls_profile"] = None
+        return data

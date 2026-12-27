@@ -122,7 +122,7 @@ export class SignInComponent implements OnInit {
             next: (data) => {
                 this.isLoading = false;
                 this.auth.storeTokens(data);
-                this.router.navigate(['/security-insights']).then(r => true);
+                this.router.navigate(['/system-overview']).then(r => true);
             },
             error: (err) => {
                 this.isLoading = false;

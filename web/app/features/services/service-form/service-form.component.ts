@@ -284,8 +284,8 @@ export class ServiceFormComponent implements OnInit {
         }
 
         if (!this.hasSslSupport()) {
-            Reflect.deleteProperty(_data, 'certificate');
-            Reflect.deleteProperty(_data, 'tls_profile');
+            (_data as any).certificate = null;
+            (_data as any).tls_profile = null;
         } else {
             if (_data.certificate?._id) {
                 _data.certificate = { "_id": _data.certificate._id } as Certificate;

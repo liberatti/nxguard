@@ -293,7 +293,7 @@ export const routes: Routes = [
     },
     {
         path: '**',
-        redirectTo: 'security-insights',
+        redirectTo: 'system-overview',
         pathMatch: 'full',
     },
 ];
