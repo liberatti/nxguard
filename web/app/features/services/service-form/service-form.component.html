@@ -386,6 +386,15 @@
                     <mat-step [label]="'SERVICE.HEADERS' | translate" id="headers-tab">
                         <div class="step-content-container">
                             <div class="column-stack">
+                                @if (form.enabled) {
+                                <div class="headers-toolbar">
+                                    <button mat-flat-button color="primary" type="button"
+                                        (click)="onAddHeader('RESPONSE')" id="add-header-button">
+                                        <mat-icon>add</mat-icon>
+                                        {{ 'ACTIONS.CREATE' | translate }}
+                                    </button>
+                                </div>
+                                }
                                 <!-- Response Headers -->
                                 <mat-card appearance="outlined" class="section-card">
                                     <mat-card-header>
@@ -394,15 +403,6 @@
                                             {{ 'SERVICE.RESPONSE_HEADERS_TITLE' | translate }}
                                         </mat-card-title>
                                         <mat-card-subtitle>{{ 'SERVICE.RESPONSE_HEADERS_SUBTITLE' | translate }}</mat-card-subtitle>
-                                        <div class="align-right">
-                                            @if (form.enabled) {
-                                            <button mat-flat-button color="primary" type="button"
-                                                (click)="onAddHeader('RESPONSE')" id="add-response-header-button">
-                                                <mat-icon>add</mat-icon>
-                                                {{ 'ACTIONS.CREATE' | translate }}
-                                            </button>
-                                            }
-                                        </div>
                                     </mat-card-header>
                                     <mat-card-content>
                                         @if (responseHeaderDS.data && responseHeaderDS.data.length > 0) {
@@ -453,13 +453,6 @@
                                         <div class="empty-state">
                                             <mat-icon class="empty-state-icon">receipt_long</mat-icon>
                                             <span class="empty-state-text">{{ 'SERVICE.NO_RESPONSE_HEADERS' | translate }}</span>
-                                            @if (form.enabled) {
-                                            <button mat-stroked-button color="primary" type="button" class="mt-2"
-                                                (click)="onAddHeader('RESPONSE')">
-                                                <mat-icon>add</mat-icon>
-                                                {{ 'ACTIONS.CREATE' | translate }}
-                                            </button>
-                                            }
                                         </div>
                                         }
                                     </mat-card-content>
@@ -473,15 +466,6 @@
                                             {{ 'SERVICE.REQUEST_HEADERS_TITLE' | translate }}
                                         </mat-card-title>
                                         <mat-card-subtitle>{{ 'SERVICE.REQUEST_HEADERS_SUBTITLE' | translate }}</mat-card-subtitle>
-                                        <div class="align-right">
-                                            @if (form.enabled) {
-                                            <button mat-flat-button color="primary" type="button"
-                                                (click)="onAddHeader('REQUEST')" id="add-request-header-button">
-                                                <mat-icon>add</mat-icon>
-                                                {{ 'ACTIONS.CREATE' | translate }}
-                                            </button>
-                                            }
-                                        </div>
                                     </mat-card-header>
                                     <mat-card-content>
                                         @if (requestHeaderDS.data && requestHeaderDS.data.length > 0) {
@@ -532,13 +516,6 @@
                                         <div class="empty-state">
                                             <mat-icon class="empty-state-icon">receipt_long</mat-icon>
                                             <span class="empty-state-text">{{ 'SERVICE.NO_REQUEST_HEADERS' | translate }}</span>
-                                            @if (form.enabled) {
-                                            <button mat-stroked-button color="primary" type="button" class="mt-2"
-                                                (click)="onAddHeader('REQUEST')">
-                                                <mat-icon>add</mat-icon>
-                                                {{ 'ACTIONS.CREATE' | translate }}
-                                            </button>
-                                            }
                                         </div>
                                         }
                                     </mat-card-content>
