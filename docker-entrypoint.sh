@@ -18,7 +18,7 @@ find /opt/nxguard/logs -type d -exec chmod 2775 {} +
 find /opt/nxguard/run /opt/nxguard/cache /opt/nxguard/temp -type d -exec chmod 0775 {} +
 
 # Start the root-owned NGINX control socket daemon so nxguard-admin never needs sudo.
-python3 /opt/nxguard/admin/engine/controller.py &
+PYTHONPATH=/opt/nxguard/admin python3 /opt/nxguard/admin/api/gunicorn_controller.py &
 CTL_PID=$!
 trap 'kill -TERM "$CTL_PID" 2>/dev/null || true' EXIT
 

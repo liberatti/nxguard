@@ -13,6 +13,10 @@ import socket
 import subprocess
 import sys
 
+_ADMIN_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+if _ADMIN_DIR not in sys.path:
+    sys.path.insert(0, _ADMIN_DIR)
+
 import config as _config
 
 BASE_PATH = _config.BASE_PATH
