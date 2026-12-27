@@ -127,4 +127,3 @@ jobs:
           BRANCH_NAME: ${{ github.ref_name }}
         run: |
           docker buildx imagetools inspect "liberatti/nxguard:$BRANCH_NAME"
-          retention-days: 7
