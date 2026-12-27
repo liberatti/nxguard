@@ -75,6 +75,8 @@ install -d %{buildroot}/opt/nxguard/logs/audit
 install -d %{buildroot}/opt/nxguard/run
 install -d %{buildroot}/opt/nxguard/cache
 install -d %{buildroot}/opt/nxguard/data
+install -d %{buildroot}/opt/nxguard/static
+install -d %{buildroot}/opt/nxguard/keystore
 install -d %{buildroot}/opt/nxguard/temp/client_body
 install -d %{buildroot}/opt/nxguard/temp/fastcgi
 install -d %{buildroot}/opt/nxguard/temp/proxy
@@ -194,11 +196,13 @@ usermod -aG nxguard-proxy nxguard-admin 2>/dev/null || :
 %attr(0755, nxguard-admin, nxguard-proxy) /opt/nxguard/lualib
 %attr(0755, nxguard-admin, nxguard-proxy) /opt/nxguard/nginx
 %attr(0755, nxguard-admin, nxguard-proxy) /opt/nxguard/html
-%attr(0775, nxguard-proxy, nxguard-admin) /opt/nxguard/logs
+%attr(0755, nxguard-admin, nxguard-proxy) /opt/nxguard/static
+%attr(0750, nxguard-admin, nxguard-proxy) /opt/nxguard/keystore
+%attr(2775, nxguard-proxy, nxguard-admin) /opt/nxguard/logs
 %attr(0755, nxguard-proxy, nxguard-admin) /opt/nxguard/run
-%attr(0755, nxguard-proxy, nxguard-admin) /opt/nxguard/cache
+%attr(0775, nxguard-proxy, nxguard-admin) /opt/nxguard/cache
 %attr(0750, nxguard-admin, nxguard-admin) /opt/nxguard/data
-%attr(0755, nxguard-proxy, nxguard-admin) /opt/nxguard/temp
+%attr(0775, nxguard-proxy, nxguard-admin) /opt/nxguard/temp
 
 %post
 PATH="/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin:/sbin"
@@ -221,11 +225,12 @@ nxguard-admin ALL=(root) NOPASSWD: /opt/nxguard/nginx/sbin/nginx *, /usr/bin/pki
 EOF
 chmod 0440 /etc/sudoers.d/nxguard-admin
 
-chown -R nxguard-admin:nxguard-proxy /opt/nxguard/modsec /opt/nxguard/luajit /opt/nxguard/lualib /opt/nxguard/nginx /opt/nxguard/html
+chown -R nxguard-admin:nxguard-proxy /opt/nxguard/modsec /opt/nxguard/luajit /opt/nxguard/lualib /opt/nxguard/nginx /opt/nxguard/html /opt/nxguard/static /opt/nxguard/keystore
 chown -R nxguard-proxy:nxguard-admin /opt/nxguard/logs /opt/nxguard/run /opt/nxguard/cache /opt/nxguard/temp
 chown -R nxguard-admin:nxguard-admin /opt/nxguard/data
-chmod 0750 /opt/nxguard/data
-chmod 0775 /opt/nxguard/logs
+chmod 0750 /opt/nxguard/data /opt/nxguard/keystore
+chmod 2775 /opt/nxguard/logs
+chmod 0775 /opt/nxguard/cache /opt/nxguard/temp
 
 %changelog
 * Thu Nov 19 2026 Gustavo Liberatti <gustavo@liberatti.com.br> - 1.31.9-1

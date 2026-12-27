@@ -63,7 +63,11 @@ def _ensure_storage_permissions():
     admin_paths = [
         (_config.DB_PATH, "nxguard-admin:nxguard-admin", "750"),
         ("/opt/nxguard/data", "nxguard-admin:nxguard-admin", "750"),
-        ("/opt/nxguard/logs", "nxguard-proxy:nxguard-admin", "775"),
+        ("/opt/nxguard/static", "nxguard-admin:nxguard-proxy", "755"),
+        ("/opt/nxguard/keystore", "nxguard-admin:nxguard-proxy", "750"),
+        ("/opt/nxguard/logs", "nxguard-proxy:nxguard-admin", "2775"),
+        ("/opt/nxguard/cache", "nxguard-proxy:nxguard-admin", "775"),
+        ("/opt/nxguard/temp", "nxguard-proxy:nxguard-admin", "775"),
     ]
     for path, owner, mode in admin_paths:
         try:
