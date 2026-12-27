@@ -270,6 +270,9 @@
                                                     </mat-option>
                                                     }
                                                 </mat-select>
+                                                @if (form.get('certificate')?.hasError('required')) {
+                                                <mat-error>{{ 'SERVICE.ERR_CERTIFICATE_REQUIRED' | translate }}</mat-error>
+                                                }
                                             </mat-form-field>
 
                                             <div class="mt-1">

@@ -148,7 +148,12 @@ export class ServiceRouteFormDialogComponent implements OnInit {
         monitor_only: new FormControl<boolean>(false),
         preserve_host: new FormControl<boolean>(true),
         upstream_host: new FormControl<string>(''),
-        sensor: new FormControl<Sensor>(<Sensor>{}),
+        sensor: new FormControl<Sensor | null>(null, [
+            (control) => {
+                const val = control.value;
+                return val && (val._id || val.name) ? null : { required: true };
+            }
+        ]),
         cache_methods: new FormControl<Array<string>>([]),
         type: new FormControl<RouteType>(RouteType.UPSTREAM),
     });
@@ -269,6 +274,7 @@ export class ServiceRouteFormDialogComponent implements OnInit {
 
     onSubmit() {
         if (this.form.status === "INVALID") {
+            this.form.markAllAsTouched();
             return;
         }
         let data = this.form.value as Route;

@@ -1,6 +1,6 @@
 from enum import Enum
 
-from marshmallow import EXCLUDE, Schema, fields
+from marshmallow import EXCLUDE, Schema, ValidationError, fields, validates_schema
 
 from api.model.upstream_model import UpstreamSchema
 from api.model.sensor_model import SensorSchema
@@ -38,3 +38,14 @@ class RouteSchema(Schema):
     preserve_host = fields.Boolean(load_default=True)
     upstream_host = fields.String(allow_none=True)
     cache_methods = fields.List(fields.String())
+
+    @validates_schema
+    def validate_sensor(self, data, **kwargs):
+        if kwargs.get("partial"):
+            return
+        sensor = data.get("sensor")
+        if not isinstance(sensor, dict) or not (sensor.get("_id") or sensor.get("name")):
+            raise ValidationError(
+                "Sensor is required for a route.",
+                "sensor",
+            )

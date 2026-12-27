@@ -162,6 +162,10 @@ export class ServiceFormComponent implements OnInit {
         const { id } = this.route.snapshot.params;
         this.isAddMode = !id;
 
+        this.form.get('bindings')?.valueChanges.subscribe(() => {
+            this.syncCertificateValidator();
+        });
+
         forkJoin({
             certs: this.certificateService.get().pipe(catchError(() => of({ data: [] } as any))),
             profiles: this.tlsProfileService.get().pipe(catchError(() => of({ data: [] } as any))),
@@ -203,6 +207,7 @@ export class ServiceFormComponent implements OnInit {
                     this._splitHeaders(data.headers || []);
                     this.bindingDS.data = data.bindings || [];
                     this.routeDS.data = routes;
+                    this.syncCertificateValidator();
                 });
             } else {
                 this.form.get('headers')?.setValue(this.basicHeaders);
@@ -212,6 +217,22 @@ export class ServiceFormComponent implements OnInit {
                 this.form.get('tls_profile')?.setValue(defaultProfile);
             }
         });
+    }
+
+    private syncCertificateValidator(): void {
+        const certCtrl = this.form.get('certificate');
+        if (!certCtrl) {
+            return;
+        }
+        if (this.hasSslSupport()) {
+            certCtrl.setValidators((control) => {
+                const val = control.value;
+                return val && (val._id || val.name) ? null : { required: true };
+            });
+        } else {
+            certCtrl.clearValidators();
+        }
+        certCtrl.updateValueAndValidity({ emitEvent: false });
     }
 
     hasSslSupport() {
@@ -251,7 +272,9 @@ export class ServiceFormComponent implements OnInit {
     }
 
     onSubmit() {
+        this.syncCertificateValidator();
         if (this.form.status === "INVALID") {
+            this.form.markAllAsTouched();
             let detailsObj: any = {};
             Object.keys(this.form.controls)
                 .forEach(k => {

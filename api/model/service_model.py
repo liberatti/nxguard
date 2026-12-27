@@ -1,4 +1,4 @@
-from marshmallow import EXCLUDE, Schema, fields, post_load
+from marshmallow import EXCLUDE, Schema, ValidationError, fields, post_load, validates_schema
 
 from api.model.certificate_model import CertificateSchema
 from api.model.route_model import RouteSchema
@@ -81,3 +81,22 @@ class ServiceSchema(Schema):
                 data["certificate"] = None
                 data["tls_profile"] = None
         return data
+
+    @validates_schema
+    def validate_ssl_certificate(self, data, **kwargs):
+        if "bindings" not in data:
+            return
+        bindings = data.get("bindings") or []
+        has_https = any(
+            str(b.get("protocol") or "").strip().upper() == "HTTPS"
+            for b in bindings
+            if isinstance(b, dict)
+        )
+        if has_https:
+            cert = data.get("certificate")
+            has_cert = isinstance(cert, dict) and bool(cert.get("_id") or cert.get("name"))
+            if not has_cert:
+                raise ValidationError(
+                    "Certificate is required when an HTTPS binding is configured.",
+                    "certificate",
+                )

@@ -172,6 +172,9 @@
                                     </mat-option>
                                     }
                                 </mat-select>
+                                @if (form.get('sensor')?.hasError('required')) {
+                                <mat-error>{{ 'ROUTE.ERR_SENSOR_REQUIRED' | translate }}</mat-error>
+                                }
                             </mat-form-field>
                         </div>
 
